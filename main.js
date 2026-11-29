@@ -3284,9 +3284,9 @@ async function initHandLandmarker() {
         },
         runningMode: "VIDEO",
         numHands: 1,
-        minHandDetectionConfidence: 0.4,
-        minHandPresenceConfidence: 0.4,
-        minTrackingConfidence: 0.3
+        minHandDetectionConfidence: 0.3,
+        minHandPresenceConfidence: 0.3,
+        minTrackingConfidence: 0.25
       });
       loaded = true;
       break;
@@ -3300,9 +3300,9 @@ async function initHandLandmarker() {
           },
           runningMode: "VIDEO",
           numHands: 1,
-          minHandDetectionConfidence: 0.4,
-          minHandPresenceConfidence: 0.4,
-          minTrackingConfidence: 0.3
+          minHandDetectionConfidence: 0.3,
+          minHandPresenceConfidence: 0.3,
+          minTrackingConfidence: 0.25
         });
         loaded = true;
         break;
@@ -3959,83 +3959,47 @@ function isAnatomicallyRightHand(hand, isCurrentlyTracked = false) {
  * @param {object} results MediaPipe HandLandmarkerの検出結果
  * @returns {Array<object> | null} 追従対象の右手の全21ランドマーク配列（未検出時はnull）
  */
+/**
+ * 水平配置でも手を安定して認識するための手ランドマーク選択
+ * 外積や画面端による強制除外を行わず、検出された手を素直に採用する。
+ * @param {object} results MediaPipe HandLandmarkerの検出結果
+ * @returns {Array<object> | null} 追従対象の手の全21ランドマーク配列（未検出時はnull）
+ */
 function selectRightHandLandmarks(results) {
   if (!results || !results.landmarks || results.landmarks.length === 0) {
     return null;
   }
 
   const hands = results.landmarks;
+  if (hands.length === 1) {
+    return hands[0];
+  }
 
-  // ========================================================
-  // 1. 追従中（lastTrackedWrist が存在する場合）：
-  // ========================================================
+  // 複数手がある場合は前回の手首位置に最も近い手を選択
   if (lastTrackedWrist) {
-    // 検出された全手の中から、前回の右手位置に最も近い手を探す
     let closestHand = hands[0];
     let minDistance = Infinity;
-
     for (let i = 0; i < hands.length; i++) {
-      const hand = hands[i];
-      const wrist = hand[0];
+      const wrist = hands[i][0];
       const dist = Math.hypot(wrist.x - lastTrackedWrist.x, wrist.y - lastTrackedWrist.y);
       if (dist < minDistance) {
         minDistance = dist;
-        closestHand = hand;
+        closestHand = hands[i];
       }
     }
-
-    // 【要件1: 距離リミッターの無条件適用】
-    // 候補数に関わらず、前回の右手位置から画面幅25%以上離れている手は絶対に採用しない（左手へのワープを100%遮断）
-    if (minDistance > MAX_WRIST_TRACK_DISTANCE) {
-      return null;
-    }
-
-    // 最も近い手が右手であるかナックル幾何判定（追従中ヒステリシス有効）
-    // （前回の右手位置の至近にある手であっても、明確に左手形状をしている場合は除外）
-    if (!isAnatomicallyRightHand(closestHand, true)) {
-      return null;
-    }
-
-    // 画面端スレスレの欠損セーフティ
-    if (closestHand[0].x < MIN_SAFETY_X) {
-      return null;
-    }
-
     return closestHand;
   }
 
-  // ========================================================
-  // 2. 未追従状態（初回出現時または完全ロスト後の初回復帰時）：
-  // ========================================================
-  // ナックル外積により物理的な右手と判定される候補のみを抽出（左手はここで100%除外）
-  const rightCandidates = hands.filter((hand) => {
-    if (!isAnatomicallyRightHand(hand, false)) return false;
-    if (hand[0].x < MIN_SAFETY_X) return false;
-    return true;
-  });
-
-  if (rightCandidates.length === 0) {
-    return null;
-  }
-
-  // 右手候補が1つの場合はそれを採用
-  if (rightCandidates.length === 1) {
-    return rightCandidates[0];
-  }
-
-  // 複数候補がある場合は、生カメラ画像で最も左側（x座標が最小＝正面カメラにおける右手側）を選択
-  let leftmostHand = rightCandidates[0];
+  // 初回複数候補時は正面カメラで右手側（生x最小）を選択
+  let leftmostHand = hands[0];
   let minX = Infinity;
-
-  for (let i = 0; i < rightCandidates.length; i++) {
-    const hand = rightCandidates[i];
-    const wrist = hand[0];
+  for (let i = 0; i < hands.length; i++) {
+    const wrist = hands[i][0];
     if (wrist.x < minX) {
       minX = wrist.x;
-      leftmostHand = hand;
+      leftmostHand = hands[i];
     }
   }
-
   return leftmostHand;
 }
 
