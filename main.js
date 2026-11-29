@@ -25,11 +25,11 @@ import { notifySoundPlayed } from "./mic.js";
 import { setupDataLogButton, isDataLogging, logFrame, logFire } from "./datalog.js";
 import { TapDetector } from "./tap-detector.js";
 
-// 打鍵感度プリセット（vertical_ver 準拠：連続誤検知を抑えつつ横画面でも素直に反応するバランス）
+// 打鍵感度プリセット（vertical_ver 準拠：連続誤検知を抑えつつ軽い打鍵にも反応しやすいバランス）
 const TAP_SENSITIVITY_PRESETS = {
-  high:   { strokeOnsetRy: 0.14, strokeMinVelocity: 1.0, tipStrokeMin: 0.10, tipSpeedMin: 2.0 },
-  normal: { strokeOnsetRy: 0.17, strokeMinVelocity: 1.3, tipStrokeMin: 0.13, tipSpeedMin: 2.5 },
-  low:    { strokeOnsetRy: 0.22, strokeMinVelocity: 1.7, tipStrokeMin: 0.17, tipSpeedMin: 3.4 }
+  high:   { strokeOnsetRy: 0.12, strokeMinVelocity: 0.9,  tipStrokeMin: 0.09, tipSpeedMin: 1.8 },
+  normal: { strokeOnsetRy: 0.15, strokeMinVelocity: 1.15, tipStrokeMin: 0.11, tipSpeedMin: 2.2 },
+  low:    { strokeOnsetRy: 0.19, strokeMinVelocity: 1.5,  tipStrokeMin: 0.15, tipSpeedMin: 2.9 }
 };
 const tapDetector = new TapDetector({
   ...TAP_SENSITIVITY_PRESETS.normal,
