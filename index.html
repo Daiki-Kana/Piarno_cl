@@ -97,6 +97,24 @@
             <div class="sp-title">演奏</div>
             <div id="sp-record-slot"></div>
             <button id="position-btn" class="sp-row" type="button">手の位置合わせをやり直す</button>
+            <div class="sp-choice" role="radiogroup" aria-labelledby="tap-sensitivity-label">
+              <span id="tap-sensitivity-label" class="sp-choice-label">打鍵感度</span>
+              <div class="sp-seg sp-seg-3">
+                <button type="button" role="radio" data-tap-sensitivity="high" aria-checked="false">高め<small>軽いタッチ</small></button>
+                <button type="button" role="radio" data-tap-sensitivity="normal" aria-checked="true">標準<small>バランス</small></button>
+                <button type="button" role="radio" data-tap-sensitivity="low" aria-checked="false">控えめ<small>誤検知防止</small></button>
+              </div>
+            </div>
+            <div class="sp-choice" role="radiogroup" aria-labelledby="camera-mode-label">
+              <span id="camera-mode-label" class="sp-choice-label">カメラモード</span>
+              <div class="sp-seg">
+                <button type="button" role="radio" data-camera-mode="smartphone" aria-checked="true">スマホ<small>インカメラ</small></button>
+                <button type="button" role="radio" data-camera-mode="webcam" aria-checked="false">Webカメラ<small>1080p 60fps</small></button>
+              </div>
+              <div id="webcam-device-row" class="sp-select-row hidden">
+                <select id="webcam-device-select" class="sp-select" aria-label="使用するWebカメラ"></select>
+              </div>
+            </div>
             <div class="sp-choice" role="radiogroup" aria-labelledby="shin-sound-label">
               <span id="shin-sound-label" class="sp-choice-label">新宝島の音</span>
               <div class="sp-seg">

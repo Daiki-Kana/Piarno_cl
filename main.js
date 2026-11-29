@@ -23,6 +23,27 @@ import { startPositioning, updatePositioning, isPositioning, evaluateDrift, dire
 import { setupLatencyButton, isLatencyMode, onLatencyTap } from "./latency.js";
 import { notifySoundPlayed } from "./mic.js";
 import { setupDataLogButton, isDataLogging, logFrame, logFire } from "./datalog.js";
+import { TapDetector } from "./tap-detector.js";
+
+// 打鍵感度プリセット（vertical_ver 準拠：連続誤検知を抑えつつ横画面でも素直に反応するバランス）
+const TAP_SENSITIVITY_PRESETS = {
+  high:   { strokeOnsetRy: 0.14, strokeMinVelocity: 1.0, tipStrokeMin: 0.10, tipSpeedMin: 2.0 },
+  normal: { strokeOnsetRy: 0.17, strokeMinVelocity: 1.3, tipStrokeMin: 0.13, tipSpeedMin: 2.5 },
+  low:    { strokeOnsetRy: 0.22, strokeMinVelocity: 1.7, tipStrokeMin: 0.17, tipSpeedMin: 3.4 }
+};
+const tapDetector = new TapDetector({
+  ...TAP_SENSITIVITY_PRESETS.normal,
+  hitLockoutMs: 240,
+  dominanceRatio: 0.7,
+  thumbScale: 0.68
+});
+
+// カメラモード（デフォルトはスマホ。設定で Webカメラ 1080p 60fps へ切替可能）
+const CAMERA_MODE_STORAGE_KEY = "piarno.cameraMode";
+const WEBCAM_DEVICE_STORAGE_KEY = "piarno.webcamDeviceId";
+const TAP_SENSITIVITY_STORAGE_KEY = "piarno.tapSensitivity";
+let cameraMode = "smartphone";
+let selectedWebcamDeviceId = "";
 
 // 打鍵→発音の遅延対策：Tone.js は時刻未指定の発音を既定で lookAhead（0.1秒）後に予約するため、
 // 0 にして打鍵判定と同じ瞬間に鳴らす（リアルタイム演奏用。シーケンス再生はしないので先読みは不要）
@@ -1327,6 +1348,7 @@ export function startCountdown(callback) {
   }
   isCountingDown = true;
   tapState = "IDLE";
+  tapDetector.resetTapStates();
   updateStateHud("COUNTDOWN", false);
 
   const overlay = document.getElementById("countdown-overlay");
@@ -1381,6 +1403,7 @@ export function beginPositioning(onStart) {
   const vc = document.querySelector(".video-container");
   setPlayMode(false);
   tapState = "IDLE";
+  tapDetector.resetTapStates();
   startPositioning(vc, () => {
     setPlayMode(true);
     resetNoteView();
@@ -1572,6 +1595,7 @@ export function selectSong(songId, withCountdown = true) {
   }
   resetNoteView();
   resetFreePlay();
+  tapDetector.resetTapStates();
   resetAccompaniment();
   releaseAllNotes();
 
@@ -3445,7 +3469,42 @@ async function attachAndPlay(stream) {
   }
 }
 
-async function startFrontCamera() {
+function isBuiltInCameraLabel(label = "") {
+  return /integrated|built-in|facetime|internal/i.test(label);
+}
+
+/**
+ * Webカメラモード用の接続カメラ一覧をセレクトボックスへ反映する
+ */
+async function refreshWebcamDeviceList(activeDeviceId = null) {
+  const selectEl = document.getElementById("webcam-device-select");
+  if (!selectEl || !navigator.mediaDevices?.enumerateDevices) return;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const videoInputs = devices.filter((d) => d.kind === "videoinput" && d.deviceId);
+    selectEl.innerHTML = "";
+    if (videoInputs.length === 0) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "カメラが見つかりません";
+      selectEl.appendChild(opt);
+      return;
+    }
+    videoInputs.forEach((device, idx) => {
+      const opt = document.createElement("option");
+      opt.value = device.deviceId;
+      opt.textContent = device.label || `Webカメラ ${idx + 1}`;
+      if ((activeDeviceId && device.deviceId === activeDeviceId) || (!activeDeviceId && device.deviceId === selectedWebcamDeviceId)) {
+        opt.selected = true;
+      }
+      selectEl.appendChild(opt);
+    });
+  } catch (err) {
+    console.warn("[CAM] カメラ一覧の取得をスキップ:", err);
+  }
+}
+
+async function startFrontCamera(overrideDeviceId = null) {
   let stream = null;
 
   // 前回の起動で開いたカメラが残っていたら閉じる（開いたままだと Android などで「使用中」になり失敗する）
@@ -3455,12 +3514,54 @@ async function startFrontCamera() {
     video.srcObject = null;
   }
 
+  const isWebcamMode = cameraMode === "webcam";
+  let preferredDeviceId = isWebcamMode ? (overrideDeviceId || selectedWebcamDeviceId || null) : null;
+  const isManualSelect = Boolean(overrideDeviceId);
+
+  if (isWebcamMode && !isManualSelect && navigator.mediaDevices?.enumerateDevices) {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const videoInputs = devices.filter((d) => d.kind === "videoinput" && d.deviceId);
+      const savedDev = preferredDeviceId ? videoInputs.find((d) => d.deviceId === preferredDeviceId) : null;
+      const externalCam = videoInputs.find((d) => d.label && !isBuiltInCameraLabel(d.label));
+      if (externalCam && (!savedDev || isBuiltInCameraLabel(savedDev.label))) {
+        preferredDeviceId = externalCam.deviceId;
+        console.log(`[CAM AUTO] 外付けWebカメラを優先選択: ${externalCam.label}`);
+      }
+    } catch { /* ignore */ }
+  }
+
+  const buildWebcamConstraints = (targetDeviceId) => {
+    const base = targetDeviceId ? { deviceId: { exact: targetDeviceId } } : {};
+    return [
+      // 1. 1080p (1920x1080, 16:9) 60fps 最優先（EMEET 1080p60 対応）
+      { video: { ...base, width: { exact: 1920 }, height: { exact: 1080 }, frameRate: { ideal: 60, min: 50 } }, audio: false },
+      { video: { ...base, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60, min: 50 } }, audio: false },
+      // 2. 1080p 30fps以上 / 任意fps
+      { video: { ...base, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60, min: 30 } }, audio: false },
+      { video: { ...base, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+      // 3. 720p 60fps フォールバック
+      { video: { ...base, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60, min: 50 } }, audio: false },
+      { video: { ...base, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+      // 4. 最終フォールバック
+      { video: targetDeviceId ? { deviceId: { exact: targetDeviceId } } : true, audio: false }
+    ];
+  };
+
   const isTablet = isTabletOrSquareScreen();
-  console.log(`[CAM] 端末判定: ${isTablet ? "iPad/タブレット (4:3ネイティブ優先)" : "PC/スマートフォン (16:9優先)"}`);
+  if (isWebcamMode) {
+    console.log("[CAM] モード: Webカメラ (1080p 60fps 優先)");
+  } else {
+    console.log(`[CAM] モード: スマホ (${isTablet ? "iPad/タブレット 4:3優先" : "PC/スマホ 16:9優先"})`);
+  }
 
   // iPad/タブレットでは4:3を最優先して上下視野（手首・指先の垂直可動域）を最大確保
   // PCや一般的なスマホでは16:9を優先して自然なワイド表示を維持
-  const tryConstraints = isTablet
+  const tryConstraints = isWebcamMode
+    ? (preferredDeviceId
+        ? [...buildWebcamConstraints(preferredDeviceId), ...buildWebcamConstraints(null)]
+        : buildWebcamConstraints(null))
+    : (isTablet
     ? [
         // 1. 480p (640x480, 4:3) 60fps志向（iPadネイティブ比率・上下視野最大・低負荷）
         {
@@ -3604,7 +3705,7 @@ async function startFrontCamera() {
           video: true,
           audio: false
         }
-      ];
+      ]);
 
   let lastError = null;
   for (const constraints of tryConstraints) {
@@ -3626,7 +3727,22 @@ async function startFrontCamera() {
   }
 
   if (!stream) {
-    throw lastError || new Error("インカメラの取得に失敗しました。カメラのアクセス許可を確認してください。");
+    throw lastError || new Error("カメラの取得に失敗しました。カメラのアクセス許可を確認してください。");
+  }
+
+  // Webカメラモードで初回に内蔵カメラが選ばれた場合、権限取得後に判明した外付けカメラへ自動切り替え
+  const initialTrack = stream.getVideoTracks()[0];
+  if (isWebcamMode && !isManualSelect && initialTrack && isBuiltInCameraLabel(initialTrack.label) && navigator.mediaDevices?.enumerateDevices) {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const externalCam = devices.find(
+        (d) => d.kind === "videoinput" && d.deviceId && d.label && !isBuiltInCameraLabel(d.label)
+      );
+      if (externalCam) {
+        try { stream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+        return startFrontCamera(externalCam.deviceId);
+      }
+    } catch { /* ignore */ }
   }
 
   currentStream = stream;
@@ -3638,7 +3754,12 @@ async function startFrontCamera() {
     console.warn("[CAM] 映像が届かないため、カメラを開き直します", err.detail || "");
     try { stream.getTracks().forEach((t) => t.stop()); } catch { /* 続ける */ }
     video.srcObject = null;
-    stream = await getCompatibleUserMedia({ video: { facingMode: "user" }, audio: false });
+    const fallbackVideo = isWebcamMode && preferredDeviceId
+      ? { deviceId: { exact: preferredDeviceId } }
+      : isWebcamMode
+      ? true
+      : { facingMode: "user" };
+    stream = await getCompatibleUserMedia({ video: fallbackVideo, audio: false });
     currentStream = stream;
     await attachAndPlay(stream);
   }
@@ -3649,6 +3770,10 @@ async function startFrontCamera() {
     try {
       if (typeof track.getSettings === "function") {
         const settings = track.getSettings();
+        if (isWebcamMode && settings.deviceId) {
+          selectedWebcamDeviceId = settings.deviceId;
+          try { localStorage.setItem(WEBCAM_DEVICE_STORAGE_KEY, selectedWebcamDeviceId); } catch { /* ignore */ }
+        }
         const fpsLabel = settings.frameRate ? `${Math.round(settings.frameRate)}fps` : "60fps";
         const resLabel = settings.height ? `${settings.height}p` : "-";
         const aspectLabel =
@@ -3662,12 +3787,16 @@ async function startFrontCamera() {
               : `${(settings.width / settings.height).toFixed(2)}:1`
             : "";
         if (camInfo) {
-          camInfo.textContent = `FRONT (${resLabel} ${aspectLabel} ${fpsLabel})`.replace(/\s+/g, " ").trim();
+          const modeTag = isWebcamMode ? "WEBCAM" : "FRONT";
+          camInfo.textContent = `${modeTag} (${resLabel} ${aspectLabel} ${fpsLabel})`.replace(/\s+/g, " ").trim();
         }
       }
     } catch (settingErr) {
       console.warn("カメラ設定取得スキップ:", settingErr);
     }
+  }
+  if (isWebcamMode) {
+    refreshWebcamDeviceList(track?.getSettings?.().deviceId || null);
   }
 
   // Canvas内部解像度をビデオ解像度に完全一致させる
@@ -4110,37 +4239,29 @@ function drawRawHandLandmarks(results) {
     updatePipStatus(selectedRightHand);
   }
 
-  if (!hasHands) {
-    lostFrames++;
-    // 3フレーム以内（約50ms）の一時的ロストであれば直前の平滑化座標で描画を維持し、画面の点滅・ジャンプを防止
-    if (lostFrames <= MAX_LOST_FRAMES && hasValidSmoothedLandmarks) {
-      // 直前フレームの平滑化座標でフィルターを現在タイムスタンプ（now）で空回し更新し、復帰時のdt拡大による速度微分スパイクを防止
-      for (const i of activeJointIndices) {
-        const pt = smoothedLandmarksPool[i];
-        landmarkFilters[i].filter(pt.x, pt.y, now, pt);
-      }
-    } else {
-      if (isDebugPanelVisible) {
-        handsCount.textContent = "0";
-      }
-      if (tapState !== "IDLE") {
-        tapState = "IDLE";
-        updateStateHud("IDLE", false);
-      }
-      // 完全に画角から外れた場合のみフィルターと追従位置をリセット
-      landmarkFilters.forEach((f) => f.reset());
-      hasValidSmoothedLandmarks = false;
-      lastRawLandmarks = null;
-      lastTrackedWrist = null; // ★完全ロスト時は右手トラッキング位置もリセット
-      lastFilteredFingerKey = null; // ★完全ロスト時は平滑化対象指もリセット
-      resetDebugMetrics();
-      if (isRecording()) {
-        recordFrame(video, { lost: true, step: currentSongStep, target: currentFingerKey, state: tapState, hit: false });
-      }
-      return;
+  // 検証済み高精度打鍵判定エンジン（TapDetector）で平滑化・特徴量算出・打鍵判定を一括実行
+  const gateOpen = !isFreePlay() && !isCountingDown && !isClearing && !isPositioning();
+  const res = tapDetector.update(selectedRightHand, {
+    now,
+    width,
+    height,
+    fingerKey: currentFingerKey,
+    gateOpen,
+    palmMode: false
+  });
+
+  if (res.tracking === "LOST") {
+    if (isDebugPanelVisible) handsCount.textContent = "0";
+    if (tapState !== "IDLE") {
+      tapState = "IDLE";
+      updateStateHud("IDLE", false);
     }
-  } else {
-    lostFrames = 0;
+    lastTrackedWrist = null;
+    resetDebugMetrics();
+    if (isRecording()) {
+      recordFrame(video, { lost: true, step: currentSongStep, target: currentFingerKey, state: tapState, hit: false });
+    }
+    return;
   }
 
   if (isDebugPanelVisible) {
@@ -4148,125 +4269,70 @@ function drawRawHandLandmarks(results) {
     handsCount.textContent = hasHands ? `${totalDetected} (右手ロック)` : "1 (補間)";
   }
 
-  // 画面外（完全未検出状態）からの再出現初フレームかどうかを判定
-  const isReacquired = hasHands && !hasValidSmoothedLandmarks;
-
-  // メインの手のランドマーク生座標（右手セレクターで選択された右手のみを供給・左手データは完全破棄）
-  const landmarks = hasHands ? selectedRightHand : lastRawLandmarks;
-  if (!landmarks) return;
-  lastRawLandmarks = landmarks;
-
-  // 追従中の右手手首の生正規化座標で lastTrackedWrist を毎フレーム更新
-  lastTrackedWrist = { x: landmarks[0].x, y: landmarks[0].y };
-
-  // 全関節点を独立平滑化（指を切り替えても各指のフィルター状態・速度は連続して保持される）
-  if (hasHands) {
-    const needSnap = isReacquired;
-
-    if (needSnap) {
-      // 画面外復帰の初フレーム：過去の古い座標からの引きずりをバイパスし、新座標で即座にスナップ初期化
-      for (const i of activeJointIndices) {
-        const raw = landmarks[i];
-        landmarkFilters[i].snap(raw.x * width, raw.y * height, now, smoothedLandmarksPool[i]);
-      }
-      lastFilteredFingerKey = currentFingerKey;
-    } else {
-      // 通常トラッキング時：適応平滑化（1 Euro Filter）
-      for (const i of activeJointIndices) {
-        const raw = landmarks[i];
-        landmarkFilters[i].filter(raw.x * width, raw.y * height, now, smoothedLandmarksPool[i]);
-      }
-    }
-    hasValidSmoothedLandmarks = true;
+  if (res.landmarks) {
+    lastTrackedWrist = { x: res.landmarks[0].x, y: res.landmarks[0].y };
   }
-  const smoothedLandmarks = smoothedLandmarksPool;
 
-  // 1. 対象指以外の骨格・関節点描画は非表示（視覚ノイズ排除および描画負荷削減）
-
-  // 2. 選択中指の平滑化ピクセル座標
+  const smoothedLandmarks = res.smoothed;
   const smoothP1 = smoothedLandmarks[fingerConfig.p1Idx];
   const smoothP2 = smoothedLandmarks[fingerConfig.p2Idx];
   const smoothP3 = smoothedLandmarks[fingerConfig.p3Idx];
   const smoothTip = smoothedLandmarks[fingerConfig.tipIdx];
 
-  // 最新平滑化座標の保持
   currentTip.x = smoothTip.x;
   currentTip.y = smoothTip.y;
 
-  // 手首（Landmark 0: Wrist）と対象指の付け根（baseIdx）間の平滑化2Dピクセル距離（手の基準長）
-  // ※生のlandmarksやジッターの大きいz深度を完全撤去し、平滑化済み2D座標のみを用いて算出
-  const smoothWrist = smoothedLandmarks[0];
-  const smoothBaseLm = smoothedLandmarks[fingerConfig.baseIdx];
-  const baseDistPx = Math.hypot(smoothBaseLm.x - smoothWrist.x, smoothBaseLm.y - smoothWrist.y);
-  // 画面高の5%を下回らないよう安全最小値を設定して分母微小化スパイクを防止
-  const safeBaseDistPx = Math.max(baseDistPx, height * 0.05);
-
-  // 対象指の基準点ピクセル座標（smoothP2 または smoothP1）
-  const smoothBase = (fingerConfig.baseIdx === fingerConfig.p1Idx) ? smoothP1 : smoothP2;
-
-  // 完全平滑化・2Dピクセル比に基づく安定した相対変位 ry
-  const currentRy = (smoothTip.y - smoothBase.y) / safeBaseDistPx;
-
-  // 現在のターゲット音符とハイライト色（単発＝水色、連続＝黄色→緑色→青色）
   const targetColor = getTargetFingerColor(currentSongStep);
+  const currentRy = Number.isFinite(res.ry) ? res.ry : 0;
+  const tipVy = Number.isFinite(res.vel) ? res.vel : 0;
 
-  // 対象指先端の平滑化下降速度（ピクセル/秒）を取得（下向き > 0、上向き < 0）
-  const tipFilter = landmarkFilters[fingerConfig.tipIdx];
-  const tipVy = tipFilter ? tipFilter.getVelocityY() : 0;
-  const hitVyThreshold = FINGER_VY_THRESHOLDS[currentFingerKey] || 200;
-
-  // 3. レベル2打鍵認識（変位 ＋ 平滑化下降速度ゲートにより机面静止待機誤爆を完全遮断）
-  // カウントダウン中（3・2・1）、完走クリア演出中、および画面外復帰初フレームは打鍵認識を安全にスキップ
-  // フリー演奏：5本の指すべてを判定し、叩いた指の音を鳴らす（楽譜の判定は行わない）
+  // フリー演奏：5本すべての指から最も強く叩いた指を鳴らす
   if (isFreePlay()) {
-    if (!isCountingDown && !isClearing && !isReacquired && !isPositioning()) {
-      handleFreePlay(width, height, now);
+    if (!isCountingDown && !isClearing && !res.isReacquired && !isPositioning()) {
+      const hitKey = tapDetector.detectFreeHit(now);
+      if (hitKey && now - freeLastAnyHit >= 60) {
+        freePlayHit(hitKey, now, "camera");
+      }
     }
     updateDebugMetrics(smoothTip.x, smoothTip.y, currentRy, tipVy);
     return;
   }
 
-  // 記録用：このコマの判定前の状態・弾くべき音
+  // 通常演奏：TapDetector の HIT / LIFT イベントに応じて進行・UI更新
   const frameStep = currentSongStep;
   const frameTarget = currentFingerKey;
   const frameState = tapState;
   let frameHit = false;
 
-  if (tapState === "IDLE" && !isCountingDown && !isClearing && !isReacquired && !isPositioning()) {
-    // 平滑化変位が打鍵閾値以上 かつ 下降速度が速度閾値以上（勢いよく振り下ろされた瞬間）
-    if (currentRy >= hitRyThreshold && tipVy >= hitVyThreshold) {
-      tapState = "TOUCHED";
-      lastHitTime = now;
-      frameHit = true;
-      touchedLowestRy = currentRy;
-      touchedFingerKey = currentFingerKey;
-      songHit("camera", `色:${targetColor.name} ry=${currentRy.toFixed(3)} >= TH:${hitRyThreshold.toFixed(2)}, vy=${tipVy.toFixed(0)} >= V_TH:${hitVyThreshold}`);
-    }
-  } else if (tapState === "TOUCHED") {
-    // 指のリフト復帰：
-    // 1. 変位がリフト閾値を下回った場合（通常の位置復帰）
-    // 2. または、指先が上向きにリバウンド反転（tipVy <= -100 px/s）し、かつ打鍵変位からわずかに抜けた場合（早期リフト復帰）
-    const isLiftByPosition = currentRy <= liftRyThreshold;
-    const isLiftByRebound = tipVy <= -100 && currentRy <= (hitRyThreshold - 0.02);
-
-    if (isLiftByPosition || isLiftByRebound) {
-      tapState = "IDLE";
-      updateStateHud("IDLE", false);
-    }
+  tapState = res.state;
+  if (res.event === "HIT") {
+    lastHitTime = now;
+    frameHit = true;
+    touchedLowestRy = currentRy;
+    touchedFingerKey = currentFingerKey;
+    songHit("camera", `色:${targetColor.name} ry=${currentRy.toFixed(3)} stroke=${res.stroke.toFixed(3)} vel=${tipVy.toFixed(2)}`);
+  } else if (res.event === "LIFT") {
+    updateStateHud("IDLE", false);
   }
 
-  // 4. デバッグHUDのリアルタイム表示更新（平滑化座標、相対変位、下降速度）
+  // 4. 記録用・デバッグHUDの更新
   if (isRecording()) {
-    const feats = computeAllFingerFeatures(width, height);
+    const ryMap = {};
+    const vyMap = {};
+    Object.keys(FINGER_CONFIGS).forEach((k) => {
+      const f = tapDetector.fingers[k];
+      ryMap[k] = f && Number.isFinite(f.ry) ? f.ry : 0;
+      vyMap[k] = f ? f.vel : 0;
+    });
     recordFrame(video, {
       lost: false,
       step: frameStep,
       target: frameTarget,
       state: frameState,
       hit: frameHit,
-      ry: feats.ry,
-      vy: feats.vy,
-      pts: smoothedLandmarksPool.map((p) => [Math.round(p.x), Math.round(p.y)]),
+      ry: ryMap,
+      vy: vyMap,
+      pts: smoothedLandmarks.map((p) => [Math.round(p.x), Math.round(p.y)]),
       w: width,
       h: height
     });
@@ -4871,6 +4937,82 @@ if (driftToggleBtn) {
     try { localStorage.setItem(DRIFT_WARNING_STORAGE_KEY, String(driftWarningsEnabled)); } catch { /* 保存できない環境 */ }
     updateDriftUI();
   });
+}
+
+// 打鍵感度：高め / 標準 / 控えめ
+const tapSensitivityBtns = document.querySelectorAll("[data-tap-sensitivity]");
+if (tapSensitivityBtns.length) {
+  let sensitivity = "normal";
+  try {
+    const saved = localStorage.getItem(TAP_SENSITIVITY_STORAGE_KEY);
+    if (saved && TAP_SENSITIVITY_PRESETS[saved]) sensitivity = saved;
+  } catch { /* ignore */ }
+  const applySensitivity = (mode) => {
+    sensitivity = TAP_SENSITIVITY_PRESETS[mode] ? mode : "normal";
+    Object.assign(tapDetector.opt, TAP_SENSITIVITY_PRESETS[sensitivity]);
+    tapSensitivityBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.tapSensitivity === sensitivity)));
+  };
+  applySensitivity(sensitivity);
+  tapSensitivityBtns.forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    applySensitivity(b.dataset.tapSensitivity);
+    try { localStorage.setItem(TAP_SENSITIVITY_STORAGE_KEY, sensitivity); } catch { /* ignore */ }
+  }));
+}
+
+// カメラモード：スマホ（デフォルト・インカメラ） / Webカメラ（1080p 60fps・外付け優先）
+const cameraModeBtns = document.querySelectorAll("[data-camera-mode]");
+const webcamDeviceRow = document.getElementById("webcam-device-row");
+const webcamDeviceSelect = document.getElementById("webcam-device-select");
+if (cameraModeBtns.length) {
+  try {
+    const savedMode = localStorage.getItem(CAMERA_MODE_STORAGE_KEY);
+    if (savedMode === "smartphone" || savedMode === "webcam") cameraMode = savedMode;
+    const savedDev = localStorage.getItem(WEBCAM_DEVICE_STORAGE_KEY);
+    if (savedDev) selectedWebcamDeviceId = savedDev;
+  } catch { /* ignore */ }
+
+  const updateCameraModeUI = () => {
+    cameraModeBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.cameraMode === cameraMode)));
+    if (webcamDeviceRow) webcamDeviceRow.classList.toggle("hidden", cameraMode !== "webcam");
+  };
+  updateCameraModeUI();
+  if (cameraMode === "webcam") refreshWebcamDeviceList();
+
+  cameraModeBtns.forEach((b) => b.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    const nextMode = b.dataset.cameraMode === "webcam" ? "webcam" : "smartphone";
+    if (nextMode === cameraMode) return;
+    cameraMode = nextMode;
+    try { localStorage.setItem(CAMERA_MODE_STORAGE_KEY, cameraMode); } catch { /* ignore */ }
+    updateCameraModeUI();
+    if (cameraMode === "webcam") refreshWebcamDeviceList();
+    if (isPredicting) {
+      isPredicting = false;
+      try {
+        await startFrontCamera();
+      } catch (err) {
+        showCameraErrorOverlay(getCameraErrorMessage(err));
+      }
+    }
+  }));
+
+  if (webcamDeviceSelect) {
+    webcamDeviceSelect.addEventListener("change", async (e) => {
+      e.stopPropagation();
+      const devId = webcamDeviceSelect.value;
+      selectedWebcamDeviceId = devId;
+      try { localStorage.setItem(WEBCAM_DEVICE_STORAGE_KEY, devId); } catch { /* ignore */ }
+      if (isPredicting && cameraMode === "webcam") {
+        isPredicting = false;
+        try {
+          await startFrontCamera(devId);
+        } catch (err) {
+          showCameraErrorOverlay(getCameraErrorMessage(err));
+        }
+      }
+    });
+  }
 }
 
 // 新宝島の音：前の音（ピアノ）か、原曲の鍵盤に合わせたシンセか

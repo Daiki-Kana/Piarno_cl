@@ -1671,6 +1671,31 @@ body.is-recording .settings-rec-dot {
   border-radius: 9px;
   background: rgba(0, 0, 0, 0.25);
 }
+.sp-seg.sp-seg-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.sp-select-row {
+  margin-top: 2px;
+}
+.sp-select-row.hidden {
+  display: none;
+}
+.sp-select {
+  width: 100%;
+  font: inherit;
+  font-size: 13px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #e8ecf2;
+  cursor: pointer;
+}
+.sp-select:focus-visible {
+  outline: 2px solid #56b4e9;
+  outline-offset: 2px;
+}
 .sp-seg button {
   font: inherit;
   font-size: 13px;
