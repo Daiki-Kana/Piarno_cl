@@ -7,10 +7,6 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
     <title>Hand Tracking</title>
-    <!-- ロゴ用書体 Lobster（読み込めない場合は筆記体系のフォールバック） -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lobster&display=swap" />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
@@ -96,7 +92,21 @@
           <div class="sp-section">
             <div class="sp-title">演奏</div>
             <div id="sp-record-slot"></div>
-            <button id="position-btn" class="sp-row" type="button">手の位置合わせをやり直す</button>
+            <div class="sp-choice" role="radiogroup" aria-labelledby="input-mode-label">
+              <span id="input-mode-label" class="sp-choice-label">演奏モード</span>
+              <div class="sp-seg">
+                <button type="button" role="radio" data-input-mode="finger" aria-checked="true">指5本<small>指を打ち分け</small></button>
+                <button type="button" role="radio" data-input-mode="palm" aria-checked="false">手のひら<small>手全体で叩く</small></button>
+              </div>
+            </div>
+            <div class="sp-choice" role="radiogroup" aria-labelledby="tap-sensitivity-label">
+              <span id="tap-sensitivity-label" class="sp-choice-label">打鍵感度</span>
+              <div class="sp-seg">
+                <button type="button" role="radio" data-tap-sensitivity="high" aria-checked="false">高め<small>軽いタッチ</small></button>
+                <button type="button" role="radio" data-tap-sensitivity="normal" aria-checked="true">標準<small>バランス</small></button>
+                <button type="button" role="radio" data-tap-sensitivity="low" aria-checked="false">控えめ<small>誤検知防止</small></button>
+              </div>
+            </div>
             <div class="sp-choice" role="radiogroup" aria-labelledby="shin-sound-label">
               <span id="shin-sound-label" class="sp-choice-label">新宝島の音</span>
               <div class="sp-seg">
@@ -160,19 +170,8 @@
           </div>
         </div>
       </div>
-      <!-- 起動スプラッシュ：背景写真の上にロゴが現れる -->
-      <div id="splash" class="splash" aria-hidden="true">
-        <div class="splash-bg"></div>
-        <div class="splash-stage">
-          <div class="splash-logo">
-            <span>P</span><span>i</span><span class="logo-accent">a</span><span class="logo-accent">r</span><span>n</span><span>o</span>
-          </div>
-          <div class="splash-tagline">Piano✕AIで誰もがピアニストに</div>
-        </div>
-      </div>
-
-      <!-- 起動時：楽曲選択＆スタートモーダル（モーション付き・白黒ミニマル） -->
-      <div id="start-modal" class="start-modal is-waiting">
+      <!-- 起動時：楽曲選択＆スタートモーダル（白黒ミニマル） -->
+      <div id="start-modal" class="start-modal">
         <div class="start-card">
           <div class="start-title">曲を選択</div>
           <div class="start-song-list">
@@ -223,6 +222,10 @@
             <button class="start-song-item" data-song="free" style="--i: 11">
               <span class="start-song-name">フリー演奏（ドレミファソ）</span>
             </button>
+          </div>
+          <div class="start-mode-seg" role="radiogroup" aria-label="演奏モード">
+            <button type="button" role="radio" data-input-mode="finger" aria-checked="true">指5本</button>
+            <button type="button" role="radio" data-input-mode="palm" aria-checked="false">手のひら</button>
           </div>
           <button id="start-play-btn" class="start-play-btn">
             <span id="start-play-text">スタート</span>

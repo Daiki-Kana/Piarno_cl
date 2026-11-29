@@ -23,6 +23,20 @@ import { startPositioning, updatePositioning, isPositioning, evaluateDrift, dire
 import { setupLatencyButton, isLatencyMode, onLatencyTap } from "./latency.js";
 import { notifySoundPlayed } from "./mic.js";
 import { setupDataLogButton, isDataLogging, logFrame, logFire } from "./datalog.js";
+import { TapDetector } from "./tap-detector.js";
+
+const TAP_SENSITIVITY_PRESETS = {
+  high:   { strokeOnsetRy: 0.14, strokeMinVelocity: 1.0, tipStrokeMin: 0.10, tipSpeedMin: 2.0 },
+  normal: { strokeOnsetRy: 0.17, strokeMinVelocity: 1.3, tipStrokeMin: 0.13, tipSpeedMin: 2.5 },
+  low:    { strokeOnsetRy: 0.22, strokeMinVelocity: 1.7, tipStrokeMin: 0.17, tipSpeedMin: 3.4 }
+};
+const tapDetector = new TapDetector({
+  ...TAP_SENSITIVITY_PRESETS.normal,
+  hitLockoutMs: 240,
+  dominanceRatio: 0.7,
+  thumbScale: 0.68
+});
+let palmMode = false;
 
 // 打鍵→発音の遅延対策：Tone.js は時刻未指定の発音を既定で lookAhead（0.1秒）後に予約するため、
 // 0 にして打鍵判定と同じ瞬間に鳴らす（リアルタイム演奏用。シーケンス再生はしないので先読みは不要）
@@ -210,8 +224,8 @@ function initPianoSampler() {
 initPianoSampler();
 
 // 学習済みCSVから自動導出される閾値モデル（デフォルト値付き）
-let hitRyThreshold = 0.70;
-let liftRyThreshold = 0.45;
+let hitRyThreshold = 0.42;
+let liftRyThreshold = 0.34;
 let trainedHitSamples = 0;
 
 // 打鍵ステートマシン管理（IDLE: 待機, TOUCHED: 机面接触中・リフト待ち）
@@ -1327,6 +1341,7 @@ export function startCountdown(callback) {
   }
   isCountingDown = true;
   tapState = "IDLE";
+  tapDetector.resetTapStates();
   updateStateHud("COUNTDOWN", false);
 
   const overlay = document.getElementById("countdown-overlay");
@@ -1375,17 +1390,14 @@ export let isClearing = false;
 let clearTimerId = null;
 
 /**
- * 手の位置合わせを開き、終わったら演奏画面に切り替えてカウントダウンを始める
+ * 位置合わせ画面をスキップし、即座に演奏画面に切り替えてカウントダウンを始める
  */
-export function beginPositioning(onStart) {
-  const vc = document.querySelector(".video-container");
-  setPlayMode(false);
+export function startPlaySession(onStart) {
+  setPlayMode(true);
   tapState = "IDLE";
-  startPositioning(vc, () => {
-    setPlayMode(true);
-    resetNoteView();
-    startCountdown(onStart);
-  });
+  tapDetector.resetTapStates();
+  resetNoteView();
+  startCountdown(onStart);
 }
 
 // 演奏中：小窓のカメラに「最初に合わせた手の位置」（点線＋手のイラスト）と今の手の位置を重ね、
@@ -1499,6 +1511,7 @@ function buildRecordMeta() {
 function computeAllFingerFeatures(width, height) {
   const ry = {};
   const vy = {};
+  const distPx = {};
   const wrist = smoothedLandmarksPool[0];
   Object.entries(FINGER_CONFIGS).forEach(([key, cfg]) => {
     const base = smoothedLandmarksPool[cfg.baseIdx];
@@ -1506,8 +1519,9 @@ function computeAllFingerFeatures(width, height) {
     const dist = Math.max(Math.hypot(base.x - wrist.x, base.y - wrist.y), height * 0.05);
     ry[key] = (tip.y - base.y) / dist;
     vy[key] = landmarkFilters[cfg.tipIdx].getVelocityY();
+    distPx[key] = dist;
   });
-  return { ry, vy };
+  return { ry, vy, distPx };
 }
 
 /**
@@ -1674,6 +1688,19 @@ export const FINGER_VY_THRESHOLDS = {
   PINKY: 180
 };
 
+// 手の大きさ（baseDistPx）に応じて打鍵速度閾値をスケーリングする基準距離（px）
+const REF_BASE_DIST_PX = 120;
+const VY_SENSITIVITY_SCALE = 0.72;
+function getScaledVyThreshold(fingerKey, baseDistPx) {
+  const baseVth = FINGER_VY_THRESHOLDS[fingerKey] || 200;
+  const scale = Math.max(0.25, Math.min(1.15, baseDistPx / REF_BASE_DIST_PX));
+  return baseVth * scale * VY_SENSITIVITY_SCALE;
+}
+function getScaledReboundVy(baseDistPx) {
+  const scale = Math.max(0.25, Math.min(1.15, baseDistPx / REF_BASE_DIST_PX));
+  return -100 * scale * VY_SENSITIVITY_SCALE;
+}
+
 // 早期リフト復帰と判定する上向き速度（手の大きさ/秒）
 const LIFT_REBOUND_VY = 1.5;
 
@@ -1695,11 +1722,11 @@ const MIN_TAP_INTERVAL_MS = 80;
 // 指ごとの学習閾値モデル
 // 速度ゲート（下降速度 vy）を併用するため、静止待機誤爆を心配せず変位閾値を浅く緩和して軽いタッチを確実に検知
 export const fingerThresholdModels = {
-  THUMB: { hitRy: 0.35, liftRy: 0.28, samples: 0 },
-  MIDDLE: { hitRy: 0.60, liftRy: 0.52, samples: 0 },
-  RING: { hitRy: 0.55, liftRy: 0.48, samples: 0 },
-  PINKY: { hitRy: 0.50, liftRy: 0.42, samples: 0 },
-  INDEX: { hitRy: 0.60, liftRy: 0.52, samples: 0 }
+  THUMB: { hitRy: 0.22, liftRy: 0.16, samples: 0 },
+  MIDDLE: { hitRy: 0.42, liftRy: 0.34, samples: 0 },
+  RING: { hitRy: 0.38, liftRy: 0.30, samples: 0 },
+  PINKY: { hitRy: 0.35, liftRy: 0.28, samples: 0 },
+  INDEX: { hitRy: 0.42, liftRy: 0.34, samples: 0 }
 };
 
 // 指ごとのデータセット格納用
@@ -1746,11 +1773,7 @@ export function updateHandGuideWidget(fingerKey, fingerNum, note) {
   }
   const fingerEls = document.querySelectorAll(".hand-finger");
   fingerEls.forEach((el) => {
-    if (el.dataset.finger === fingerKey) {
-      el.classList.add("active");
-    } else {
-      el.classList.remove("active");
-    }
+    el.classList.toggle("active", !palmMode && el.dataset.finger === fingerKey);
   });
 
   const label = document.getElementById("hand-guide-label");
@@ -2016,12 +2039,27 @@ export function resetNoteView() {
 }
 
 /**
+ * 縦画面（ポートレート）かどうかを判定
+ */
+function isPortraitScreen() {
+  return window.innerHeight > window.innerWidth;
+}
+
+/**
  * 演奏画面のレイアウト計算（画面サイズ・向きが変わるたびに実行）
  */
 function layoutPlayView() {
   const widget = document.getElementById("hand-guide-widget");
   const vc = document.querySelector(".video-container");
   const W = window.innerWidth, H = window.innerHeight;
+  const portrait = isPortraitScreen();
+  document.body.classList.toggle("portrait-mode", portrait);
+  if (video && video.videoWidth && video.videoHeight) {
+    const rawAspect = video.videoWidth / video.videoHeight;
+    const displayAspect = portrait ? Math.min(rawAspect, 0.75) : rawAspect;
+    document.documentElement.style.setProperty("--video-aspect", displayAspect.toFixed(4));
+  }
+
   if (!playMode) {
     if (widget) {
       ["left", "top", "right", "bottom"].forEach((k) => widget.style.removeProperty(k));
@@ -2029,12 +2067,51 @@ function layoutPlayView() {
     }
     return;
   }
-  const aspect = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--video-aspect")) || 4 / 3;
+  const aspect = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--video-aspect")) || (portrait ? 3 / 4 : 4 / 3);
 
-  // カメラの小窓（左下）
-  const pipW = Math.round(Math.min(W * 0.42, 380, H * 0.30 * aspect));
-  const pipH = Math.round(pipW / aspect);
-  const pipLeft = 12, pipTop = H - pipH - 12;
+  let pipW, pipH, pipLeft, pipTop;
+  let S, handLeft, handTop;
+  let width, left, topY, playedZone, hitY;
+
+  if (portrait) {
+    // 縦画面：カメラ小窓は左上（ヘッダー下）、右手ガイドは下部中央に配置して重なりを防ぐ
+    pipLeft = 12;
+    pipTop = 58;
+    const maxPipH = Math.min(H * 0.17, 140);
+    pipW = Math.round(Math.min(W * 0.34, maxPipH * aspect));
+    pipH = Math.round(pipW / aspect);
+
+    S = Math.round(Math.min(W * 0.76, H * 0.34, 340));
+    handLeft = Math.round((W - S) / 2);
+    handTop = Math.round(H - 6 - S * 0.86);
+
+    width = Math.min(W - 24, 520);
+    left = (W - width) / 2;
+    topY = pipTop + pipH + 10;
+    playedZone = Math.round(Math.max(44, Math.min(76, S * 0.18)));
+    hitY = Math.max(topY + 140, handTop + S * 0.08 - 22 - playedZone);
+  } else {
+    // 横画面：カメラの小窓は左下、右手ガイドは下中央
+    pipW = Math.round(Math.min(W * 0.42, 380, H * 0.30 * aspect));
+    pipH = Math.round(pipW / aspect);
+    pipLeft = 12;
+    pipTop = H - pipH - 12;
+
+    // 手のイラストは 200x200 の枠の x=36〜155, y=24〜172 に描かれている
+    S = Math.round(Math.min(H * 0.58, W * 0.96));
+    handLeft = (W - S) / 2;
+    const minLeft = pipLeft + pipW + 8 - S * 0.18; // 小窓と重ならないように
+    if (handLeft < minLeft) handLeft = Math.max(0, Math.min(minLeft, W - S * 0.8));
+    handTop = H - 4 - S * 0.86;
+
+    width = Math.min(W - 24, 560);
+    left = (W - width) / 2;
+    topY = 58;
+    // 判定ラインの下に「弾いた音」を残して見せる帯をとる（弾いた直後にノーツが消えないように）
+    playedZone = Math.round(Math.max(50, Math.min(90, S * 0.18)));
+    hitY = Math.max(topY + 140, handTop + S * 0.08 - 26 - playedZone);
+  }
+
   if (vc) {
     vc.style.setProperty("--pip-w", `${pipW}px`);
     vc.style.setProperty("--pip-h", `${pipH}px`);
@@ -2042,12 +2119,6 @@ function layoutPlayView() {
     vc.style.setProperty("--pip-top", `${pipTop}px`);
   }
 
-  // 手のガイド（下中央にギリギリまで大きく）。手のイラストは 200x200 の枠の x=36〜155, y=24〜172 に描かれている
-  const S = Math.round(Math.min(H * 0.58, W * 0.96));
-  let handLeft = (W - S) / 2;
-  const minLeft = pipLeft + pipW + 8 - S * 0.18; // 小窓と重ならないように
-  if (handLeft < minLeft) handLeft = Math.max(0, Math.min(minLeft, W - S * 0.8));
-  const handTop = H - 4 - S * 0.86;
   if (widget) {
     widget.style.left = `${handLeft}px`;
     widget.style.top = `${handTop}px`;
@@ -2057,15 +2128,12 @@ function layoutPlayView() {
   }
 
   // ノーツが落ちてくるレーン（親指〜小指の5本）と判定ライン
-  const width = Math.min(W - 24, 560);
-  const left = (W - width) / 2;
   playLayout.width = width;
   playLayout.left = left;
   playLayout.laneW = width / 5;
-  playLayout.topY = 58;
-  // 判定ラインの下に「弾いた音」を残して見せる帯をとる（弾いた直後にノーツが消えないように）
-  playLayout.playedZone = Math.round(Math.max(50, Math.min(90, S * 0.18)));
-  playLayout.hitY = Math.max(playLayout.topY + 140, handTop + S * 0.08 - 26 - playLayout.playedZone);
+  playLayout.topY = topY;
+  playLayout.playedZone = playedZone;
+  playLayout.hitY = hitY;
   LANE_ORDER.forEach((k, i) => { playLayout.lanes[k] = left + playLayout.laneW * (i + 0.5); });
 
   // レーンの背景は動かないので、毎フレーム描かずに CSS の要素で表示する（描画の負担を減らす）
@@ -2283,14 +2351,15 @@ export function resetFreePlay() {
 resetFreePlay();
 
 function handleFreePlay(width, height, now) {
-  const { ry, vy } = computeAllFingerFeatures(width, height);
+  const { ry, vy, distPx } = computeAllFingerFeatures(width, height);
   const candidates = [];
   LANE_ORDER.forEach((k) => {
     const st = freeState[k];
     const m = fingerThresholdModels[k] || { hitRy: 0.6, liftRy: 0.57 };
-    const vth = FINGER_VY_THRESHOLDS[k] || 200;
+    const vth = getScaledVyThreshold(k, distPx[k]);
+    const reboundVy = getScaledReboundVy(distPx[k]);
     if (st.state === "TOUCHED") {
-      if (ry[k] <= m.liftRy || (vy[k] <= -100 && ry[k] <= m.hitRy - 0.02)) st.state = "IDLE";
+      if (ry[k] <= m.liftRy || (vy[k] <= reboundVy && ry[k] <= m.hitRy - 0.02)) st.state = "IDLE";
       return;
     }
     if (ry[k] >= m.hitRy && vy[k] >= vth) {
@@ -3026,41 +3095,10 @@ function prepareApp() {
 }
 
 /**
- * 起動スプラッシュの演出
- * 背景写真の上にロゴ表示 → 曲選択画面へ
- * 画面タップでスキップ。動きを減らす設定の端末では即座に曲選択画面を表示する
+ * 起動時：スプラッシュ演出は使わず即座に曲選択画面を表示する
  */
 function runSplash() {
-  const splash = document.getElementById("splash");
-  const reveal = () => {
-    if (startModal) startModal.classList.remove("is-waiting");
-  };
-  if (!splash) {
-    reveal();
-    return;
-  }
-
-  const timers = [];
-  let finished = false;
-  const finish = () => {
-    if (finished) return;
-    finished = true;
-    timers.forEach((id) => clearTimeout(id));
-    splash.classList.add("is-leaving");
-    reveal();
-    setTimeout(() => splash.remove(), 700);
-  };
-
-  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduceMotion) {
-    finish();
-    return;
-  }
-
-  timers.push(setTimeout(() => splash.classList.add("is-logo"), 250));
-  timers.push(setTimeout(finish, 2400));
-
-  splash.addEventListener("click", finish, { once: true });
+  if (startModal) startModal.classList.remove("is-waiting");
 }
 
 /**
@@ -3154,9 +3192,9 @@ async function handleStartPlay() {
       startModal.classList.add("hidden");
     }
 
-    // 4. 手の位置合わせ → カウントダウン（3・2・1・START!）→ 演奏
+    // 4. カウントダウン（3・2・1・START!）→ 演奏
     await requestWakeLock();
-    beginPositioning(() => {
+    startPlaySession(() => {
       console.log(`[START] 演奏開始: ${SONGS[selectedStartSongId].title}`);
     });
   } catch (error) {
@@ -3176,7 +3214,7 @@ async function handleStartPlay() {
           schedulePredictLoop();
           await requestWakeLock();
           if (startModal) startModal.classList.add("hidden");
-          beginPositioning(() => {
+          startPlaySession(() => {
             console.log(`[START] 演奏開始: ${SONGS[selectedStartSongId].title}`);
           });
           updateStatus("トラッキング中");
@@ -3260,9 +3298,9 @@ async function initHandLandmarker() {
         },
         runningMode: "VIDEO",
         numHands: 1,
-        minHandDetectionConfidence: 0.4,
-        minHandPresenceConfidence: 0.4,
-        minTrackingConfidence: 0.3
+        minHandDetectionConfidence: 0.3,
+        minHandPresenceConfidence: 0.3,
+        minTrackingConfidence: 0.25
       });
       loaded = true;
       break;
@@ -3276,9 +3314,9 @@ async function initHandLandmarker() {
           },
           runningMode: "VIDEO",
           numHands: 1,
-          minHandDetectionConfidence: 0.4,
-          minHandPresenceConfidence: 0.4,
-          minTrackingConfidence: 0.3
+          minHandDetectionConfidence: 0.3,
+          minHandPresenceConfidence: 0.3,
+          minTrackingConfidence: 0.25
         });
         loaded = true;
         break;
@@ -3343,9 +3381,13 @@ function isTabletOrSquareScreen() {
   return isAppleTablet || (isTouch && ratio < 1.55);
 }
 
-// 初期表示アスペクト比の設定（端末種別に応じて画面初期比率を最適化）
-const initialAspect = isTabletOrSquareScreen() ? 4 / 3 : 16 / 9;
+// 初期表示アスペクト比の設定（端末種別と縦横の向きに応じて画面初期比率を最適化）
+const initialPortrait = isPortraitScreen();
+const initialAspect = isTabletOrSquareScreen()
+  ? (initialPortrait ? 3 / 4 : 4 / 3)
+  : (initialPortrait ? 9 / 16 : 16 / 9);
 document.documentElement.style.setProperty("--video-aspect", initialAspect.toFixed(4));
+document.body.classList.toggle("portrait-mode", initialPortrait);
 
 /**
  * インカメラ（フロントカメラ）の自動起動
@@ -3456,11 +3498,23 @@ async function startFrontCamera() {
   }
 
   const isTablet = isTabletOrSquareScreen();
-  console.log(`[CAM] 端末判定: ${isTablet ? "iPad/タブレット (4:3ネイティブ優先)" : "PC/スマートフォン (16:9優先)"}`);
+  const isPortrait = isPortraitScreen();
+  console.log(`[CAM] 端末判定: ${isTablet ? "iPad/タブレット" : "PC/スマートフォン"} (${isPortrait ? "縦画面" : "横画面"})`);
+
+  // 縦画面時は比率・解像度制約によるクロップ（狭画角化）を防ぐため、制約なしのネイティブ広角（60fps優先）を使用
+  const portraitPrefix = isPortrait
+    ? [
+        { video: { facingMode: "user", frameRate: { ideal: 60 } }, audio: false },
+        { video: { facingMode: "user" }, audio: false },
+        { video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 640 } }, audio: false }
+      ]
+    : [];
 
   // iPad/タブレットでは4:3を最優先して上下視野（手首・指先の垂直可動域）を最大確保
   // PCや一般的なスマホでは16:9を優先して自然なワイド表示を維持
-  const tryConstraints = isTablet
+  const tryConstraints = [
+    ...portraitPrefix,
+    ...(isTablet
     ? [
         // 1. 480p (640x480, 4:3) 60fps志向（iPadネイティブ比率・上下視野最大・低負荷）
         {
@@ -3604,7 +3658,7 @@ async function startFrontCamera() {
           video: true,
           audio: false
         }
-      ];
+      ])];
 
   let lastError = null;
   for (const constraints of tryConstraints) {
@@ -3643,9 +3697,17 @@ async function startFrontCamera() {
     await attachAndPlay(stream);
   }
 
-  // 実効カメラ設定（解像度・アスペクト比・fps）をHUDに反映
+  // 実効カメラ設定（解像度・アスペクト比・fps）をHUDに反映＋ズーム対応端末は最小倍率（最広角）へ設定
   const track = stream.getVideoTracks()[0];
   if (track) {
+    try {
+      if (typeof track.getCapabilities === "function") {
+        const caps = track.getCapabilities();
+        if (caps && caps.zoom && typeof caps.zoom.min === "number") {
+          await track.applyConstraints({ advanced: [{ zoom: caps.zoom.min }] });
+        }
+      }
+    } catch { /* 非対応端末では無視 */ }
     try {
       if (typeof track.getSettings === "function") {
         const settings = track.getSettings();
@@ -3688,13 +3750,15 @@ async function startFrontCamera() {
  */
 function updateCanvasResolution() {
   if (video.videoWidth && video.videoHeight) {
-    const aspect = video.videoWidth / video.videoHeight;
-    document.documentElement.style.setProperty("--video-aspect", aspect.toFixed(4));
+    const rawAspect = video.videoWidth / video.videoHeight;
+    const displayAspect = isPortraitScreen() ? Math.min(rawAspect, 0.75) : rawAspect;
+    document.documentElement.style.setProperty("--video-aspect", displayAspect.toFixed(4));
 
     if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
-      console.log(`[CANVAS] ビデオ解像度・アスペクト比を完全同期: ${canvas.width}x${canvas.height} (比率 ${aspect.toFixed(3)}:1)`);
+      console.log(`[CANVAS] ビデオ解像度・アスペクト比を同期: ${canvas.width}x${canvas.height} (表示比率 ${displayAspect.toFixed(3)}:1)`);
+      if (playMode) layoutPlayView();
     }
   }
 }
@@ -3861,12 +3925,6 @@ function selectRightHandLandmarks(results) {
       return null;
     }
 
-    // 最も近い手が右手であるかナックル幾何判定（追従中ヒステリシス有効）
-    // （前回の右手位置の至近にある手であっても、明確に左手形状をしている場合は除外）
-    if (!isAnatomicallyRightHand(closestHand, true)) {
-      return null;
-    }
-
     // 画面端スレスレの欠損セーフティ
     if (closestHand[0].x < MIN_SAFETY_X) {
       return null;
@@ -3878,12 +3936,8 @@ function selectRightHandLandmarks(results) {
   // ========================================================
   // 2. 未追従状態（初回出現時または完全ロスト後の初回復帰時）：
   // ========================================================
-  // ナックル外積により物理的な右手と判定される候補のみを抽出（左手はここで100%除外）
-  const rightCandidates = hands.filter((hand) => {
-    if (!isAnatomicallyRightHand(hand, false)) return false;
-    if (hand[0].x < MIN_SAFETY_X) return false;
-    return true;
-  });
+  // 手の甲を机に向けた構えでは外積の符号が反転するため、外積での除外は行わず位置で選択する
+  const rightCandidates = hands.filter((hand) => hand[0].x >= MIN_SAFETY_X);
 
   if (rightCandidates.length === 0) {
     return null;
@@ -4090,17 +4144,12 @@ function drawRawHandLandmarks(results) {
   canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
 
   const fingerConfig = FINGER_CONFIGS[currentFingerKey] || FINGER_CONFIGS.THUMB;
-  const targetIndices = fingerConfig.indices;
-  // 平滑化する関節インデックス：全21点を毎フレーム更新する
-  // （次に弾く指の速度・位置が常に最新に保たれ、指が切り替わった直後でも速度が0から立ち上げ直しにならない）
-  const activeJointIndices = ALL_JOINT_INDICES;
   const width = canvas.width;
   const height = canvas.height;
   const now = performance.now();
 
   // 位置連続性による右手セレクターを実行（左手は完全除外）
   const selectedRightHand = selectRightHandLandmarks(results);
-  const hasHands = selectedRightHand !== null;
   lastSelectedHand = selectedRightHand;
 
   // 手の位置合わせ（起動時の枠表示）と、演奏中の小窓の枠の色
@@ -4110,163 +4159,101 @@ function drawRawHandLandmarks(results) {
     updatePipStatus(selectedRightHand);
   }
 
-  if (!hasHands) {
-    lostFrames++;
-    // 3フレーム以内（約50ms）の一時的ロストであれば直前の平滑化座標で描画を維持し、画面の点滅・ジャンプを防止
-    if (lostFrames <= MAX_LOST_FRAMES && hasValidSmoothedLandmarks) {
-      // 直前フレームの平滑化座標でフィルターを現在タイムスタンプ（now）で空回し更新し、復帰時のdt拡大による速度微分スパイクを防止
-      for (const i of activeJointIndices) {
-        const pt = smoothedLandmarksPool[i];
-        landmarkFilters[i].filter(pt.x, pt.y, now, pt);
-      }
-    } else {
-      if (isDebugPanelVisible) {
-        handsCount.textContent = "0";
-      }
-      if (tapState !== "IDLE") {
-        tapState = "IDLE";
-        updateStateHud("IDLE", false);
-      }
-      // 完全に画角から外れた場合のみフィルターと追従位置をリセット
-      landmarkFilters.forEach((f) => f.reset());
-      hasValidSmoothedLandmarks = false;
-      lastRawLandmarks = null;
-      lastTrackedWrist = null; // ★完全ロスト時は右手トラッキング位置もリセット
-      lastFilteredFingerKey = null; // ★完全ロスト時は平滑化対象指もリセット
-      resetDebugMetrics();
-      if (isRecording()) {
-        recordFrame(video, { lost: true, step: currentSongStep, target: currentFingerKey, state: tapState, hit: false });
-      }
-      return;
+  // 検証済み高精度打鍵判定エンジン（TapDetector）で平滑化・特徴量算出・打鍵判定を一括実行
+  const gateOpen = !isFreePlay() && !isCountingDown && !isClearing && !isPositioning();
+  const res = tapDetector.update(selectedRightHand, {
+    now,
+    width,
+    height,
+    fingerKey: currentFingerKey,
+    gateOpen,
+    palmMode
+  });
+
+  if (res.tracking === "LOST") {
+    if (isDebugPanelVisible) handsCount.textContent = "0";
+    if (tapState !== "IDLE") {
+      tapState = "IDLE";
+      updateStateHud("IDLE", false);
     }
-  } else {
-    lostFrames = 0;
+    lastTrackedWrist = null;
+    resetDebugMetrics();
+    if (isRecording()) {
+      recordFrame(video, { lost: true, step: currentSongStep, target: currentFingerKey, state: tapState, hit: false });
+    }
+    return;
   }
 
+  const hasHands = selectedRightHand !== null;
   if (isDebugPanelVisible) {
     const totalDetected = results && results.landmarks ? results.landmarks.length : 0;
     handsCount.textContent = hasHands ? `${totalDetected} (右手ロック)` : "1 (補間)";
   }
 
-  // 画面外（完全未検出状態）からの再出現初フレームかどうかを判定
-  const isReacquired = hasHands && !hasValidSmoothedLandmarks;
-
-  // メインの手のランドマーク生座標（右手セレクターで選択された右手のみを供給・左手データは完全破棄）
-  const landmarks = hasHands ? selectedRightHand : lastRawLandmarks;
-  if (!landmarks) return;
-  lastRawLandmarks = landmarks;
-
-  // 追従中の右手手首の生正規化座標で lastTrackedWrist を毎フレーム更新
-  lastTrackedWrist = { x: landmarks[0].x, y: landmarks[0].y };
-
-  // 全関節点を独立平滑化（指を切り替えても各指のフィルター状態・速度は連続して保持される）
-  if (hasHands) {
-    const needSnap = isReacquired;
-
-    if (needSnap) {
-      // 画面外復帰の初フレーム：過去の古い座標からの引きずりをバイパスし、新座標で即座にスナップ初期化
-      for (const i of activeJointIndices) {
-        const raw = landmarks[i];
-        landmarkFilters[i].snap(raw.x * width, raw.y * height, now, smoothedLandmarksPool[i]);
-      }
-      lastFilteredFingerKey = currentFingerKey;
-    } else {
-      // 通常トラッキング時：適応平滑化（1 Euro Filter）
-      for (const i of activeJointIndices) {
-        const raw = landmarks[i];
-        landmarkFilters[i].filter(raw.x * width, raw.y * height, now, smoothedLandmarksPool[i]);
-      }
-    }
-    hasValidSmoothedLandmarks = true;
+  if (res.landmarks) {
+    lastTrackedWrist = { x: res.landmarks[0].x, y: res.landmarks[0].y };
   }
-  const smoothedLandmarks = smoothedLandmarksPool;
 
-  // 1. 対象指以外の骨格・関節点描画は非表示（視覚ノイズ排除および描画負荷削減）
-
-  // 2. 選択中指の平滑化ピクセル座標
+  const smoothedLandmarks = res.smoothed;
   const smoothP1 = smoothedLandmarks[fingerConfig.p1Idx];
   const smoothP2 = smoothedLandmarks[fingerConfig.p2Idx];
   const smoothP3 = smoothedLandmarks[fingerConfig.p3Idx];
   const smoothTip = smoothedLandmarks[fingerConfig.tipIdx];
 
-  // 最新平滑化座標の保持
   currentTip.x = smoothTip.x;
   currentTip.y = smoothTip.y;
 
-  // 手首（Landmark 0: Wrist）と対象指の付け根（baseIdx）間の平滑化2Dピクセル距離（手の基準長）
-  // ※生のlandmarksやジッターの大きいz深度を完全撤去し、平滑化済み2D座標のみを用いて算出
-  const smoothWrist = smoothedLandmarks[0];
-  const smoothBaseLm = smoothedLandmarks[fingerConfig.baseIdx];
-  const baseDistPx = Math.hypot(smoothBaseLm.x - smoothWrist.x, smoothBaseLm.y - smoothWrist.y);
-  // 画面高の5%を下回らないよう安全最小値を設定して分母微小化スパイクを防止
-  const safeBaseDistPx = Math.max(baseDistPx, height * 0.05);
-
-  // 対象指の基準点ピクセル座標（smoothP2 または smoothP1）
-  const smoothBase = (fingerConfig.baseIdx === fingerConfig.p1Idx) ? smoothP1 : smoothP2;
-
-  // 完全平滑化・2Dピクセル比に基づく安定した相対変位 ry
-  const currentRy = (smoothTip.y - smoothBase.y) / safeBaseDistPx;
-
-  // 現在のターゲット音符とハイライト色（単発＝水色、連続＝黄色→緑色→青色）
   const targetColor = getTargetFingerColor(currentSongStep);
+  const currentRy = Number.isFinite(res.ry) ? res.ry : 0;
+  const tipVy = Number.isFinite(res.vel) ? res.vel : 0;
 
-  // 対象指先端の平滑化下降速度（ピクセル/秒）を取得（下向き > 0、上向き < 0）
-  const tipFilter = landmarkFilters[fingerConfig.tipIdx];
-  const tipVy = tipFilter ? tipFilter.getVelocityY() : 0;
-  const hitVyThreshold = FINGER_VY_THRESHOLDS[currentFingerKey] || 200;
-
-  // 3. レベル2打鍵認識（変位 ＋ 平滑化下降速度ゲートにより机面静止待機誤爆を完全遮断）
-  // カウントダウン中（3・2・1）、完走クリア演出中、および画面外復帰初フレームは打鍵認識を安全にスキップ
-  // フリー演奏：5本の指すべてを判定し、叩いた指の音を鳴らす（楽譜の判定は行わない）
+  // フリー演奏：5本すべての指から最も強く叩いた指を鳴らす
   if (isFreePlay()) {
-    if (!isCountingDown && !isClearing && !isReacquired && !isPositioning()) {
-      handleFreePlay(width, height, now);
+    if (!isCountingDown && !isClearing && !res.isReacquired && !isPositioning()) {
+      const hitKey = tapDetector.detectFreeHit(now);
+      if (hitKey && now - freeLastAnyHit >= 60) {
+        freePlayHit(hitKey, now, "camera");
+      }
     }
     updateDebugMetrics(smoothTip.x, smoothTip.y, currentRy, tipVy);
     return;
   }
 
-  // 記録用：このコマの判定前の状態・弾くべき音
+  // 通常演奏：TapDetector の HIT / LIFT イベントに応じて進行・UI更新
   const frameStep = currentSongStep;
   const frameTarget = currentFingerKey;
   const frameState = tapState;
   let frameHit = false;
 
-  if (tapState === "IDLE" && !isCountingDown && !isClearing && !isReacquired && !isPositioning()) {
-    // 平滑化変位が打鍵閾値以上 かつ 下降速度が速度閾値以上（勢いよく振り下ろされた瞬間）
-    if (currentRy >= hitRyThreshold && tipVy >= hitVyThreshold) {
-      tapState = "TOUCHED";
-      lastHitTime = now;
-      frameHit = true;
-      touchedLowestRy = currentRy;
-      touchedFingerKey = currentFingerKey;
-      songHit("camera", `色:${targetColor.name} ry=${currentRy.toFixed(3)} >= TH:${hitRyThreshold.toFixed(2)}, vy=${tipVy.toFixed(0)} >= V_TH:${hitVyThreshold}`);
-    }
-  } else if (tapState === "TOUCHED") {
-    // 指のリフト復帰：
-    // 1. 変位がリフト閾値を下回った場合（通常の位置復帰）
-    // 2. または、指先が上向きにリバウンド反転（tipVy <= -100 px/s）し、かつ打鍵変位からわずかに抜けた場合（早期リフト復帰）
-    const isLiftByPosition = currentRy <= liftRyThreshold;
-    const isLiftByRebound = tipVy <= -100 && currentRy <= (hitRyThreshold - 0.02);
-
-    if (isLiftByPosition || isLiftByRebound) {
-      tapState = "IDLE";
-      updateStateHud("IDLE", false);
-    }
+  tapState = res.state;
+  if (res.event === "HIT") {
+    lastHitTime = now;
+    frameHit = true;
+    touchedLowestRy = currentRy;
+    touchedFingerKey = currentFingerKey;
+    songHit("camera", `色:${targetColor.name} ry=${currentRy.toFixed(3)} stroke=${res.stroke.toFixed(3)} vel=${tipVy.toFixed(2)}`);
+  } else if (res.event === "LIFT") {
+    updateStateHud("IDLE", false);
   }
 
-  // 4. デバッグHUDのリアルタイム表示更新（平滑化座標、相対変位、下降速度）
+  // 4. 記録用・デバッグHUDの更新
   if (isRecording()) {
-    const feats = computeAllFingerFeatures(width, height);
+    const ryMap = {};
+    const vyMap = {};
+    Object.keys(FINGER_CONFIGS).forEach((k) => {
+      const f = tapDetector.fingers[k];
+      ryMap[k] = f && Number.isFinite(f.ry) ? f.ry : 0;
+      vyMap[k] = f ? f.vel : 0;
+    });
     recordFrame(video, {
       lost: false,
       step: frameStep,
       target: frameTarget,
       state: frameState,
       hit: frameHit,
-      ry: feats.ry,
-      vy: feats.vy,
-      pts: smoothedLandmarksPool.map((p) => [Math.round(p.x), Math.round(p.y)]),
+      ry: ryMap,
+      vy: vyMap,
+      pts: smoothedLandmarks.map((p) => [Math.round(p.x), Math.round(p.y)]),
       w: width,
       h: height
     });
@@ -4803,13 +4790,6 @@ if (latencySlot) {
   setupLatencyButton(latencySlot, () => ensureAudioContext(), () => setSettingsOpen(false));
 }
 
-// 手の位置合わせをやり直す
-document.getElementById("position-btn")?.addEventListener("click", (e) => {
-  e.stopPropagation();
-  setSettingsOpen(false);
-  if (isPredicting && !isPositioning()) beginPositioning(() => {});
-});
-
 // 指番号ガイド表示（1〜5）のオン／オフ
 const FINGER_NUM_STORAGE_KEY = "piarno_finger_number_mode";
 const fingerNumToggleBtn = document.getElementById("finger-number-toggle-btn");
@@ -4871,6 +4851,54 @@ if (driftToggleBtn) {
     try { localStorage.setItem(DRIFT_WARNING_STORAGE_KEY, String(driftWarningsEnabled)); } catch { /* 保存できない環境 */ }
     updateDriftUI();
   });
+}
+
+// 演奏モードの切り替え（指5本 / 手のひら）
+const INPUT_MODE_STORAGE_KEY = "piarno_play_input_mode";
+const inputModeBtns = document.querySelectorAll("[data-input-mode]");
+if (inputModeBtns.length) {
+  let mode = "finger";
+  try {
+    const saved = localStorage.getItem(INPUT_MODE_STORAGE_KEY);
+    if (saved === "palm" || saved === "finger") mode = saved;
+  } catch { /* 保存できない環境 */ }
+  const applyInputMode = (m) => {
+    mode = m === "palm" ? "palm" : "finger";
+    palmMode = mode === "palm";
+    tapDetector.resetTapStates();
+    inputModeBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.inputMode === mode)));
+    renderSongGuideUI();
+  };
+  applyInputMode(mode);
+  inputModeBtns.forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const next = b.dataset.inputMode;
+    applyInputMode(next);
+    try { localStorage.setItem(INPUT_MODE_STORAGE_KEY, next); } catch { /* 保存できない環境 */ }
+  }));
+}
+
+// 打鍵感度の切り替え（高め / 標準 / 控えめ）
+const TAP_SENSITIVITY_STORAGE_KEY = "piarno_tap_sensitivity";
+const tapSensitivityBtns = document.querySelectorAll("[data-tap-sensitivity]");
+if (tapSensitivityBtns.length) {
+  let sensitivity = "normal";
+  try {
+    const saved = localStorage.getItem(TAP_SENSITIVITY_STORAGE_KEY);
+    if (saved && TAP_SENSITIVITY_PRESETS[saved]) sensitivity = saved;
+  } catch { /* 保存できない環境 */ }
+  const applySensitivity = (mode) => {
+    sensitivity = TAP_SENSITIVITY_PRESETS[mode] ? mode : "normal";
+    Object.assign(tapDetector.opt, TAP_SENSITIVITY_PRESETS[sensitivity]);
+    tapSensitivityBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.tapSensitivity === sensitivity)));
+  };
+  applySensitivity(sensitivity);
+  tapSensitivityBtns.forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const mode = b.dataset.tapSensitivity;
+    applySensitivity(mode);
+    try { localStorage.setItem(TAP_SENSITIVITY_STORAGE_KEY, mode); } catch { /* 保存できない環境 */ }
+  }));
 }
 
 // 新宝島の音：前の音（ピアノ）か、原曲の鍵盤に合わせたシンセか

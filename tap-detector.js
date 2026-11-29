@@ -292,6 +292,7 @@ export class TapDetector {
       contactMin: CONTACT_MIN,
       tipStrokeMin: TIP_STROKE_MIN,
       tipSpeedMin: TIP_SPEED_MIN,
+      thumbScale: 1.0,
       lossHoldoffMs: LOSS_HOLDOFF_MS,
       ...opt
     };
@@ -310,11 +311,18 @@ export class TapDetector {
     this._wrist = { x: 0, y: 0 };
     this._base = { x: 0, y: 0 };
     this._tip = { x: 0, y: 0 };
+    // 手のひらモード用トラッカー（手首＋中指付け根の平均Yで手全体の打鍵を検知）
+    this.palm = {
+      state: "IDLE", y: null, speed: 0, prevRawY: null, prevTime: null,
+      peakY: -Infinity, yHistory: [], speedHistory: []
+    };
   }
 
-  /** 全指の打鍵ステートを待機へ戻す（カウントダウン開始時など）。TOUCHED の指があったら true */
+  /** 全指・手のひらの打鍵ステートを待機へ戻す（カウントダウン開始時など）。TOUCHED があったら true */
   resetTapStates() {
-    let hadTouched = false;
+    let hadTouched = this.palm.state !== "IDLE";
+    this.palm.state = "IDLE";
+    this.palm.peakY = -Infinity;
     for (const key of FINGER_KEYS) {
       if (this.fingers[key].resetState()) hadTouched = true;
     }
@@ -363,6 +371,12 @@ export class TapDetector {
       const stateReset = this.resetTapStates();
       this.landmarkFilters.forEach((f) => f.reset());
       for (const key of FINGER_KEYS) this.fingers[key].resetFeatures();
+      this.palm.y = null;
+      this.palm.speed = 0;
+      this.palm.prevRawY = null;
+      this.palm.prevTime = null;
+      this.palm.yHistory = [];
+      this.palm.speedHistory = [];
       this.hasValidSmoothed = false;
       this.lastRawLandmarks = null;
       return {
@@ -414,17 +428,43 @@ export class TapDetector {
       }
     }
 
-    // 打鍵：対象指だけを判定する（ほかの指の動きでは進まない）
+    // 打鍵：手のひらモード（どの指／手全体の下降でもOK）または指5本モード（対象指のみ）
     const target = this.fingers[p.fingerKey];
+    const palmRes = this._updatePalmTracker(hand, p.now, p.height, target.scale || minScale);
+
+    if (p.palmMode) {
+      if (
+        this.palm.state === "IDLE" && event === null && p.gateOpen && !isReacquired &&
+        p.now - this.lastHitAt >= this.opt.hitLockoutMs &&
+        p.now - this.lastLossAt >= this.opt.lossHoldoffMs
+      ) {
+        let anyFingerHit = false;
+        for (const key of FINGER_KEYS) {
+          if (this._isHitConditionMet(this.fingers[key], key)) {
+            anyFingerHit = true;
+            break;
+          }
+        }
+        if (palmRes.isHit || anyFingerHit) {
+          this.palm.state = "TOUCHED";
+          this.palm.peakY = this.palm.y;
+          this.lastHitAt = p.now;
+          this._clearHitHistories(p.now);
+          event = "HIT";
+        }
+      }
+      return {
+        tracking: "TRACKING", event, state: this.palm.state, landmarks: hand, isReacquired,
+        ry: target.ry, vel: target.vel, stroke: palmRes.stroke, smoothed: this.smoothed, stateReset: false
+      };
+    }
+
     if (
       target.state === "IDLE" && event === null && p.gateOpen && !isReacquired &&
       p.now - this.lastHitAt >= this.opt.hitLockoutMs &&
       p.now - this.lastLossAt >= this.opt.lossHoldoffMs
     ) {
-      const isStroke = target.stroke >= this.opt.strokeOnsetRy && target.vel >= this.opt.strokeMinVelocity;
-      const isTipDescending = target.tipStroke >= this.opt.tipStrokeMin && target.tipSpeedPeak >= this.opt.tipSpeedMin;
-      const isOnDesk = target.contact >= this.opt.contactMin;
-      if (isStroke && isTipDescending && isOnDesk) {
+      if (this._isHitConditionMet(target, p.fingerKey)) {
         // ほかの指の最大下降速度（つられた動きかどうかの判定用）
         let maxOtherVel = 0;
         for (const key of FINGER_KEYS) {
@@ -434,6 +474,7 @@ export class TapDetector {
           target.state = "TOUCHED";
           target.peakRy = target.ry;
           this.lastHitAt = p.now;
+          this._clearHitHistories(p.now);
           event = "HIT";
         }
       }
@@ -443,5 +484,98 @@ export class TapDetector {
       tracking: "TRACKING", event, state: target.state, landmarks: hand, isReacquired,
       ry: target.ry, vel: target.vel, stroke: target.stroke, smoothed: this.smoothed, stateReset: false
     };
+  }
+
+  /**
+   * 手のひらモード用：手全体の中心Y（手首と中指付け根の平均）の下降ストローク・速度を更新
+   */
+  _updatePalmTracker(hand, now, height, scale) {
+    const palmRawY = ((hand[0].y + hand[9].y) * 0.5) * height;
+    const pm = this.palm;
+    const safeScale = Math.max(scale, height * MIN_BASE_DIST_RATIO);
+    if (pm.y === null) {
+      pm.y = palmRawY;
+      pm.speed = 0;
+    } else {
+      const dt = Math.max((now - pm.prevTime) / 1000, 0.001);
+      const rawSpeed = (palmRawY - pm.prevRawY) / dt;
+      pm.speed += lowpassAlpha(TIP_SPEED_CUTOFF_HZ, dt) * (rawSpeed - pm.speed);
+      pm.y += lowpassAlpha(TIP_CUTOFF_HZ, dt) * (palmRawY - pm.y);
+    }
+    pm.prevRawY = palmRawY;
+    pm.prevTime = now;
+
+    pm.yHistory.push({ t: now, v: pm.y });
+    while (pm.yHistory.length > 1 && now - pm.yHistory[0].t > STROKE_WINDOW_MS) pm.yHistory.shift();
+    let topY = Infinity;
+    for (const e of pm.yHistory) if (e.v < topY) topY = e.v;
+    const stroke = (pm.y - topY) / safeScale;
+
+    pm.speedHistory.push({ t: now, v: pm.speed });
+    while (pm.speedHistory.length > 1 && now - pm.speedHistory[0].t > TIP_SPEED_WINDOW_MS) pm.speedHistory.shift();
+    let speedPeak = -Infinity;
+    for (const e of pm.speedHistory) if (e.v > speedPeak) speedPeak = e.v;
+    const speedPeakNorm = speedPeak / safeScale;
+
+    if (pm.state === "TOUCHED") {
+      if (pm.y > pm.peakY) pm.peakY = pm.y;
+      if ((pm.peakY - pm.y) / safeScale >= 0.16 && pm.speed <= 0) {
+        pm.state = "IDLE";
+        pm.peakY = -Infinity;
+      }
+    }
+
+    const isHit = stroke >= 0.18 && speedPeakNorm >= 1.8;
+    return { stroke, speedPeakNorm, isHit };
+  }
+
+  /**
+   * 打鍵成立時にピーク速度履歴と手のひら履歴をリセットし、1打の余韻による連続反応を防ぐ
+   */
+  _clearHitHistories(now) {
+    for (const key of FINGER_KEYS) {
+      this.fingers[key].tipSpeedHistory = [];
+    }
+    if (this.palm.y !== null) this.palm.yHistory = [{ t: now, v: this.palm.y }];
+    this.palm.speedHistory = [];
+  }
+
+  /**
+   * 親指は上下可動域が小さいため、親指のみ感度係数（thumbScale）を適用して打鍵条件を判定する
+   */
+  _isHitConditionMet(f, fingerKey) {
+    const s = fingerKey === "THUMB" ? this.opt.thumbScale : 1.0;
+    const isStroke = f.stroke >= this.opt.strokeOnsetRy * s && f.vel >= this.opt.strokeMinVelocity * s;
+    const isTipDescending = f.tipStroke >= this.opt.tipStrokeMin * s && f.tipSpeedPeak >= this.opt.tipSpeedMin * s;
+    const isOnDesk = f.contact >= this.opt.contactMin;
+    return isStroke && isTipDescending && isOnDesk;
+  }
+
+  /**
+   * フリー演奏用：5本すべての指から最も強く叩かれた1本を検出して返す
+   * @param {number} now タイムスタンプ（ms）
+   * @returns {string|null} 打鍵された指キー（なければ null）
+   */
+  detectFreeHit(now) {
+    if (now - this.lastHitAt < this.opt.hitLockoutMs || now - this.lastLossAt < this.opt.lossHoldoffMs) {
+      return null;
+    }
+    const candidates = [];
+    for (const key of FINGER_KEYS) {
+      const f = this.fingers[key];
+      if (f.state !== "IDLE") continue;
+      if (this._isHitConditionMet(f, key)) {
+        candidates.push({ key, vel: f.vel });
+      }
+    }
+    if (candidates.length === 0) return null;
+    candidates.sort((a, b) => b.vel - a.vel);
+    for (const c of candidates) {
+      const f = this.fingers[c.key];
+      f.state = "TOUCHED";
+      f.peakRy = f.ry;
+    }
+    this.lastHitAt = now;
+    return candidates[0].key;
   }
 }

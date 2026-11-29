@@ -16,10 +16,24 @@
 // 右手を置く目標の枠（画面上の割合）。手の中心がこの枠の中心付近、手の高さが枠の高さに近いのが理想
 export const TARGET_BOX = { x: 0.14, y: 0.24, w: 0.72, h: 0.56 };
 export const DESK_LINE_Y = 0.80; // 机の線（枠の下辺）
+const PORTRAIT_TARGET_BOX = { x: 0.10, y: 0.56, w: 0.80, h: 0.36 };
+const PORTRAIT_DESK_LINE_Y = 0.92;
+
+function isPortraitMode() {
+  return document.body.classList.contains("portrait-mode") || window.innerHeight > window.innerWidth;
+}
+
+function getTargetBox() {
+  return isPortraitMode() ? PORTRAIT_TARGET_BOX : TARGET_BOX;
+}
+
+function getDeskLineY() {
+  return isPortraitMode() ? PORTRAIT_DESK_LINE_Y : DESK_LINE_Y;
+}
 const CENTER_TOL_X = 0.16;     // 手の中心と枠の中心の許容ずれ（横）
 const CENTER_TOL_Y = 0.20;     // 同（縦）。机に手を置いたままでも合うよう広めにとる
-const SIZE_MIN = 0.30;         // 手の横幅が画面の幅に占める割合の下限
-const SIZE_MAX = 0.88;         // 同・上限
+const SIZE_MIN = 0.28;         // 手の横幅が画面の幅に占める割合の下限
+const SIZE_MAX = 0.92;         // 同・上限（縦長カメラでも窮屈にならないよう余裕を持たせる）
 const EDGE_MARGIN = 0.02;      // 指先が画面の端からはみ出していないかの余白
 const HOLD_MS = 1000;          // 良い位置でこの時間止まったら決定
 
@@ -55,6 +69,23 @@ export function evaluateDrift(landmarks) {
 }
 
 /**
+ * 縦画面で object-fit: cover 表示されているとき、カメラ映像の正規化座標を
+ * 画面（コンテナ）上の見かけの 0〜1 座標へ変換するための倍率を返す
+ */
+function getCoverScale() {
+  if (!document.body.classList.contains("portrait-mode")) return { sx: 1, sy: 1 };
+  const video = document.getElementById("webcam");
+  const vc = video && video.parentElement;
+  if (!video || !vc || !video.videoWidth || !video.videoHeight || !vc.clientWidth || !vc.clientHeight) {
+    return { sx: 1, sy: 1 };
+  }
+  const va = video.videoWidth / video.videoHeight;
+  const ca = vc.clientWidth / vc.clientHeight;
+  if (Math.abs(va - ca) < 0.01) return { sx: 1, sy: 1 };
+  return va > ca ? { sx: va / ca, sy: 1 } : { sx: 1, sy: ca / va };
+}
+
+/**
  * 手の位置を評価する（演奏中の小窓の枠の色にも使う）
  * landmarks: MediaPipe の右手21点（正規化座標・左右反転前）、未検出なら null
  */
@@ -62,12 +93,14 @@ export function evaluateHandPosition(landmarks) {
   if (!landmarks) {
     return { ok: false, code: "nohand", dir: "nohand", message: "右手が見えていません。カメラに右手の甲を向けて、枠の中に入れてください" };
   }
-  const xs = landmarks.map((p) => 1 - p.x);
-  const ys = landmarks.map((p) => p.y);
+  const { sx, sy } = getCoverScale();
+  const xs = landmarks.map((p) => (1 - p.x - 0.5) * sx + 0.5);
+  const ys = landmarks.map((p) => (p.y - 0.5) * sy + 0.5);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
   const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
   const width = maxX - minX;
-  const boxCx = TARGET_BOX.x + TARGET_BOX.w / 2, boxCy = TARGET_BOX.y + TARGET_BOX.h / 2;
+  const targetBox = getTargetBox();
+  const boxCx = targetBox.x + targetBox.w / 2, boxCy = targetBox.y + targetBox.h / 2;
   const checks = {
     visible: minX > EDGE_MARGIN && maxX < 1 - EDGE_MARGIN && minY > EDGE_MARGIN && maxY < 1 - EDGE_MARGIN,
     centerX: Math.abs(cx - boxCx) <= CENTER_TOL_X,
@@ -135,16 +168,18 @@ export function startPositioning(container, onDone) {
   document.body.classList.add("positioning");
   if (state.el) state.el.remove();
 
+  const targetBox = getTargetBox();
+  const deskLineY = getDeskLineY();
   const el = document.createElement("div");
   el.className = "pos-overlay";
   el.innerHTML = `
     <svg class="pos-frame" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <rect class="pos-box" x="${TARGET_BOX.x * 100}" y="${TARGET_BOX.y * 100}" width="${TARGET_BOX.w * 100}" height="${TARGET_BOX.h * 100}" rx="3" ry="3"/>
+      <rect class="pos-box" x="${targetBox.x * 100}" y="${targetBox.y * 100}" width="${targetBox.w * 100}" height="${targetBox.h * 100}" rx="3" ry="3"/>
       <rect class="pos-hand" x="0" y="0" width="0" height="0" rx="1.5" ry="1.5"/>
-      <line class="pos-desk" x1="4" x2="96" y1="${DESK_LINE_Y * 100}" y2="${DESK_LINE_Y * 100}"/>
+      <line class="pos-desk" x1="4" x2="96" y1="${deskLineY * 100}" y2="${deskLineY * 100}"/>
     </svg>
-    <svg class="pos-silhouette" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"
-      style="left:${TARGET_BOX.x * 100}%;top:${TARGET_BOX.y * 100}%;width:${TARGET_BOX.w * 100}%;height:${TARGET_BOX.h * 100}%">
+    <svg class="pos-silhouette" viewBox="0 0 100 60" preserveAspectRatio="xMidYMid meet" aria-hidden="true"
+      style="left:${targetBox.x * 100}%;top:${targetBox.y * 100}%;width:${targetBox.w * 100}%;height:${targetBox.h * 100}%">
       <!-- 正面から見た右手（画面では親指が左）：手の甲の帯と、机に向かって下がる5本の指 -->
       <rect x="14" y="6" width="74" height="16" rx="8"/>
       <rect x="8" y="18" width="12" height="30" rx="6" transform="rotate(-18 14 18)"/>
@@ -226,8 +261,9 @@ function finish() {
   if (!state.active) return;
   state.active = false;
   // この時点の手の位置を、演奏中のずれの基準として覚える（手が見えていなければ目標の枠を基準に）
+  const targetBox = getTargetBox();
   state.reference = state.lastResult && state.lastResult.box ? { ...state.lastResult.box } : {
-    minX: TARGET_BOX.x, maxX: TARGET_BOX.x + TARGET_BOX.w, minY: TARGET_BOX.y, maxY: TARGET_BOX.y + TARGET_BOX.h
+    minX: targetBox.x, maxX: targetBox.x + targetBox.w, minY: targetBox.y, maxY: targetBox.y + targetBox.h
   };
   document.body.classList.remove("positioning");
   const el = state.el, panel = state.panel;
@@ -256,7 +292,7 @@ function injectStyles() {
   .pos-hint { font-size: 12px; color: #9aa4b4; line-height: 1.5; }
   .pos-overlay.good .pos-silhouette { opacity: .75; }
   .pos-hint b { color: #fff; }
-  .pos-panel { position: fixed; left: 50%; transform: translateX(-50%); top: calc(56px + env(safe-area-inset-top, 0px));
+  .pos-panel { position: fixed; left: 50%; transform: translateX(-50%); top: calc(64px + env(safe-area-inset-top, 0px));
     width: min(520px, calc(100vw - 24px)); background: rgba(12,14,18,.88); color: #fff; border: 1px solid #333; border-radius: 12px;
     padding: 10px 14px; z-index: 500; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px; font-size: 14px; align-items: center; }
   .pos-panel > .pos-title, .pos-panel > .pos-hint, .pos-panel > .pos-checks, .pos-panel > .pos-bar, .pos-panel > .pos-rule { grid-column: 1 / -1; }
@@ -270,6 +306,7 @@ function injectStyles() {
   .dir-badge .dir-label { font-size: clamp(16px, 3.2vmin, 28px); font-weight: 800; color: #fff; background: rgba(0,0,0,.55);
     padding: 2px 12px; border-radius: 999px; white-space: nowrap; }
   .pos-dir { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; }
+  body.portrait-mode .pos-dir { top: 34%; }
   @media (max-height: 500px) { .pos-panel { left: 12px; transform: none; width: min(360px, 45vw); } .pos-hint { display: none; } }
   .pos-title { font-weight: 700; font-size: 15px; }
   .pos-msg { font-size: 17px; font-weight: 700; line-height: 1.4; min-width: 0; grid-column: 1; grid-row: 1; }

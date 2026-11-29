@@ -22,6 +22,7 @@ html, body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
@@ -33,6 +34,7 @@ html, body {
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1388,7 +1390,48 @@ body.positioning .hand-guide-widget {
     left: calc(16px + env(safe-area-inset-left, 0px));
     transform: none;
     top: calc(22px + env(safe-area-inset-top, 0px));
+    max-width: calc(100vw - 80px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
+}
+
+/* 縦画面モード：カメラ映像は縦フルスクリーンで歪みなくcover表示し、UIを縦長画面に最適化 */
+body.portrait-mode:not(.play-mode) .video-container {
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+body.portrait-mode #webcam,
+body.portrait-mode #output-canvas {
+  object-fit: cover;
+}
+
+body.portrait-mode .song-progress-badge {
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  transform: none;
+  top: calc(20px + env(safe-area-inset-top, 0px));
+  max-width: calc(100vw - 80px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.portrait-mode .settings-panel {
+  max-height: calc(100dvh - 84px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+
+body.portrait-mode .countdown-text {
+  font-size: clamp(52px, 16vw, 76px);
+}
+
+body.portrait-mode .drift-badge .dir-icon {
+  width: clamp(90px, 24vw, 180px) !important;
+  height: clamp(90px, 24vw, 180px) !important;
 }
 
 /* 演奏中の小窓：最初に合わせた手の位置（点線＋手のイラスト）と今の手の位置 */
@@ -1860,6 +1903,33 @@ body.positioning .song-progress-bar {
 }
 .start-play-btn {
   flex: none;
+}
+
+.start-mode-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.start-mode-seg button {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid #2e2e2e;
+  background: #171717;
+  color: #9a9a9a;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.start-mode-seg button[aria-checked="true"] {
+  background: #ffffff;
+  color: #0b0b0b;
+  border-color: #ffffff;
 }
 /* 横向き・高さの低い画面：曲を2〜3列に並べ、注意書きは隠して高さを節約 */
 @media (max-height: 520px) {
