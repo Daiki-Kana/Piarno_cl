@@ -59,6 +59,13 @@ html, body {
   line-height: 0; /* 下部の隙間を排除 */
 }
 
+/* ズーム用ステージ：通常時はコンテナいっぱいに表示し、演奏中のみ基準ボックス中心にズーム */
+.pip-zoom-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
 /* インカメラ映像：コンテナに合わせて100%拡大表示、鏡像（ミラー）反転 */
 #webcam {
   display: block;
@@ -1342,20 +1349,31 @@ body.finger-number-mode .finger-num-label {
 
 
 /* ==========================================================================
-   演奏画面：手のガイドとノーツを大きく、カメラは左下の小窓（body.play-mode）
+   演奏画面：手のガイドとノーツを大きく、カメラは上部の横長プレビュー（body.play-mode）
    ========================================================================== */
 body.play-mode .video-container {
   position: fixed;
   left: var(--pip-left, 12px);
-  top: var(--pip-top, 12px);
-  width: var(--pip-w, 200px) !important;
-  height: var(--pip-h, 150px) !important;
+  top: var(--pip-top, 58px);
+  width: var(--pip-w, calc(100vw - 24px)) !important;
+  height: var(--pip-h, 25vh) !important;
   z-index: 230;
   border-radius: 10px;
   overflow: hidden;
   border: 2px solid var(--pip-border, rgba(255, 255, 255, 0.35));
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
   transition: border-color 0.2s ease;
+}
+
+/* 演奏中のカメラプレビュー内部：基準ボックスを中心にズーム＆位置合わせ */
+body.play-mode .pip-zoom-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--pip-stage-w, 100%);
+  height: var(--pip-stage-h, 100%);
+  transform-origin: center center;
+  transform: translate(calc(-50% + var(--pip-tx, 0px)), calc(-50% + var(--pip-ty, 0px))) scale(var(--pip-zoom, 1));
 }
 
 body.play-mode .hand-guide-widget {
@@ -1406,8 +1424,8 @@ body.portrait-mode:not(.play-mode) .video-container {
   overflow: hidden;
 }
 
-body.portrait-mode #webcam,
-body.portrait-mode #output-canvas {
+body.portrait-mode:not(.play-mode) #webcam,
+body.portrait-mode:not(.play-mode) #output-canvas {
   object-fit: cover;
 }
 

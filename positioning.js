@@ -23,7 +23,7 @@ function isPortraitMode() {
   return document.body.classList.contains("portrait-mode") || window.innerHeight > window.innerWidth;
 }
 
-function getTargetBox() {
+export function getTargetBox() {
   return isPortraitMode() ? PORTRAIT_TARGET_BOX : TARGET_BOX;
 }
 

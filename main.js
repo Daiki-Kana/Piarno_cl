@@ -19,7 +19,7 @@ import furusatoXml from "./songs/furusato.musicxml?raw";
 import ifYoureHappyXml from "./songs/if_youre_happy.musicxml?raw";
 import { loadInstrument, playInstrument, isInstrumentReady } from "./instruments.js";
 import { setupRecordButton, onPlayStart, onHit as onRecordHit, recordFrame, isRecording } from "./recorder.js";
-import { startPositioning, updatePositioning, isPositioning, evaluateDrift, directionGraphic } from "./positioning.js";
+import { startPositioning, updatePositioning, isPositioning, evaluateDrift, directionGraphic, getTargetBox } from "./positioning.js";
 import { setupLatencyButton, isLatencyMode, onLatencyTap } from "./latency.js";
 import { notifySoundPlayed } from "./mic.js";
 import { setupDataLogButton, isDataLogging, logFrame, logFire } from "./datalog.js";
@@ -1427,7 +1427,8 @@ function updatePipStatus(landmarks) {
   const bad = driftWarningsEnabled && pipBadSince !== null && now - pipBadSince > waitMs && !playingWell && driftDismissedSong !== currentSongId;
   vc.style.setProperty("--pip-border", r.ok ? "rgba(61,220,132,0.9)" : bad ? "rgba(240,98,108,0.95)" : "rgba(255,255,255,0.4)");
 
-  let guide = vc.querySelector(".pip-guide");
+  const stage = vc.querySelector(".pip-zoom-stage") || vc;
+  let guide = stage.querySelector(".pip-guide");
   if (!guide) {
     guide = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     guide.setAttribute("class", "pip-guide");
@@ -1435,7 +1436,7 @@ function updatePipStatus(landmarks) {
     guide.setAttribute("preserveAspectRatio", "none");
     guide.innerHTML = `<svg class="pip-ref-hand" viewBox="0 0 100 60" preserveAspectRatio="none">${PIP_SILHOUETTE}</svg>
       <rect class="pip-ref" rx="2"/><rect class="pip-now" rx="2"/>`;
-    vc.appendChild(guide);
+    stage.appendChild(guide);
   }
   const setBox = (el, b) => {
     if (!b) { el.setAttribute("width", 0); return; }
@@ -1446,6 +1447,7 @@ function updatePipStatus(landmarks) {
   setBox(guide.querySelector(".pip-ref-hand"), r.ref);
   setBox(guide.querySelector(".pip-now"), r.box);
   guide.classList.toggle("bad", bad);
+  applyPipZoom(r.ref);
 
   let label = vc.querySelector(".pip-status");
   if (!label) {
@@ -2024,6 +2026,51 @@ function isLowOctave(note) {
   return !!m && Number(m[1]) <= 4;
 }
 const playLayout = { hitY: 0, topY: 0, laneW: 0, left: 0, width: 0, lanes: {} };
+const pipBoxMetrics = { pipW: 0, pipH: 0, rawAspect: 4 / 3 };
+let lastPipRef = null;
+let lastPipZoomKey = "";
+
+/**
+ * 演奏中の上部横長カメラプレビューを基準ボックス中心にズーム＆位置合わせする
+ */
+function applyPipZoom(refBox) {
+  if (!playMode) return;
+  const vc = document.querySelector(".video-container");
+  if (!vc || !pipBoxMetrics.pipW || !pipBoxMetrics.pipH) return;
+  if (refBox) lastPipRef = refBox;
+  const ref = refBox || lastPipRef || (() => {
+    const tb = getTargetBox();
+    return { minX: tb.x, maxX: tb.x + tb.w, minY: tb.y, maxY: tb.y + tb.h };
+  })();
+
+  const { pipW, pipH, rawAspect } = pipBoxMetrics;
+  const stageW = pipW;
+  const stageH = pipW / (rawAspect || (4 / 3));
+  const refW = Math.max(0.05, ref.maxX - ref.minX);
+  const refH = Math.max(0.05, ref.maxY - ref.minY);
+  const refCx = (ref.minX + ref.maxX) / 2;
+  const refCy = (ref.minY + ref.maxY) / 2;
+
+  // プレビュー枠に黒帯が出ない最小倍率と、ボックスが枠内に収まる倍率を計算
+  const minCoverZoom = Math.max(1, pipH / stageH, pipW / stageW);
+  const fitZoom = Math.min((pipH * 0.74) / (refH * stageH), (pipW * 0.88) / (refW * stageW));
+  const zoom = Math.max(minCoverZoom, Math.min(fitZoom, 3.2));
+
+  const maxTx = Math.max(0, (stageW * zoom - pipW) / 2);
+  const maxTy = Math.max(0, (stageH * zoom - pipH) / 2);
+  const tx = Math.max(-maxTx, Math.min(maxTx, (0.5 - refCx) * stageW * zoom));
+  const ty = Math.max(-maxTy, Math.min(maxTy, (0.5 - refCy) * stageH * zoom));
+
+  const key = `${stageW.toFixed(1)}|${stageH.toFixed(1)}|${zoom.toFixed(3)}|${tx.toFixed(1)}|${ty.toFixed(1)}`;
+  if (key === lastPipZoomKey) return;
+  lastPipZoomKey = key;
+
+  vc.style.setProperty("--pip-stage-w", `${stageW.toFixed(1)}px`);
+  vc.style.setProperty("--pip-stage-h", `${stageH.toFixed(1)}px`);
+  vc.style.setProperty("--pip-zoom", zoom.toFixed(4));
+  vc.style.setProperty("--pip-tx", `${tx.toFixed(1)}px`);
+  vc.style.setProperty("--pip-ty", `${ty.toFixed(1)}px`);
+}
 // ノーツの表示位置（曲頭からの8分音符の数）。打鍵のたびに次の音の位置へなめらかに進む
 let viewOnset = 0;
 
@@ -2054,34 +2101,39 @@ function layoutPlayView() {
   const W = window.innerWidth, H = window.innerHeight;
   const portrait = isPortraitScreen();
   document.body.classList.toggle("portrait-mode", portrait);
+  const rawAspect = (video && video.videoWidth && video.videoHeight)
+    ? video.videoWidth / video.videoHeight
+    : (portrait ? 3 / 4 : 4 / 3);
   if (video && video.videoWidth && video.videoHeight) {
-    const rawAspect = video.videoWidth / video.videoHeight;
     const displayAspect = portrait ? Math.min(rawAspect, 0.75) : rawAspect;
     document.documentElement.style.setProperty("--video-aspect", displayAspect.toFixed(4));
   }
 
   if (!playMode) {
+    lastPipZoomKey = "";
     if (widget) {
       ["left", "top", "right", "bottom"].forEach((k) => widget.style.removeProperty(k));
       widget.style.setProperty("--hand-guide-size", "200px");
     }
     return;
   }
-  const aspect = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--video-aspect")) || (portrait ? 3 / 4 : 4 / 3);
 
-  let pipW, pipH, pipLeft, pipTop;
+  // 画面上部に横長（高さ約25%）のカメラプレビューを配置
+  const pipTop = 58;
+  const pipH = Math.round(Math.max(100, Math.min(H * 0.25, 240)));
+  const pipW = portrait ? Math.max(200, W - 24) : Math.round(Math.min(W - 24, 760));
+  const pipLeft = Math.round((W - pipW) / 2);
+
+  pipBoxMetrics.pipW = pipW;
+  pipBoxMetrics.pipH = pipH;
+  pipBoxMetrics.rawAspect = rawAspect;
+
   let S, handLeft, handTop;
   let width, left, topY, playedZone, hitY;
 
   if (portrait) {
-    // 縦画面：カメラ小窓は左上（ヘッダー下）、右手ガイドは下部中央に配置して重なりを防ぐ
-    pipLeft = 12;
-    pipTop = 58;
-    const maxPipH = Math.min(H * 0.17, 140);
-    pipW = Math.round(Math.min(W * 0.34, maxPipH * aspect));
-    pipH = Math.round(pipW / aspect);
-
-    S = Math.round(Math.min(W * 0.76, H * 0.34, 340));
+    // 縦画面：上部プレビューの下にノーツレーン、下部に右手ガイドを配置
+    S = Math.round(Math.min(W * 0.76, H * 0.30, 320));
     handLeft = Math.round((W - S) / 2);
     handTop = Math.round(H - 6 - S * 0.86);
 
@@ -2091,24 +2143,17 @@ function layoutPlayView() {
     playedZone = Math.round(Math.max(44, Math.min(76, S * 0.18)));
     hitY = Math.max(topY + 140, handTop + S * 0.08 - 22 - playedZone);
   } else {
-    // 横画面：カメラの小窓は左下、右手ガイドは下中央
-    pipW = Math.round(Math.min(W * 0.42, 380, H * 0.30 * aspect));
-    pipH = Math.round(pipW / aspect);
-    pipLeft = 12;
-    pipTop = H - pipH - 12;
-
+    // 横画面：上部プレビューの下にノーツレーン、下部中央に右手ガイドを配置
     // 手のイラストは 200x200 の枠の x=36〜155, y=24〜172 に描かれている
-    S = Math.round(Math.min(H * 0.58, W * 0.96));
-    handLeft = (W - S) / 2;
-    const minLeft = pipLeft + pipW + 8 - S * 0.18; // 小窓と重ならないように
-    if (handLeft < minLeft) handLeft = Math.max(0, Math.min(minLeft, W - S * 0.8));
-    handTop = H - 4 - S * 0.86;
+    S = Math.round(Math.min(H * 0.38, W * 0.72, 340));
+    handLeft = Math.round((W - S) / 2);
+    handTop = Math.round(H - 4 - S * 0.86);
 
     width = Math.min(W - 24, 560);
     left = (W - width) / 2;
-    topY = 58;
+    topY = pipTop + pipH + 10;
     // 判定ラインの下に「弾いた音」を残して見せる帯をとる（弾いた直後にノーツが消えないように）
-    playedZone = Math.round(Math.max(50, Math.min(90, S * 0.18)));
+    playedZone = Math.round(Math.max(46, Math.min(82, S * 0.18)));
     hitY = Math.max(topY + 140, handTop + S * 0.08 - 26 - playedZone);
   }
 
@@ -2118,6 +2163,7 @@ function layoutPlayView() {
     vc.style.setProperty("--pip-left", `${pipLeft}px`);
     vc.style.setProperty("--pip-top", `${pipTop}px`);
   }
+  applyPipZoom(lastPipRef);
 
   if (widget) {
     widget.style.left = `${handLeft}px`;

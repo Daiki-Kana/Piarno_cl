@@ -18,8 +18,10 @@
 
       <!-- メイン映像コンテナ（ビデオとCanvasを自然比率で完全重畳） -->
       <div class="video-container">
-        <video id="webcam" playsinline autoplay muted></video>
-        <canvas id="output-canvas"></canvas>
+        <div class="pip-zoom-stage">
+          <video id="webcam" playsinline autoplay muted></video>
+          <canvas id="output-canvas"></canvas>
+        </div>
       </div>
 
       <!-- 画面上部から手先へ落ちるノーツ描画オーバーレイCanvas -->
