@@ -4630,6 +4630,14 @@ function songHit(source, detail = "") {
       renderSongGuideUI();
       setPlayMode(false);
       releaseWakeLock();
+      // 選択画面へ戻った際に裏でカメラと推論が動き続けないよう停止する
+      isPredicting = false;
+      if (currentStream) {
+        try { currentStream.getTracks().forEach((t) => t.stop()); } catch { /* 無視 */ }
+        currentStream = null;
+      }
+      if (video) video.srcObject = null;
+      if (canvasCtx) canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
       if (startModal) {
         startModal.classList.remove("hidden");
         window.dispatchEvent(new Event("resize"));
@@ -4687,7 +4695,8 @@ function drawRawHandLandmarks(results) {
   }
 
   // 検証済み高精度打鍵判定エンジン（TapDetector）で平滑化・特徴量算出・打鍵判定を一括実行
-  const gateOpen = !isFreePlay() && !isCountingDown && !isClearing && !isPositioning();
+  const isStartModalOpen = Boolean(startModal && !startModal.classList.contains("hidden"));
+  const gateOpen = !isStartModalOpen && !isFreePlay() && !isCountingDown && !isClearing && !isPositioning();
   const res = tapDetector.update(selectedRightHand, {
     now,
     width,
