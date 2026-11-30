@@ -3378,7 +3378,7 @@ async function handleStartPlay() {
     }
     if (centerCard) centerCard.classList.remove("is-loading");
     if (startPlayBtn) startPlayBtn.disabled = false;
-    if (startPlayText) startPlayText.textContent = "START";
+    if (startPlayText) startPlayText.textContent = "スタート";
     isStartingPlay = false;
 
     // 4. カウントダウン（3・2・1・START!）→ 演奏
@@ -3391,7 +3391,7 @@ async function handleStartPlay() {
     isStartingPlay = false;
     if (centerCard) centerCard.classList.remove("is-loading");
     if (startPlayBtn) startPlayBtn.disabled = false;
-    if (startPlayText) startPlayText.textContent = "START";
+    if (startPlayText) startPlayText.textContent = "スタート";
     if (startPlayBtn) startPlayBtn.disabled = false;
     if (startPlayText) startPlayText.textContent = "スタート";
 
