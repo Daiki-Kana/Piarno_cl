@@ -1538,6 +1538,7 @@ body.portrait-mode .drift-badge .dir-icon {
 
 /* 演奏中の小窓：最初に合わせた手の位置（点線＋手のイラスト）と今の手の位置 */
 .pip-guide {
+  display: none;
   position: absolute;
   inset: 0;
   width: 100%;
