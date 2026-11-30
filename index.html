@@ -98,11 +98,11 @@
           <div class="sp-section">
             <div class="sp-title">演奏</div>
             <div id="sp-record-slot"></div>
-            <div class="sp-choice" role="radiogroup" aria-labelledby="input-mode-label">
-              <span id="input-mode-label" class="sp-choice-label">演奏モード</span>
+            <div class="sp-choice" role="radiogroup" aria-labelledby="hand-side-label">
+              <span id="hand-side-label" class="sp-choice-label">演奏する手</span>
               <div class="sp-seg">
-                <button type="button" role="radio" data-input-mode="finger" aria-checked="true">指5本<small>指を打ち分け</small></button>
-                <button type="button" role="radio" data-input-mode="palm" aria-checked="false">手のひら<small>手全体で叩く</small></button>
+                <button type="button" role="radio" data-hand-side="left" aria-checked="false">左手<small>左手で弾く</small></button>
+                <button type="button" role="radio" data-hand-side="right" aria-checked="true">右手<small>右手で弾く</small></button>
               </div>
             </div>
             <div class="sp-choice" role="radiogroup" aria-labelledby="tap-sensitivity-label">
@@ -185,9 +185,9 @@
                 <span id="start-center-name" class="start-center-name">よろこびのうた</span>
               </div>
               <div id="start-center-meta" class="start-center-meta"></div>
-              <div id="start-mode-seg" class="start-mode-seg" role="radiogroup" aria-label="演奏モード">
-                <button type="button" role="radio" data-input-mode="finger" aria-checked="true">指5本</button>
-                <button type="button" role="radio" data-input-mode="palm" aria-checked="false">手のひら</button>
+              <div id="start-mode-seg" class="start-mode-seg" role="radiogroup" aria-label="演奏する手">
+                <button type="button" role="radio" data-hand-side="left" aria-checked="false">左手</button>
+                <button type="button" role="radio" data-hand-side="right" aria-checked="true">右手</button>
               </div>
             </div>
 

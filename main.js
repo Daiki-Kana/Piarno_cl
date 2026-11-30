@@ -1129,6 +1129,46 @@ export const FREE_PLAY_NOTES = [
 ];
 const FREE_NOTE_BY_FINGER = Object.fromEntries(FREE_PLAY_NOTES.map((n) => [n.fingerKey, n]));
 
+// 左手演奏用の指反転マップ（1:親指↔5:小指、2:人差し指↔4:薬指、3:中指↔3:中指）
+const MIRROR_FINGER_KEY = {
+  THUMB: "PINKY",
+  INDEX: "RING",
+  MIDDLE: "MIDDLE",
+  RING: "INDEX",
+  PINKY: "THUMB"
+};
+const MIRROR_FINGER_NUM = { 1: 5, 2: 4, 3: 3, 4: 2, 5: 1 };
+const LEFT_FREE_NOTE_BY_FINGER = Object.fromEntries(
+  FREE_PLAY_NOTES.map((n) => {
+    const mKey = MIRROR_FINGER_KEY[n.fingerKey];
+    return [mKey, { ...n, fingerKey: mKey, fingerNum: MIRROR_FINGER_NUM[n.fingerNum] }];
+  })
+);
+
+let activeHandSide = "right"; // "right" | "left"（スタート画面・設定パネルから選択）
+
+function getFreeNoteByFinger(fingerKey) {
+  return (activeHandSide === "left" ? LEFT_FREE_NOTE_BY_FINGER : FREE_NOTE_BY_FINGER)[fingerKey];
+}
+
+function createLeftHandSequence(seq) {
+  if (!Array.isArray(seq)) return [];
+  return seq.map((item) => ({
+    ...item,
+    fingerKey: MIRROR_FINGER_KEY[item.fingerKey] || item.fingerKey,
+    fingerNum: MIRROR_FINGER_NUM[item.fingerNum] || item.fingerNum
+  }));
+}
+
+function getSongSequence(song, side = activeHandSide) {
+  if (!song) return [];
+  if (side === "left") {
+    if (!song.leftSequence) song.leftSequence = createLeftHandSequence(song.sequence);
+    return song.leftSequence;
+  }
+  return song.sequence;
+}
+
 // 演奏曲リスト（自分のペースで1音ずつ進めるステップ演奏）
 export const SONGS = {
   ode_to_joy: {
@@ -1197,6 +1237,13 @@ export const SONGS = {
     sequence: FREE_PLAY_NOTES
   }
 };
+
+// 起動時に全楽曲の左手用データ（leftSequence）を事前生成して保持する
+Object.values(SONGS).forEach((song) => {
+  if (song && Array.isArray(song.sequence) && !song.leftSequence) {
+    song.leftSequence = createLeftHandSequence(song.sequence);
+  }
+});
 
 export function isFreePlay() {
   return !!(SONGS[currentSongId] && SONGS[currentSongId].free);
@@ -1693,7 +1740,7 @@ export function selectSong(songId, withCountdown = true) {
   }
 
   currentSongId = canonicalId;
-  currentSequence = targetSong.sequence;
+  currentSequence = getSongSequence(targetSong);
   currentSongStep = 0;
   preloadSongInstruments(targetSong);
   if (typeof noteProgressMap !== "undefined") {
@@ -1921,7 +1968,8 @@ function updateProgressBar() {
 export function renderSongGuideUI() {
   updateProgressBar();
   if (isFreePlay()) {
-    updateHandGuideWidget(currentFingerKey, FINGER_CONFIGS[currentFingerKey].fingerNum, FREE_NOTE_BY_FINGER[currentFingerKey].note);
+    const fn = getFreeNoteByFinger(currentFingerKey) || FREE_NOTE_BY_FINGER[currentFingerKey];
+    updateHandGuideWidget(currentFingerKey, fn.fingerNum, fn.note);
     if (songProgressBadge) {
       songProgressBadge.innerHTML = `<span class="badge-song">フリー演奏</span><span class="badge-count"></span>`;
       songProgressBadge.querySelector(".badge-count").textContent = `♪ ${freeTapCount}`;
@@ -2111,7 +2159,31 @@ export const noteProgressMap = new Map();
 // 演奏画面（演奏中は手のガイドとノーツを大きく、カメラは左下の小窓に）
 // ==========================================================================
 export let playMode = false;
-const LANE_ORDER = ["THUMB", "INDEX", "MIDDLE", "RING", "PINKY"];
+const RIGHT_LANE_ORDER = ["THUMB", "INDEX", "MIDDLE", "RING", "PINKY"];
+const LEFT_LANE_ORDER  = ["PINKY", "RING", "MIDDLE", "INDEX", "THUMB"];
+let LANE_ORDER = RIGHT_LANE_ORDER;
+
+function setActiveHandSide(side) {
+  if (side !== "right" && side !== "left") return;
+  if (activeHandSide === side) return;
+  activeHandSide = side;
+  LANE_ORDER = side === "left" ? LEFT_LANE_ORDER : RIGHT_LANE_ORDER;
+  document.body.classList.toggle("left-hand-mode", side === "left");
+
+  const song = SONGS[currentSongId];
+  if (song) {
+    currentSequence = getSongSequence(song, side);
+    if (!isFreePlay() && currentSequence.length > 0) {
+      const idx = Math.min(currentSongStep, currentSequence.length - 1);
+      if (currentSequence[idx]) setTargetFinger(currentSequence[idx].fingerKey);
+    }
+  }
+  tapDetector.resetTapStates();
+  layoutPlayView();
+  resetNoteView();
+  renderSongGuideUI();
+  console.log(`[HAND] 演奏する手を切替: ${side === "left" ? "左手" : "右手"}`);
+}
 // 指ごとの固有カラー（親指＝赤、人差し指＝黄、中指＝緑、薬指＝青、小指＝紫）
 const LANE_COLORS = { THUMB: "#FF4D4F", INDEX: "#FFD600", MIDDLE: "#00E676", RING: "#29B6F6", PINKY: "#B388FF" };
 
@@ -2706,7 +2778,7 @@ function freePlayHit(hitKey, now, source) {
   freeLastAnyHit = now;
   freeTapCount++;
 
-  const note = FREE_NOTE_BY_FINGER[hitKey];
+  const note = getFreeNoteByFinger(hitKey) || FREE_NOTE_BY_FINGER[hitKey];
   logFire({ t: performance.now(), src: source, mode: "free", finger: hitKey, note: note.rightNote });
   playTapSound(note.rightNote, true, { duration: "2n", isBass: false });
   setTargetFinger(hitKey);
@@ -2760,7 +2832,8 @@ function drawFreeHighway(now) {
     ctx.font = `bold ${Math.max(14, Math.min(24, laneW * 0.3))}px "Hiragino Sans", "Noto Sans JP", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(fingerNumberMode ? String(FINGER_CONFIGS[m.finger].fingerNum) : FREE_NOTE_BY_FINGER[m.finger].note, cx, yb - h / 2);
+    const fn = getFreeNoteByFinger(m.finger) || FREE_NOTE_BY_FINGER[m.finger];
+    ctx.fillText(fingerNumberMode ? String(fn.fingerNum) : fn.note, cx, yb - h / 2);
     ctx.globalAlpha = 1;
   }
   // 判定ラインと、各指の音名（指番号ガイド表示ON時は 1〜5）
@@ -2783,7 +2856,8 @@ function drawFreeHighway(now) {
     ctx.font = `bold 16px "Hiragino Sans", "Noto Sans JP", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(fingerNumberMode ? String(FINGER_CONFIGS[k].fingerNum) : FREE_NOTE_BY_FINGER[k].note, cx, hitY + 1);
+    const fn = getFreeNoteByFinger(k) || FREE_NOTE_BY_FINGER[k];
+    ctx.fillText(fingerNumberMode ? String(fn.fingerNum) : fn.note, cx, hitY + 1);
   });
 }
 
@@ -4393,20 +4467,20 @@ function selectRightHandLandmarks(results) {
     return rightCandidates[0];
   }
 
-  // 複数候補がある場合は、生カメラ画像で最も左側（x座標が最小＝正面カメラにおける右手側）を選択
-  let leftmostHand = rightCandidates[0];
-  let minX = Infinity;
+  // 複数候補がある場合は、右手なら生カメラ画像の左側（minX）、左手なら右側（maxX）を選択
+  let bestHand = rightCandidates[0];
+  let bestX = activeHandSide === "left" ? -Infinity : Infinity;
 
   for (let i = 0; i < rightCandidates.length; i++) {
     const hand = rightCandidates[i];
     const wrist = hand[0];
-    if (wrist.x < minX) {
-      minX = wrist.x;
-      leftmostHand = hand;
+    if (activeHandSide === "left" ? wrist.x > bestX : wrist.x < bestX) {
+      bestX = wrist.x;
+      bestHand = hand;
     }
   }
 
-  return leftmostHand;
+  return bestHand;
 }
 
 /**
@@ -5298,28 +5372,27 @@ if (driftToggleBtn) {
   });
 }
 
-// 演奏モードの切り替え（指5本 / 手のひら）
-const INPUT_MODE_STORAGE_KEY = "piarno_play_input_mode";
-const inputModeBtns = document.querySelectorAll("[data-input-mode]");
-if (inputModeBtns.length) {
-  let mode = "finger";
+// 演奏する手の切り替え（左手 / 右手）。指5本固定（palmModeは使用しない）
+const HAND_SIDE_STORAGE_KEY = "piarno_hand_side";
+const handSideBtns = document.querySelectorAll("[data-hand-side]");
+palmMode = false;
+if (handSideBtns.length) {
+  let savedSide = "right";
   try {
-    const saved = localStorage.getItem(INPUT_MODE_STORAGE_KEY);
-    if (saved === "palm" || saved === "finger") mode = saved;
+    const saved = localStorage.getItem(HAND_SIDE_STORAGE_KEY);
+    if (saved === "left" || saved === "right") savedSide = saved;
   } catch { /* 保存できない環境 */ }
-  const applyInputMode = (m) => {
-    mode = m === "palm" ? "palm" : "finger";
-    palmMode = mode === "palm";
-    tapDetector.resetTapStates();
-    inputModeBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.inputMode === mode)));
-    renderSongGuideUI();
+  const updateHandSideUI = () => {
+    handSideBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.handSide === activeHandSide)));
   };
-  applyInputMode(mode);
-  inputModeBtns.forEach((b) => b.addEventListener("click", (e) => {
+  setActiveHandSide(savedSide);
+  updateHandSideUI();
+  handSideBtns.forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
-    const next = b.dataset.inputMode;
-    applyInputMode(next);
-    try { localStorage.setItem(INPUT_MODE_STORAGE_KEY, next); } catch { /* 保存できない環境 */ }
+    const next = b.dataset.handSide === "left" ? "left" : "right";
+    setActiveHandSide(next);
+    updateHandSideUI();
+    try { localStorage.setItem(HAND_SIDE_STORAGE_KEY, next); } catch { /* 保存できない環境 */ }
   }));
 }
 
