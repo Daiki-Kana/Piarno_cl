@@ -1254,13 +1254,13 @@ body.finger-number-mode .finger-num-label {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 48px;
+  height: 58px;
   background-color: #262626;
   border: none;
-  border-radius: 12px;
-  padding: 0 18px;
+  border-radius: 14px;
+  padding: 0 20px;
   color: #ffffff;
-  font-size: 16px;
+  font-size: 18px;
   cursor: pointer;
   text-align: left;
   user-select: none;
@@ -1300,8 +1300,8 @@ body.finger-number-mode .finger-num-label {
 }
 
 .start-song-name {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
   line-height: 1.3;
   letter-spacing: 0.4px;
   color: #ffffff;
