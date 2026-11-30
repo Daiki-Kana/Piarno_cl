@@ -1081,7 +1081,7 @@ body.finger-number-mode .finger-num-label {
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
   z-index: 390;
-  padding: 16px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(10px + env(safe-area-inset-bottom, 0px));
   opacity: 1;
   transition: opacity 0.45s var(--ease-out), visibility 0.45s;
 }
@@ -1102,10 +1102,10 @@ body.finger-number-mode .finger-num-label {
   background-color: #0d0d0d;
   border: none;
   border-radius: 20px;
-  max-width: min(460px, 94vw);
+  max-width: min(480px, 100%);
   width: 100%;
-  height: min(540px, 84dvh);
-  padding: 14px;
+  height: 100%;
+  padding: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1997,8 +1997,8 @@ body.positioning .song-progress-bar {
    起動画面：画面の高さが足りなくても収まるように高さ上限を設定
    ========================================================================== */
 .start-card {
-  max-height: calc(100vh - 24px);
-  max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  height: 100%;
+  max-height: none;
 }
 
 .start-mode-seg {
@@ -2040,7 +2040,7 @@ body.positioning .song-progress-bar {
   }
   .start-card {
     max-width: min(560px, 100%);
-    height: min(360px, 92dvh);
+    height: 100%;
     padding: 10px 12px;
   }
   .start-song-list {

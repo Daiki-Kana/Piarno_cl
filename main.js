@@ -3183,10 +3183,12 @@ function setupStartModal() {
 
   const renderSlots = () => {
     const centerH = startCenterCard ? startCenterCard.offsetHeight || 124 : 124;
+    const stageH = startSongStage ? startSongStage.clientHeight || window.innerHeight * 0.75 : window.innerHeight * 0.75;
     const itemH = 48;
     const gapToCenter = 12;
     const itemStep = 56;
     const firstOffset = centerH / 2 + gapToCenter + itemH / 2;
+    const maxVisibleSlots = Math.max(3, Math.ceil((stageH / 2 - firstOffset + itemH) / itemStep) + 1);
 
     startSongItems.forEach((item, idx) => {
       const offset = idx - currentIndex;
@@ -3195,14 +3197,14 @@ function setupStartModal() {
       if (offset > 0) y = firstOffset + (offset - 1) * itemStep;
       else if (offset < 0) y = -(firstOffset + (-offset - 1) * itemStep);
 
-      const scale = Math.max(0.92, 1 - absOff * 0.02);
-      const opacity = absOff === 0 ? 0 : absOff === 1 ? 1 : absOff === 2 ? 0.94 : absOff === 3 ? 0.82 : 0;
+      const scale = Math.max(0.92, 1 - absOff * 0.015);
+      const opacity = absOff === 0 ? 0 : absOff <= 2 ? 1 : Math.max(0.68, 1 - (absOff - 2) * 0.1);
 
       item.style.setProperty("--slot-y", `${y.toFixed(1)}px`);
       item.style.setProperty("--slot-scale", scale.toFixed(3));
       item.style.setProperty("--slot-opacity", opacity.toFixed(2));
       item.classList.toggle("selected", offset === 0);
-      item.classList.toggle("is-hidden-slot", absOff > 3);
+      item.classList.toggle("is-hidden-slot", absOff > maxVisibleSlots);
     });
   };
 
