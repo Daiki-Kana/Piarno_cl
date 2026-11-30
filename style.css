@@ -1622,7 +1622,7 @@ body.portrait-mode .drift-badge .dir-icon {
 }
 .hand-pull-anim {
   position: relative;
-  width: clamp(190px, 46vmin, 280px);
+  width: min(84vw, clamp(250px, 64vmin, 380px), calc(62vh * 896 / 1200));
   aspect-ratio: 896 / 1200;
   border-radius: 16px;
   overflow: hidden;

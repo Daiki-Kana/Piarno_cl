@@ -1433,17 +1433,12 @@ let shinSound = "synth";             // 設定パネルの「新宝島の音」�
 // 「新宝島の音」の選択肢 → 鳴らす楽器（instruments.js）。piano は前と同じピアノ
 const SHIN_SOUND_INSTRUMENT = { synth: "shin_keys", ep1: "shin_ep1", ep2: "shin_ep2" };
 let driftWarningsEnabled = true;    // 設定パネルの「手のずれの警告」
-const DRIFT_SHOW_MS = 400;           // 演奏中に手が画角外へ出てこの時間続いたら知らせる
-const LOST_SHOW_MS = 400;            // 演奏中に手を見失ってこの時間たったら知らせる
+const DRIFT_SHOW_MS = 1000;          // 演奏中に手が画角外へ出てこの時間続いたら知らせる
+const LOST_SHOW_MS = 1000;           // 演奏中に手を見失ってこの時間たったら知らせる
 const HAND_PULL_GRAPHIC = `
   <div class="hand-pull-anim" style="--dx: 18%; --dy: 17%; --dur: 4.2s;">
     <img class="hand-pull-bg" src="./images/hand_pull_bg.jpg" alt="" />
     <img class="hand-pull-arm" src="./images/hand_pull_arm.png" alt="" />
-    <svg class="hand-pull-arrows" viewBox="0 0 96 64" aria-hidden="true">
-      <g class="hand-pull-flow"><path d="M22 14 L40 32 L22 50" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></g>
-      <g class="hand-pull-flow"><path d="M40 14 L58 32 L40 50" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></g>
-      <g class="hand-pull-flow"><path d="M58 14 L76 32 L58 50" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></g>
-    </svg>
   </div>
 `;
 const RECENT_HIT_SUPPRESS_MS = 2000; // 直近にこの時間以内に音が鳴っていれば、弾けているので知らせない
