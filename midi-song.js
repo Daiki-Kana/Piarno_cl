@@ -92,6 +92,27 @@ function snapEighth(val, step = 0.25) {
   return Math.round(val / step) * step;
 }
 
+/** テンポ変化（tempos: [{ onset, bpm }]）を考慮して、onsetA〜onsetB（8分音符単位）の秒数を算出する */
+function secondsBetween(tempos, fallbackBpm, onsetA, onsetB) {
+  if (onsetB <= onsetA) return 0;
+  if (!tempos.length) return (onsetB - onsetA) * (60 / fallbackBpm / 2);
+  let total = 0;
+  let cur = onsetA;
+  let curBpm = fallbackBpm;
+  for (const t of tempos) {
+    if (t.onset <= onsetA) {
+      curBpm = t.bpm;
+      continue;
+    }
+    if (t.onset >= onsetB) break;
+    total += (t.onset - cur) * (60 / curBpm / 2);
+    cur = t.onset;
+    curBpm = t.bpm;
+  }
+  total += (onsetB - cur) * (60 / curBpm / 2);
+  return total;
+}
+
 /**
  * 動的計画法（DP）でメロディ列の自然な指番号（1〜5）を推察する
  */
@@ -186,6 +207,7 @@ export function parseMidiMelody(midiInput, opt = {}) {
 
   let pos = 8 + hdrLen;
   let bpm = null;
+  const tempoEvents = [];
   let meter = { barEighths: 8, beatEighths: 2, firstBarStart: 0 };
   let title = opt.title || "";
   const tracks = [];
@@ -226,9 +248,13 @@ export function parseMidiMelody(midiInput, opt = {}) {
           const name = decodeText(mdata);
           if (!trackName) trackName = name;
           if (t === 0 && !title && name && name.toLowerCase() !== "untitled") title = name;
-        } else if (metaType === 0x51 && mlen === 3 && bpm === null) {
+        } else if (metaType === 0x51 && mlen === 3) {
           const us = (mdata[0] << 16) | (mdata[1] << 8) | mdata[2];
-          if (us > 0) bpm = Math.round(60000000 / us);
+          if (us > 0) {
+            const eventBpm = 60000000 / us;
+            if (bpm === null) bpm = Math.round(eventBpm);
+            tempoEvents.push({ onset: tick / perEighth, bpm: eventBpm });
+          }
         } else if (metaType === 0x58 && mlen >= 2) {
           const beats = mdata[0];
           const beatType = 1 << mdata[1];
@@ -278,18 +304,27 @@ export function parseMidiMelody(midiInput, opt = {}) {
     throw new Error("MIDI ファイルに音符が含まれていません");
   }
 
+  tempoEvents.sort((a, b) => a.onset - b.onset);
+  const baseBpm = bpm || 90;
+
   // メロディトラックの選定（名前に "melody" を含むトラック、無ければ最初のトラック）
   let melodyIdx = tracks.findIndex((tr) => /melody/i.test(tr.name));
   if (melodyIdx < 0) melodyIdx = 0;
   const melodyTrack = tracks[melodyIdx];
   const accompTracks = tracks.filter((_, idx) => idx !== melodyIdx);
 
-  // メロディに和音がある場合は一番上の音（トップノート）を採用
+  // メロディに和音がある場合は一番上の音（トップノート）を打鍵音とし、下の音は伴奏へ回す
   const melodyEvents = [];
+  const melodyHarmonyEvents = [];
   for (const ev of melodyTrack.notes) {
     const prev = melodyEvents[melodyEvents.length - 1];
     if (prev && Math.abs(ev.onset - prev.onset) < 0.125) {
-      if (ev.midi > prev.midi) melodyEvents[melodyEvents.length - 1] = ev;
+      if (ev.midi > prev.midi) {
+        melodyHarmonyEvents.push(prev);
+        melodyEvents[melodyEvents.length - 1] = { ...ev };
+      } else {
+        melodyHarmonyEvents.push(ev);
+      }
       continue;
     }
     melodyEvents.push({ ...ev });
@@ -316,13 +351,17 @@ export function parseMidiMelody(midiInput, opt = {}) {
       autoLeftNote: null,
       onset: ev.onset,
       ioi,
-      dur: ev.dur
+      dur: ev.dur,
+      durSec: secondsBetween(tempoEvents, baseBpm, ev.onset, ev.onset + ev.dur)
     };
   });
 
-  // 伴奏トラックの音を各打鍵に紐づける
-  const accEvents = accompTracks
-    .flatMap((tr) => tr.notes.map((ev) => ({ start: ev.onset, dur: ev.dur, note: noteNameOfMidi(ev.midi), midi: ev.midi })))
+  // 伴奏トラックの音＋メロディ内の和音（トップ以外）を各打鍵に紐づける
+  const accEvents = [
+    ...accompTracks.flatMap((tr) => tr.notes),
+    ...melodyHarmonyEvents
+  ]
+    .map((ev) => ({ start: ev.onset, dur: ev.dur, note: noteNameOfMidi(ev.midi), midi: ev.midi }))
     .sort((a, b) => a.start - b.start);
 
   if (accEvents.length > 0) {
@@ -335,7 +374,15 @@ export function parseMidiMelody(midiInput, opt = {}) {
       while (j < accEvents.length && accEvents[j].start < to) {
         const e = accEvents[j++];
         if (e.start < from) continue;
-        list.push({ note: e.note, midi: e.midi, offset: Math.max(0, e.start - n.onset), dur: e.dur });
+        const offset = Math.max(0, e.start - n.onset);
+        list.push({
+          note: e.note,
+          midi: e.midi,
+          offset,
+          dur: e.dur,
+          offsetSec: e.start > n.onset ? secondsBetween(tempoEvents, baseBpm, n.onset, e.start) : 0,
+          durSec: secondsBetween(tempoEvents, baseBpm, e.start, e.start + e.dur)
+        });
       }
       n.accomp = list;
     });
@@ -350,7 +397,7 @@ export function parseMidiMelody(midiInput, opt = {}) {
     notes,
     sections: [],
     measures: [1, lastMeasure],
-    bpm: bpm || 90,
+    bpm: baseBpm,
     meter,
     instruments: { melody: [melodyInst], chord: accompInst }
   };

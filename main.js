@@ -4237,14 +4237,14 @@ function playScoreStep(target, song) {
   const secPerEighth = 60 / (song.bpm || 90) / 2;
   const now = Tone.now();
   const melodyNote = target.rightNote;
-  const melodySec = Math.min(4, Math.max(0.3, (target.dur || 2) * secPerEighth));
+  const melodySec = Math.min(4, Math.max(0.3, target.durSec ?? ((target.dur || 2) * secPerEighth)));
   (ins.melody || ["piano"]).forEach((name) => playOn(name, melodyNote, melodySec, now, MELODY_VELOCITY));
 
   if (!target.accomp || !target.accomp.length) return;
   const bassBelow = ins.bass && ins.bassBelow ? noteNameToMidi(ins.bassBelow) : null;
   target.accomp.forEach((a) => {
-    const time = now + a.offset * secPerEighth;
-    const sec = Math.min(4, Math.max(0.2, a.dur * secPerEighth));
+    const time = now + (a.offsetSec ?? (a.offset * secPerEighth));
+    const sec = Math.min(4, Math.max(0.2, a.durSec ?? (a.dur * secPerEighth)));
     const isBass = bassBelow !== null && a.midi < bassBelow;
     playOn(isBass ? ins.bass : ins.chord, a.note, sec, time, isBass ? BASS_VELOCITY : CHORD_VELOCITY);
   });
