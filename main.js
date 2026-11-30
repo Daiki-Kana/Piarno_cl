@@ -3174,7 +3174,48 @@ function runSplash() {
 function setupStartModal() {
   if (!startModal) return;
 
-  const startSongItems = document.querySelectorAll(".start-song-item");
+  const startSongList = document.getElementById("start-song-list");
+  const startModeSeg = document.getElementById("start-mode-seg");
+  const startSongItems = Array.from(document.querySelectorAll(".start-song-item"));
+  let programmaticScrollUntil = 0;
+  let scrollRafId = 0;
+
+  const setSelectedStartSong = (songId, { scroll = false, pulse = false } = {}) => {
+    if (!songId || !SONGS[songId]) return;
+    const changed = selectedStartSongId !== songId;
+    selectedStartSongId = songId;
+
+    let targetItem = null;
+    startSongItems.forEach((btn) => {
+      const isSelected = btn.dataset.song === songId;
+      btn.classList.toggle("selected", isSelected);
+      if (isSelected) {
+        targetItem = btn;
+        const slot = btn.querySelector(".start-song-slot");
+        if (slot && startModeSeg && startModeSeg.parentElement !== slot) {
+          slot.appendChild(startModeSeg);
+        }
+      }
+    });
+
+    if (pulse && targetItem) {
+      targetItem.classList.remove("is-picked");
+      void targetItem.offsetWidth;
+      targetItem.classList.add("is-picked");
+    }
+
+    if (scroll && targetItem) {
+      programmaticScrollUntil = performance.now() + 450;
+      requestAnimationFrame(() => {
+        targetItem.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
+
+    if (changed) {
+      selectSong(songId, false);
+    }
+  };
+
   startSongItems.forEach((item) => {
     // 音数を曲データから表示
     const count = item.querySelector(".start-song-count");
@@ -3187,51 +3228,71 @@ function setupStartModal() {
       if (e.animationName === "item-pick") item.classList.remove("is-picked");
     });
 
-    item.addEventListener("click", (e) => {
+    item.addEventListener("click", async (e) => {
       e.stopPropagation();
       const songId = item.dataset.song;
       if (!songId || !SONGS[songId]) return;
 
-      selectedStartSongId = songId;
+      // すでに中央で拡大選択されている曲をタップしたら即座に演奏を開始する
+      if (item.classList.contains("selected") && selectedStartSongId === songId) {
+        await handleStartPlay();
+        return;
+      }
 
-      item.classList.remove("is-picked");
-      void item.offsetWidth;
-      item.classList.add("is-picked");
-
-      // 選択状態のUI更新
-      startSongItems.forEach((btn) => {
-        const isSelected = btn.dataset.song === songId;
-        btn.classList.toggle("selected", isSelected);
-        const check = btn.querySelector(".start-song-check");
-        if (check) check.textContent = isSelected ? "●" : "○";
-      });
-
-      // 展開された選択中の曲バーがリスト中央に来るようにスムーズにスクロール
-      requestAnimationFrame(() => {
-        item.scrollIntoView({ behavior: "smooth", block: "center" });
-      });
-
-      // ターゲット指やガイドUIも背景側で事前に反映しておく
-      selectSong(songId, false);
+      setSelectedStartSong(songId, { scroll: true, pulse: true });
     });
   });
 
-  if (startPlayBtn) {
-    startPlayBtn.addEventListener("click", async (e) => {
-      e.stopPropagation();
-      await handleStartPlay();
-    });
+  // スクロール位置に応じてリスト中央の曲タイトルを自動で拡大・選択する
+  if (startSongList) {
+    const syncCenterSongOnScroll = () => {
+      scrollRafId = 0;
+      if (performance.now() < programmaticScrollUntil) return;
+      const listRect = startSongList.getBoundingClientRect();
+      const centerY = listRect.top + listRect.height / 2;
+      let closestItem = null;
+      let closestDist = Infinity;
+      for (const item of startSongItems) {
+        const rect = item.getBoundingClientRect();
+        const dist = Math.abs(rect.top + rect.height / 2 - centerY);
+        if (dist < closestDist) {
+          closestDist = dist;
+          closestItem = item;
+        }
+      }
+      if (closestItem && closestItem.dataset.song && closestItem.dataset.song !== selectedStartSongId) {
+        setSelectedStartSong(closestItem.dataset.song, { scroll: false, pulse: false });
+      }
+    };
+
+    startSongList.addEventListener("scroll", () => {
+      if (!scrollRafId) {
+        scrollRafId = requestAnimationFrame(syncCenterSongOnScroll);
+      }
+    }, { passive: true });
   }
+
+  // 初期選択曲にモード切替スロットを配置して中央へ揃える
+  setSelectedStartSong(selectedStartSongId, { scroll: false, pulse: false });
+  requestAnimationFrame(() => {
+    const initial = startSongItems.find((b) => b.dataset.song === selectedStartSongId);
+    if (initial) initial.scrollIntoView({ block: "center" });
+  });
 }
 
+let isStartingPlay = false;
+
 /**
- * 「演奏を開始」ボタン押下時の実行処理（音声アンロック・カメラ起動・カウントダウン）
+ * 選択中の曲タップ時の実行処理（音声アンロック・カメラ起動・カウントダウン）
  */
 async function handleStartPlay() {
-  if (!startPlayBtn) return;
+  if (isStartingPlay) return;
+  isStartingPlay = true;
 
-  // ボタンをローディング状態にして二重タップを防止
-  startPlayBtn.disabled = true;
+  // 二重タップを防止
+  const selectedItem = document.querySelector(".start-song-item.selected");
+  if (selectedItem) selectedItem.classList.add("is-loading");
+  if (startPlayBtn) startPlayBtn.disabled = true;
   if (startPlayText) startPlayText.textContent = "カメラ・AI起動中...";
 
   // 1. ユーザー操作（タップ）の同期スタック内で Web Audio API を即時有効化
@@ -3263,6 +3324,8 @@ async function handleStartPlay() {
     if (startModal) {
       startModal.classList.add("hidden");
     }
+    if (selectedItem) selectedItem.classList.remove("is-loading");
+    isStartingPlay = false;
 
     // 4. カウントダウン（3・2・1・START!）→ 演奏
     await requestWakeLock();
@@ -3271,7 +3334,9 @@ async function handleStartPlay() {
     });
   } catch (error) {
     console.error("起動エラー:", error);
-    startPlayBtn.disabled = false;
+    isStartingPlay = false;
+    if (selectedItem) selectedItem.classList.remove("is-loading");
+    if (startPlayBtn) startPlayBtn.disabled = false;
     if (startPlayText) startPlayText.textContent = "スタート";
 
     // 自動再生制限による起動保留の場合は、白黒ミニマルなタップ起動プロンプトを表示
