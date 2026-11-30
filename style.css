@@ -1142,7 +1142,7 @@ body.finger-number-mode .finger-num-label {
   width: 100%;
   padding: 140px 2px;
   margin-bottom: 0;
-  scroll-snap-type: y proximity;
+  overflow-anchor: none;
   scrollbar-width: none;
 }
 .start-song-list::-webkit-scrollbar {
@@ -1158,7 +1158,7 @@ body.finger-number-mode .finger-num-label {
   justify-content: center;
   gap: 6px;
   flex: none;
-  min-height: 54px;
+  min-height: 56px;
   background-color: #171717;
   border: none;
   border-radius: 14px;
@@ -1169,13 +1169,14 @@ body.finger-number-mode .finger-num-label {
   text-align: left;
   user-select: none;
   width: 100%;
-  scroll-snap-align: center;
+  opacity: calc(0.45 + 0.55 * var(--focus, 0));
+  transform: scale(calc(0.93 + 0.07 * var(--focus, 0)));
+  transform-origin: center center;
+  will-change: transform, opacity;
   transition:
-    min-height 0.28s var(--ease-out),
-    padding 0.28s var(--ease-out),
     background-color 0.22s ease,
     color 0.22s ease,
-    transform 0.2s var(--ease-out);
+    padding 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   animation: item-in 0.55s var(--ease-out) both;
   animation-delay: calc(0.24s + 0.05s * var(--i, 0));
 }
@@ -1193,13 +1194,14 @@ body.finger-number-mode .finger-num-label {
   transform: scale(0.985);
 }
 
-/* 選択中の曲バー（中央にスナップ）：白黒ミニマルで大きく展開し、タップで即開始 */
+/* 選択中の曲バー（中央で確定）：白黒ミニマルで大きく展開し、タップで即開始 */
 .start-song-item.selected {
-  min-height: 118px;
   padding: 18px 20px;
   background: #ffffff;
   color: #0b0b0b;
   gap: 10px;
+  opacity: 1;
+  transform: scale(1);
 }
 
 .start-song-item.selected:hover {
@@ -1234,13 +1236,12 @@ body.finger-number-mode .finger-num-label {
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: 0.4px;
-  transition: font-size 0.25s var(--ease-out), color 0.2s ease;
 }
 
 .start-song-item.selected .start-song-name {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 800;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.5px;
 }
 
 .start-song-play-icon {

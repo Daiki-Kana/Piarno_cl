@@ -3243,33 +3243,46 @@ function setupStartModal() {
     });
   });
 
-  // スクロール位置に応じてリスト中央の曲タイトルを自動で拡大・選択する
+  // スクロール中はGPUプロパティ（--focus）のみ連続更新し、停止後に中央の曲を展開確定する
   if (startSongList) {
-    const syncCenterSongOnScroll = () => {
+    let scrollEndTimer = null;
+
+    const updateFocusFactors = () => {
       scrollRafId = 0;
-      if (performance.now() < programmaticScrollUntil) return;
       const listRect = startSongList.getBoundingClientRect();
       const centerY = listRect.top + listRect.height / 2;
+      const maxDist = Math.max(120, listRect.height * 0.48);
       let closestItem = null;
       let closestDist = Infinity;
+
       for (const item of startSongItems) {
         const rect = item.getBoundingClientRect();
         const dist = Math.abs(rect.top + rect.height / 2 - centerY);
+        const focus = Math.max(0, 1 - dist / maxDist);
+        item.style.setProperty("--focus", focus.toFixed(3));
         if (dist < closestDist) {
           closestDist = dist;
           closestItem = item;
         }
       }
-      if (closestItem && closestItem.dataset.song && closestItem.dataset.song !== selectedStartSongId) {
-        setSelectedStartSong(closestItem.dataset.song, { scroll: false, pulse: false });
-      }
+      return closestItem;
     };
 
     startSongList.addEventListener("scroll", () => {
       if (!scrollRafId) {
-        scrollRafId = requestAnimationFrame(syncCenterSongOnScroll);
+        scrollRafId = requestAnimationFrame(updateFocusFactors);
       }
+      if (performance.now() < programmaticScrollUntil) return;
+      if (scrollEndTimer) clearTimeout(scrollEndTimer);
+      scrollEndTimer = setTimeout(() => {
+        const closest = updateFocusFactors();
+        if (closest && closest.dataset.song && closest.dataset.song !== selectedStartSongId) {
+          setSelectedStartSong(closest.dataset.song, { scroll: true, pulse: false });
+        }
+      }, 110);
     }, { passive: true });
+
+    requestAnimationFrame(updateFocusFactors);
   }
 
   // 初期選択曲にモード切替スロットを配置して中央へ揃える
