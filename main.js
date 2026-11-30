@@ -1426,6 +1426,8 @@ let pipStatusFrame = 0;
 let pipSmoothNowBox = null;
 const PIP_BOX_SMOOTH_ALPHA = 0.28; // 毎フレームの緑枠追従を滑らかにする係数
 let pipBadSince = null;
+let pipNoHandSince = null; // 手を見失った開始時刻（ズームアウト判定用）
+const PIP_NOHAND_ZOOMOUT_MS = 400; // この時間以上手が見えなければ全体表示へズームアウト
 let driftDismissedSong = null;      // 矢印をタップして非表示にした曲
 let shinSound = "synth";             // 設定パネルの「新宝島の音」（"piano" / "synth" / "ep1" / "ep2"）
 // 「新宝島の音」の選択肢 → 鳴らす楽器（instruments.js）。piano は前と同じピアノ
@@ -1499,7 +1501,21 @@ function updatePipStatus(landmarks) {
   setBox(guide.querySelector(".pip-ref"), r.ref);
   setBox(guide.querySelector(".pip-ref-hand"), r.ref);
   guide.classList.toggle("bad", bad);
-  applyPipZoom(r.ref || pipSmoothNowBox || r.box);
+
+  if (r.box) {
+    pipNoHandSince = null;
+    // 演奏前（カウントダウン中）は現在位置が画角内に収まるよう追従、演奏中は基準枠（なければ現在位置）を使用
+    const zoomTargetBox = isCountingDown
+      ? (pipSmoothNowBox || r.box || r.ref)
+      : (r.ref || pipSmoothNowBox || r.box);
+    applyPipZoom(zoomTargetBox);
+  } else {
+    if (pipNoHandSince === null) pipNoHandSince = now;
+    if (now - pipNoHandSince >= PIP_NOHAND_ZOOMOUT_MS) {
+      // 演奏中・演奏前を問わず、一定時間手が見えなくなったら全体表示へ滑らかにズームアウト
+      applyPipZoom(null, { zoomOut: true });
+    }
+  }
 
   let label = vc.querySelector(".pip-status");
   if (!label) {
@@ -2183,60 +2199,86 @@ function ensurePipZoomLoop() {
 
 /**
  * 演奏中の上部横長カメラプレビューを基準ボックス中心にズーム＆位置合わせする
- * しきい値未満の微小なサイズ・位置変動では目標値を更新せず、変化時は60fps+で滑らかに補間する
+ * 初回は全体表示から滑らかにズームインし、手を見失ったとき（zoomOut）は全体表示へズームアウトする
  */
-function applyPipZoom(refBox) {
+function applyPipZoom(refBox, options = {}) {
   if (!playMode) return;
   const vc = document.querySelector(".video-container");
   if (!vc || !pipBoxMetrics.pipW || !pipBoxMetrics.pipH) return;
   if (refBox) lastPipRef = refBox;
-  const ref = refBox || lastPipRef || (() => {
-    const tb = getTargetBox();
-    return { minX: tb.x, maxX: tb.x + tb.w, minY: tb.y, maxY: tb.y + tb.h };
-  })();
 
   const { pipW, pipH, rawAspect } = pipBoxMetrics;
   const stageW = pipW;
   const stageH = pipW / (rawAspect || (4 / 3));
-  const refW = Math.max(0.05, ref.maxX - ref.minX);
-  const refH = Math.max(0.05, ref.maxY - ref.minY);
-  const refCx = (ref.minX + ref.maxX) / 2;
-  const refCy = (ref.minY + ref.maxY) / 2;
-
-  // プレビュー枠に黒帯が出ない最小倍率と、ボックスの高さが枠の78%に収まるズーム倍率を計算
   const minCoverZoom = Math.max(1, pipH / stageH, pipW / stageW);
-  const fitZoomY = (pipH * 0.78) / (refH * stageH);
-  const zoom = Math.max(minCoverZoom, Math.min(fitZoomY, 3.5));
 
-  const maxTx = Math.max(0, (stageW * zoom - pipW) / 2);
-  const maxTy = Math.max(0, (stageH * zoom - pipH) / 2);
-  const tx = Math.max(-maxTx, Math.min(maxTx, (0.5 - refCx) * stageW * zoom));
-  const ty = Math.max(-maxTy, Math.min(maxTy, (0.5 - refCy) * stageH * zoom));
+  const zoomOut = Boolean(options.zoomOut);
+  let zoom, tx, ty;
 
-  const stageChanged = !pipZoomTarget
-    || Math.abs(stageW - pipZoomTarget.stageW) > 0.5
-    || Math.abs(stageH - pipZoomTarget.stageH) > 0.5;
+  if (zoomOut) {
+    zoom = minCoverZoom;
+    tx = 0;
+    ty = 0;
+  } else {
+    const ref = refBox || lastPipRef || (() => {
+      const tb = getTargetBox();
+      return { minX: tb.x, maxX: tb.x + tb.w, minY: tb.y, maxY: tb.y + tb.h };
+    })();
 
-  if (stageChanged) {
-    // 初回表示や画面リサイズ時は即座に反映して位置ずれを防ぐ
+    const refW = Math.max(0.05, ref.maxX - ref.minX);
+    const refH = Math.max(0.05, ref.maxY - ref.minY);
+    const refCx = (ref.minX + ref.maxX) / 2;
+    const refCy = (ref.minY + ref.maxY) / 2;
+
+    // プレビュー枠に黒帯が出ない最小倍率と、ボックスの高さが枠の78%に収まるズーム倍率を計算
+    const fitZoomY = (pipH * 0.78) / (refH * stageH);
+    zoom = Math.max(minCoverZoom, Math.min(fitZoomY, 3.5));
+
+    const maxTx = Math.max(0, (stageW * zoom - pipW) / 2);
+    const maxTy = Math.max(0, (stageH * zoom - pipH) / 2);
+    tx = Math.max(-maxTx, Math.min(maxTx, (0.5 - refCx) * stageW * zoom));
+    ty = Math.max(-maxTy, Math.min(maxTy, (0.5 - refCy) * stageH * zoom));
+  }
+
+  const isInitial = !pipZoomTarget || !pipZoomCurrent;
+  const stageResized = !isInitial && (
+    Math.abs(stageW - pipZoomTarget.stageW) > 0.5
+    || Math.abs(stageH - pipZoomTarget.stageH) > 0.5
+  );
+
+  if (isInitial) {
+    // 初回表示時は全体表示からスタートし、目標のズーム・位置へ滑らかにズームインする
+    pipZoomCurrent = { zoom: minCoverZoom, tx: 0, ty: 0, stageW, stageH, vZoom: 0, vTx: 0, vTy: 0 };
+    pipZoomTarget = { zoom, tx, ty, stageW, stageH, isZoomOut: zoomOut };
+    pipZoomLastTime = performance.now();
+    writePipZoomStyles(vc, pipZoomCurrent);
+    if (Math.abs(zoom - minCoverZoom) >= 0.001 || Math.hypot(tx, ty) >= 0.5) {
+      ensurePipZoomLoop();
+    }
+    return;
+  }
+
+  if (stageResized) {
+    // 画面リサイズ時は位置ずれを防ぐため即座に反映する
     if (pipZoomRafId) {
       cancelAnimationFrame(pipZoomRafId);
       pipZoomRafId = 0;
     }
-    pipZoomTarget = { zoom, tx, ty, stageW, stageH };
+    pipZoomTarget = { zoom, tx, ty, stageW, stageH, isZoomOut: zoomOut };
     pipZoomCurrent = { zoom, tx, ty, stageW, stageH, vZoom: 0, vTx: 0, vTy: 0 };
     pipZoomLastTime = performance.now();
     writePipZoomStyles(vc, pipZoomCurrent);
     return;
   }
 
-  // しきい値判定：ズーム倍率または位置が一定以上変化したときだけ目標値を更新する
+  // しきい値判定：ズーム倍率・位置が一定以上変化したとき、またはズームアウト状態が切り替わったときだけ目標値を更新
   const zoomRatioDiff = Math.abs(zoom - pipZoomTarget.zoom) / pipZoomTarget.zoom;
   const panDiffPx = Math.hypot(tx - pipZoomTarget.tx, ty - pipZoomTarget.ty);
   const panThreshold = Math.max(PIP_PAN_PX_THRESHOLD, pipW * 0.03);
+  const modeChanged = zoomOut !== Boolean(pipZoomTarget.isZoomOut);
 
-  if (zoomRatioDiff >= PIP_ZOOM_REL_THRESHOLD || panDiffPx >= panThreshold) {
-    pipZoomTarget = { zoom, tx, ty, stageW, stageH };
+  if (modeChanged || zoomRatioDiff >= PIP_ZOOM_REL_THRESHOLD || panDiffPx >= panThreshold) {
+    pipZoomTarget = { zoom, tx, ty, stageW, stageH, isZoomOut: zoomOut };
     ensurePipZoomLoop();
   }
 }
@@ -2287,6 +2329,7 @@ function layoutPlayView() {
     pipZoomTarget = null;
     pipZoomCurrent = null;
     pipZoomLastTime = 0;
+    pipNoHandSince = null;
     if (widget) {
       ["left", "top", "right", "bottom"].forEach((k) => widget.style.removeProperty(k));
       widget.style.setProperty("--hand-guide-size", "200px");
