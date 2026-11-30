@@ -3178,14 +3178,13 @@ function setupStartModal() {
   const startCenterCard = document.getElementById("start-center-card");
   const startCenterName = document.getElementById("start-center-name");
   const startCenterMeta = document.getElementById("start-center-meta");
-  const startCenterPlay = document.getElementById("start-center-play");
   const startSongItems = Array.from(document.querySelectorAll(".start-song-item"));
   let currentIndex = Math.max(0, startSongItems.findIndex((b) => b.dataset.song === selectedStartSongId));
 
   const renderSlots = () => {
-    const centerH = startCenterCard ? startCenterCard.offsetHeight || 132 : 132;
+    const centerH = startCenterCard ? startCenterCard.offsetHeight || 124 : 124;
     const itemH = 48;
-    const gapToCenter = 14;
+    const gapToCenter = 12;
     const itemStep = 56;
     const firstOffset = centerH / 2 + gapToCenter + itemH / 2;
 
@@ -3196,8 +3195,8 @@ function setupStartModal() {
       if (offset > 0) y = firstOffset + (offset - 1) * itemStep;
       else if (offset < 0) y = -(firstOffset + (-offset - 1) * itemStep);
 
-      const scale = Math.max(0.86, 1 - absOff * 0.04);
-      const opacity = absOff === 0 ? 0 : absOff === 1 ? 0.96 : absOff === 2 ? 0.82 : absOff === 3 ? 0.62 : 0;
+      const scale = Math.max(0.92, 1 - absOff * 0.02);
+      const opacity = absOff === 0 ? 0 : absOff === 1 ? 1 : absOff === 2 ? 0.94 : absOff === 3 ? 0.82 : 0;
 
       item.style.setProperty("--slot-y", `${y.toFixed(1)}px`);
       item.style.setProperty("--slot-scale", scale.toFixed(3));
@@ -3243,19 +3242,9 @@ function setupStartModal() {
     });
   });
 
-  if (startCenterCard) {
-    startCenterCard.addEventListener("click", async (e) => {
+  if (startPlayBtn) {
+    startPlayBtn.addEventListener("click", async (e) => {
       e.stopPropagation();
-      if (dragJustMoved) return;
-      if (e.target.closest("#start-mode-seg")) return;
-      await handleStartPlay();
-    });
-  }
-
-  if (startCenterPlay) {
-    startCenterPlay.addEventListener("click", async (e) => {
-      e.stopPropagation();
-      if (dragJustMoved) return;
       await handleStartPlay();
     });
   }
@@ -3354,6 +3343,8 @@ async function handleStartPlay() {
   const centerCard = document.getElementById("start-center-card");
   if (centerCard) centerCard.classList.add("is-loading");
   if (startPlayBtn) startPlayBtn.disabled = true;
+  if (startPlayText) startPlayText.textContent = "LOADING...";
+  if (startPlayBtn) startPlayBtn.disabled = true;
   if (startPlayText) startPlayText.textContent = "カメラ・AI起動中...";
 
   // 1. ユーザー操作（タップ）の同期スタック内で Web Audio API を即時有効化
@@ -3386,6 +3377,8 @@ async function handleStartPlay() {
       startModal.classList.add("hidden");
     }
     if (centerCard) centerCard.classList.remove("is-loading");
+    if (startPlayBtn) startPlayBtn.disabled = false;
+    if (startPlayText) startPlayText.textContent = "START";
     isStartingPlay = false;
 
     // 4. カウントダウン（3・2・1・START!）→ 演奏
@@ -3397,6 +3390,8 @@ async function handleStartPlay() {
     console.error("起動エラー:", error);
     isStartingPlay = false;
     if (centerCard) centerCard.classList.remove("is-loading");
+    if (startPlayBtn) startPlayBtn.disabled = false;
+    if (startPlayText) startPlayText.textContent = "START";
     if (startPlayBtn) startPlayBtn.disabled = false;
     if (startPlayText) startPlayText.textContent = "スタート";
 
