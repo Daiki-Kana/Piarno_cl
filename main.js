@@ -1435,6 +1435,9 @@ const SHIN_SOUND_INSTRUMENT = { synth: "shin_keys", ep1: "shin_ep1", ep2: "shin_
 let driftWarningsEnabled = true;    // 設定パネルの「手のずれの警告」
 const DRIFT_SHOW_MS = 1000;          // 演奏中に手が画角外へ出てこの時間続いたら知らせる
 const LOST_SHOW_MS = 1000;           // 演奏中に手を見失ってこの時間たったら知らせる
+const HAND_PULL_DURATION_MS = 4200;  // 後退アニメーション1周の長さ(ms)
+let handPullShouldShow = false;      // 現在、後退アニメーションを表示すべき条件を満たしているか
+let handPullStartedAt = 0;           // 現在の周のアニメーション開始時刻
 const HAND_PULL_GRAPHIC = `
   <div class="hand-pull-anim" style="--dx: 18%; --dy: 17%; --dur: 4.2s;">
     <img class="hand-pull-bg" src="./images/hand_pull_bg.jpg" alt="" />
@@ -1443,6 +1446,21 @@ const HAND_PULL_GRAPHIC = `
 `;
 const RECENT_HIT_SUPPRESS_MS = 2000; // 直近にこの時間以内に音が鳴っていれば、弾けているので知らせない
 const PIP_SILHOUETTE = `<rect x="14" y="6" width="74" height="16" rx="8"/><rect x="8" y="18" width="12" height="30" rx="6" transform="rotate(-18 14 18)"/><rect x="27" y="16" width="12" height="40" rx="6"/><rect x="42" y="14" width="12" height="44" rx="6"/><rect x="57" y="16" width="12" height="41" rx="6"/><rect x="72" y="18" width="11" height="34" rx="5.5"/>`;
+
+/**
+ * 演奏対象の指（または手全体）が画角外に出て見えなくなっているかを判定する
+ */
+function isTargetFingerHidden(landmarks) {
+  if (!landmarks) return true;
+  if (isFreePlay()) return false;
+  const cfg = FINGER_CONFIGS[currentFingerKey];
+  if (!cfg) return false;
+  const tip = landmarks[cfg.tipIdx];
+  const base = landmarks[cfg.baseIdx];
+  if (!tip || !base) return true;
+  const outOfBounds = (p) => p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1;
+  return outOfBounds(tip) || outOfBounds(base);
+}
 function updatePipStatus(landmarks) {
   const vc = document.querySelector(".video-container");
   if (!vc) return;
@@ -1485,15 +1503,16 @@ function updatePipStatus(landmarks) {
   if (++pipStatusFrame % 6 !== 0) return;
 
   const now = performance.now();
-  if (r.ok) pipBadSince = null;
+  const targetFingerHidden = isTargetFingerHidden(landmarks);
+  if (r.ok && !targetFingerHidden) pipBadSince = null;
   else if (pipBadSince === null) pipBadSince = now;
   const lastHit = Math.max(lastHitTime, freeLastAnyHit);
   const playingWell = now - lastHit < RECENT_HIT_SUPPRESS_MS;
-  // 演奏前（カウントダウン中）は画角に収まるまで待ち時間なしで表示し、演奏中は400ms後に表示（未検出時は打鍵抑制しない）
-  const waitMs = isCountingDown ? 0 : (r.code === "nohand" ? LOST_SHOW_MS : DRIFT_SHOW_MS);
-  const suppressedByHit = r.code !== "nohand" && playingWell;
+  // 演奏する指が見えなくなったとき・カウントダウン中は即座に再生し、それ以外の画角外(65%以上)は1秒後に再生
+  const waitMs = (isCountingDown || targetFingerHidden) ? 0 : (r.code === "nohand" ? LOST_SHOW_MS : DRIFT_SHOW_MS);
+  const suppressedByHit = !targetFingerHidden && r.code !== "nohand" && playingWell;
   const bad = driftWarningsEnabled && pipBadSince !== null && now - pipBadSince >= waitMs && !suppressedByHit && driftDismissedSong !== currentSongId;
-  vc.style.setProperty("--pip-border", r.ok ? "rgba(61,220,132,0.9)" : bad ? "rgba(240,98,108,0.95)" : "rgba(255,255,255,0.4)");
+  vc.style.setProperty("--pip-border", (r.ok && !targetFingerHidden) ? "rgba(61,220,132,0.9)" : bad ? "rgba(240,98,108,0.95)" : "rgba(255,255,255,0.4)");
 
   setBox(guide.querySelector(".pip-ref"), r.ref);
   setBox(guide.querySelector(".pip-ref-hand"), r.ref);
@@ -1523,7 +1542,7 @@ function updatePipStatus(landmarks) {
   label.textContent = bad ? r.message : "";
   label.hidden = !bad;
 
-  // 画面中央に大きな矢印（どちらへ戻せばよいか）
+  // 画面中央に後退アニメーション（再生中に手が戻っても、現在の周は最後まで再生してから非表示にする）
   let big = document.getElementById("drift-badge");
   if (!big) {
     big = document.createElement("div");
@@ -1531,20 +1550,48 @@ function updatePipStatus(landmarks) {
     big.className = "dir-badge drift-badge";
     big.setAttribute("role", "status");
     big.title = "タップすると、この曲の間は表示しません";
+    big.hidden = true;
     big.addEventListener("click", (e) => {
       e.stopPropagation();
       driftDismissedSong = currentSongId;
+      handPullShouldShow = false;
       big.hidden = true;
+      big.dataset.dir = "";
+      big.classList.remove("is-hand-pull");
+      big.innerHTML = "";
+    });
+    big.addEventListener("animationiteration", (e) => {
+      if (!e.target || !e.target.classList || !e.target.classList.contains("hand-pull-arm")) return;
+      handPullStartedAt = performance.now();
+      if (!handPullShouldShow) {
+        big.hidden = true;
+        big.dataset.dir = "";
+        big.classList.remove("is-hand-pull");
+        big.innerHTML = "";
+      }
     });
     document.body.appendChild(big);
   }
-  const dir = bad ? r.dir : null;
-  if (big.dataset.dir !== String(dir)) {
+  const dir = bad ? (r.dir || "nohand") : null;
+  handPullShouldShow = Boolean(dir);
+  if (dir) {
     big.dataset.dir = String(dir);
-    big.classList.toggle("is-hand-pull", !!dir);
-    big.innerHTML = dir ? `${HAND_PULL_GRAPHIC}<div class="drift-dismiss">タップで非表示</div>` : "";
+    if (big.hidden || !big.classList.contains("is-hand-pull")) {
+      big.classList.add("is-hand-pull");
+      big.innerHTML = `${HAND_PULL_GRAPHIC}<div class="drift-dismiss">タップで非表示</div>`;
+      big.hidden = false;
+      handPullStartedAt = now;
+    }
+  } else if (!big.hidden) {
+    // 視差効果軽減時やタイマーフォールバック：1周分を過ぎても残っていれば非表示にする
+    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion || now - handPullStartedAt >= HAND_PULL_DURATION_MS + 150) {
+      big.hidden = true;
+      big.dataset.dir = "";
+      big.classList.remove("is-hand-pull");
+      big.innerHTML = "";
+    }
   }
-  big.hidden = !dir;
 }
 
 /**
@@ -2327,6 +2374,14 @@ function layoutPlayView() {
     pipZoomCurrent = null;
     pipZoomLastTime = 0;
     pipNoHandSince = null;
+    handPullShouldShow = false;
+    const big = document.getElementById("drift-badge");
+    if (big) {
+      big.hidden = true;
+      big.dataset.dir = "";
+      big.classList.remove("is-hand-pull");
+      big.innerHTML = "";
+    }
     if (widget) {
       ["left", "top", "right", "bottom"].forEach((k) => widget.style.removeProperty(k));
       widget.style.setProperty("--hand-guide-size", "200px");

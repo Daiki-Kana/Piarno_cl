@@ -46,10 +46,10 @@ const state = {
   reference: null   // 位置合わせが終わった時点の手の範囲（演奏中のずれの基準）
 };
 
-const DRIFT_HIDDEN_RATIO = 0.5; // ボックスが50%以上画面外に隠れたら警告・後退アニメーション対象
+const DRIFT_HIDDEN_RATIO = 0.65; // ボックスが65%以上画面外に隠れたら警告・後退アニメーション対象
 
 /**
- * 演奏中：手のボックスが50%以上画面外に隠れていないか（または未検出でないか）を評価する
+ * 演奏中：手のボックスが65%以上画面外に隠れていないか（または未検出でないか）を評価する
  */
 export function evaluateDrift(landmarks) {
   const ref = state.reference;
