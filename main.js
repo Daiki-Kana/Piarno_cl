@@ -1403,6 +1403,8 @@ export function startPlaySession(onStart) {
 // 演奏中：小窓のカメラに「最初に合わせた手の位置」（点線＋手のイラスト）と今の手の位置を重ね、
 // ずれたら枠の色と文字で知らせる
 let pipStatusFrame = 0;
+let pipSmoothNowBox = null;
+const PIP_BOX_SMOOTH_ALPHA = 0.28; // 毎フレームの緑枠追従を滑らかにする係数
 let pipBadSince = null;
 let driftDismissedSong = null;      // 矢印をタップして非表示にした曲
 let shinSound = "synth";             // 設定パネルの「新宝島の音」（"piano" / "synth" / "ep1" / "ep2"）
@@ -1414,18 +1416,9 @@ const LOST_SHOW_MS = 3000;           // 手を見失ってこの時間たった�
 const RECENT_HIT_SUPPRESS_MS = 2000; // 直近にこの時間以内に音が鳴っていれば、弾けているので知らせない
 const PIP_SILHOUETTE = `<rect x="14" y="6" width="74" height="16" rx="8"/><rect x="8" y="18" width="12" height="30" rx="6" transform="rotate(-18 14 18)"/><rect x="27" y="16" width="12" height="40" rx="6"/><rect x="42" y="14" width="12" height="44" rx="6"/><rect x="57" y="16" width="12" height="41" rx="6"/><rect x="72" y="18" width="11" height="34" rx="5.5"/>`;
 function updatePipStatus(landmarks) {
-  if (++pipStatusFrame % 6 !== 0) return;
   const vc = document.querySelector(".video-container");
   if (!vc) return;
   const r = evaluateDrift(landmarks);
-  const now = performance.now();
-  if (r.ok) pipBadSince = null;
-  else if (pipBadSince === null) pipBadSince = now;
-  const lastHit = Math.max(lastHitTime, freeLastAnyHit);
-  const playingWell = now - lastHit < RECENT_HIT_SUPPRESS_MS;
-  const waitMs = r.code === "nohand" ? LOST_SHOW_MS : DRIFT_SHOW_MS;
-  const bad = driftWarningsEnabled && pipBadSince !== null && now - pipBadSince > waitMs && !playingWell && driftDismissedSong !== currentSongId;
-  vc.style.setProperty("--pip-border", r.ok ? "rgba(61,220,132,0.9)" : bad ? "rgba(240,98,108,0.95)" : "rgba(255,255,255,0.4)");
 
   const stage = vc.querySelector(".pip-zoom-stage") || vc;
   let guide = stage.querySelector(".pip-guide");
@@ -1443,11 +1436,39 @@ function updatePipStatus(landmarks) {
     el.setAttribute("x", b.minX * 100); el.setAttribute("y", b.minY * 100);
     el.setAttribute("width", (b.maxX - b.minX) * 100); el.setAttribute("height", (b.maxY - b.minY) * 100);
   };
+
+  // 現在の手の枠（.pip-now）は毎フレーム指数平滑化（EMA）して滑らかに追従させる
+  if (r.box) {
+    if (!pipSmoothNowBox) {
+      pipSmoothNowBox = { ...r.box };
+    } else {
+      const a = PIP_BOX_SMOOTH_ALPHA;
+      pipSmoothNowBox.minX += (r.box.minX - pipSmoothNowBox.minX) * a;
+      pipSmoothNowBox.maxX += (r.box.maxX - pipSmoothNowBox.maxX) * a;
+      pipSmoothNowBox.minY += (r.box.minY - pipSmoothNowBox.minY) * a;
+      pipSmoothNowBox.maxY += (r.box.maxY - pipSmoothNowBox.maxY) * a;
+    }
+  } else {
+    pipSmoothNowBox = null;
+  }
+  setBox(guide.querySelector(".pip-now"), pipSmoothNowBox);
+
+  // 警告判定・基準枠・ズーム更新は数フレームおきで十分（負荷を抑えつつCSS transitionで滑らかに動かす）
+  if (++pipStatusFrame % 6 !== 0) return;
+
+  const now = performance.now();
+  if (r.ok) pipBadSince = null;
+  else if (pipBadSince === null) pipBadSince = now;
+  const lastHit = Math.max(lastHitTime, freeLastAnyHit);
+  const playingWell = now - lastHit < RECENT_HIT_SUPPRESS_MS;
+  const waitMs = r.code === "nohand" ? LOST_SHOW_MS : DRIFT_SHOW_MS;
+  const bad = driftWarningsEnabled && pipBadSince !== null && now - pipBadSince > waitMs && !playingWell && driftDismissedSong !== currentSongId;
+  vc.style.setProperty("--pip-border", r.ok ? "rgba(61,220,132,0.9)" : bad ? "rgba(240,98,108,0.95)" : "rgba(255,255,255,0.4)");
+
   setBox(guide.querySelector(".pip-ref"), r.ref);
   setBox(guide.querySelector(".pip-ref-hand"), r.ref);
-  setBox(guide.querySelector(".pip-now"), r.box);
   guide.classList.toggle("bad", bad);
-  applyPipZoom(r.ref || r.box);
+  applyPipZoom(r.ref || pipSmoothNowBox || r.box);
 
   let label = vc.querySelector(".pip-status");
   if (!label) {
