@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>手・後退アニメーション プレビュー</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 24px 16px;
+      background: #0d0d0d;
+      color: #f5f5f5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    /* イラスト表示ステージ（元画像の比率 896:1200 を維持） */
+    .stage {
+      position: relative;
+      width: min(400px, 88vw);
+      aspect-ratio: 896 / 1200;
+      border-radius: 24px;
+      overflow: hidden;
+      background: #1a1a1a;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .layer-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .layer-arm {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      user-select: none;
+      pointer-events: none;
+      /* 机の上に落ちる自然な影 */
+      filter: drop-shadow(-8px 14px 10px rgba(0, 0, 0, 0.22));
+      transform-origin: 70% 75%;
+      will-change: transform, opacity;
+      animation: armPullBack var(--dur, 2.8s) cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
+    }
+
+    .stage.is-paused .layer-arm,
+    .stage.is-paused .arrow-flow {
+      animation-play-state: paused;
+    }
+
+    /* 手が右下（手前側）へスーッと後退し、適正位置で一瞬止まって戻る動き */
+    @keyframes armPullBack {
+      0% {
+        transform: translate(0px, 0px) scale(1);
+        opacity: 0;
+      }
+      12% {
+        transform: translate(0px, 0px) scale(1);
+        opacity: 1;
+      }
+      22% {
+        transform: translate(0px, 0px) scale(1);
+        opacity: 1;
+      }
+      65% {
+        transform: translate(var(--dx, 14%), var(--dy, 13%)) scale(1.03);
+        opacity: 1;
+      }
+      84% {
+        transform: translate(var(--dx, 14%), var(--dy, 13%)) scale(1.03);
+        opacity: 1;
+      }
+      96%, 100% {
+        transform: translate(var(--dx, 14%), var(--dy, 13%)) scale(1.03);
+        opacity: 0;
+      }
+    }
+
+    /* 後退方向を示す流れるシェブロン矢印 */
+    .arrow-guide {
+      position: absolute;
+      left: 56%;
+      top: 58%;
+      width: 84px;
+      height: 84px;
+      pointer-events: none;
+      transform: rotate(40deg);
+      transition: opacity 0.2s ease;
+    }
+
+    .arrow-guide.is-hidden {
+      opacity: 0;
+    }
+
+    .arrow-flow {
+      opacity: 0;
+      animation: chevronFlow var(--dur, 2.8s) ease-out infinite;
+    }
+
+    .arrow-flow:nth-child(2) {
+      animation-delay: 0.14s;
+    }
+
+    .arrow-flow:nth-child(3) {
+      animation-delay: 0.28s;
+    }
+
+    @keyframes chevronFlow {
+      0%, 16% {
+        opacity: 0;
+        transform: translateX(-16px);
+      }
+      35% {
+        opacity: 0.92;
+      }
+      66% {
+        opacity: 0;
+        transform: translateX(22px);
+      }
+      100% {
+        opacity: 0;
+      }
+    }
+
+    /* テスト用ミニマルコントロール（完全ボーダーレス） */
+    .controls {
+      width: min(400px, 88vw);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: #1b1b1b;
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 12px;
+      background: #2b2b2b;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .icon-btn:hover {
+      background: #383838;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.97);
+    }
+
+    .icon-btn.is-active {
+      background: #ffffff;
+      color: #111111;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: #b5b5b5;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: #ffffff;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage" class="stage" style="--dx: 14%; --dy: 13%; --dur: 2.8s;">
+    <img class="layer-bg" src="./images/hand_pull_bg.jpg" alt="" />
+    <img class="layer-arm" src="./images/hand_pull_arm.png" alt="" />
+
+    <!-- 後退方向のビジュアル誘導（SVGシェブロン） -->
+    <svg id="arrow-guide" class="arrow-guide" viewBox="0 0 96 64" aria-hidden="true">
+      <g class="arrow-flow">
+        <path d="M22 14 L40 32 L22 50" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+      <g class="arrow-flow">
+        <path d="M40 14 L58 32 L40 50" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+      <g class="arrow-flow">
+        <path d="M58 14 L76 32 L58 50" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+    </svg>
+  </div>
+
+  <div class="controls">
+    <div class="btn-row">
+      <button id="toggle-play" class="icon-btn is-active" type="button" aria-label="Play/Pause">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+      </button>
+      <button id="toggle-arrow" class="icon-btn is-active" type="button" aria-label="Toggle Arrow">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+
+    <div class="slider-row">
+      <span>Dist</span>
+      <input id="dist-slider" type="range" min="6" max="24" value="14" />
+      <span id="dist-val">14%</span>
+    </div>
+
+    <div class="slider-row">
+      <span>Speed</span>
+      <input id="speed-slider" type="range" min="1.4" max="4.2" step="0.2" value="2.8" />
+      <span id="speed-val">2.8s</span>
+    </div>
+  </div>
+
+  <script>
+    const stage = document.getElementById("stage");
+    const togglePlay = document.getElementById("toggle-play");
+    const toggleArrow = document.getElementById("toggle-arrow");
+    const arrowGuide = document.getElementById("arrow-guide");
+    const distSlider = document.getElementById("dist-slider");
+    const distVal = document.getElementById("dist-val");
+    const speedSlider = document.getElementById("speed-slider");
+    const speedVal = document.getElementById("speed-val");
+
+    let playing = true;
+    let showArrow = true;
+
+    togglePlay.addEventListener("click", () => {
+      playing = !playing;
+      stage.classList.toggle("is-paused", !playing);
+      togglePlay.classList.toggle("is-active", playing);
+      togglePlay.innerHTML = playing
+        ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 5l12 7-12 7z"/></svg>';
+    });
+
+    toggleArrow.addEventListener("click", () => {
+      showArrow = !showArrow;
+      arrowGuide.classList.toggle("is-hidden", !showArrow);
+      toggleArrow.classList.toggle("is-active", showArrow);
+    });
+
+    distSlider.addEventListener("input", () => {
+      const v = Number(distSlider.value);
+      stage.style.setProperty("--dx", `${v}%`);
+      stage.style.setProperty("--dy", `${Math.round(v * 0.92)}%`);
+      distVal.textContent = `${v}%`;
+    });
+
+    speedSlider.addEventListener("input", () => {
+      const v = Number(speedSlider.value).toFixed(1);
+      stage.style.setProperty("--dur", `${v}s`);
+      speedVal.textContent = `${v}s`;
+    });
+  </script>
+</body>
+</html>

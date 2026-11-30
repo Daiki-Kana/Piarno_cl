@@ -1433,6 +1433,17 @@ const SHIN_SOUND_INSTRUMENT = { synth: "shin_keys", ep1: "shin_ep1", ep2: "shin_
 let driftWarningsEnabled = true;    // 設定パネルの「手のずれの警告」
 const DRIFT_SHOW_MS = 2500;          // ずれがこの時間続いたら知らせる
 const LOST_SHOW_MS = 3000;           // 手を見失ってこの時間たったら知らせる
+const HAND_PULL_GRAPHIC = `
+  <div class="hand-pull-anim" style="--dx: 18%; --dy: 17%; --dur: 4.2s;">
+    <img class="hand-pull-bg" src="./images/hand_pull_bg.jpg" alt="" />
+    <img class="hand-pull-arm" src="./images/hand_pull_arm.png" alt="" />
+    <svg class="hand-pull-arrows" viewBox="0 0 96 64" aria-hidden="true">
+      <g class="hand-pull-flow"><path d="M22 14 L40 32 L22 50" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <g class="hand-pull-flow"><path d="M40 14 L58 32 L40 50" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <g class="hand-pull-flow"><path d="M58 14 L76 32 L58 50" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+    </svg>
+  </div>
+`;
 const RECENT_HIT_SUPPRESS_MS = 2000; // 直近にこの時間以内に音が鳴っていれば、弾けているので知らせない
 const PIP_SILHOUETTE = `<rect x="14" y="6" width="74" height="16" rx="8"/><rect x="8" y="18" width="12" height="30" rx="6" transform="rotate(-18 14 18)"/><rect x="27" y="16" width="12" height="40" rx="6"/><rect x="42" y="14" width="12" height="44" rx="6"/><rect x="57" y="16" width="12" height="41" rx="6"/><rect x="72" y="18" width="11" height="34" rx="5.5"/>`;
 function updatePipStatus(landmarks) {
@@ -1473,7 +1484,7 @@ function updatePipStatus(landmarks) {
   }
   setBox(guide.querySelector(".pip-now"), pipSmoothNowBox);
 
-  // 警告判定・基準枠・ズーム更新は数フレームおきで十分（負荷を抑えつつCSS transitionで滑らかに動かす）
+  // 警告判定・基準枠・ズーム目標の更新は数フレームおきで十分（実際の描画補間はrAFループが60fps+で担当）
   if (++pipStatusFrame % 6 !== 0) return;
 
   const now = performance.now();
@@ -1517,7 +1528,8 @@ function updatePipStatus(landmarks) {
   const dir = bad ? r.dir : null;
   if (big.dataset.dir !== String(dir)) {
     big.dataset.dir = String(dir);
-    big.innerHTML = dir ? `${directionGraphic(dir)}<div class="drift-dismiss">タップで非表示</div>` : "";
+    big.classList.toggle("is-hand-pull", !!dir);
+    big.innerHTML = dir ? `${HAND_PULL_GRAPHIC}<div class="drift-dismiss">タップで非表示</div>` : "";
   }
   big.hidden = !dir;
 }
@@ -2071,8 +2083,107 @@ const pipBoxMetrics = { pipW: 0, pipH: 0, rawAspect: 4 / 3 };
 let lastPipRef = null;
 let lastPipZoomKey = "";
 
+// ズームのガクガク防止：ボックスサイズ・位置の微小な揺れを無視するしきい値と滑らかな補間設定
+const PIP_ZOOM_REL_THRESHOLD = 0.08; // ズーム倍率が8%以上変化したときのみ目標を更新
+const PIP_PAN_PX_THRESHOLD = 12;     // 位置が12px（または幅の3%）以上動いたときのみ目標を更新
+const PIP_ZOOM_SMOOTH_TIME_S = 0.22; // 臨界減衰スプリングの平滑時間（約0.55秒で滑らかに収束）
+let pipZoomTarget = null;
+let pipZoomCurrent = null;
+let pipZoomLastTime = 0;
+let pipZoomRafId = 0;
+
+/**
+ * 計算済みのズーム・位置をCSSカスタムプロパティへ書き込む
+ */
+function writePipZoomStyles(vc, state) {
+  const key = `${state.stageW.toFixed(1)}|${state.stageH.toFixed(1)}|${state.zoom.toFixed(4)}|${state.tx.toFixed(1)}|${state.ty.toFixed(1)}`;
+  if (key === lastPipZoomKey) return;
+  lastPipZoomKey = key;
+
+  vc.style.setProperty("--pip-stage-w", `${state.stageW.toFixed(1)}px`);
+  vc.style.setProperty("--pip-stage-h", `${state.stageH.toFixed(1)}px`);
+  vc.style.setProperty("--pip-zoom", state.zoom.toFixed(4));
+  vc.style.setProperty("--pip-tx", `${state.tx.toFixed(1)}px`);
+  vc.style.setProperty("--pip-ty", `${state.ty.toFixed(1)}px`);
+}
+
+/**
+ * 臨界減衰スプリング（SmoothDamp）による1軸の滑らかな補間
+ * 動き出し（加速）から停止（減速）までオーバーシュートなしで滑らかに遷移する
+ */
+function dampSpring(pos, vel, target, dtSec, smoothTimeSec) {
+  const omega = 2 / smoothTimeSec;
+  const x = omega * dtSec;
+  const exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = pos - target;
+  const temp = (vel + omega * change) * dtSec;
+  const newVel = (vel - omega * temp) * exp;
+  const newPos = target + (change + temp) * exp;
+  return [newPos, newVel];
+}
+
+/**
+ * ズーム補間用の requestAnimationFrame ループを起動（未起動の場合のみ）
+ */
+function ensurePipZoomLoop() {
+  if (pipZoomRafId || !playMode || !pipZoomTarget || !pipZoomCurrent) return;
+  pipZoomLastTime = performance.now();
+  const tick = (now) => {
+    pipZoomRafId = 0;
+    if (!playMode || !pipZoomTarget || !pipZoomCurrent) return;
+    const vc = document.querySelector(".video-container");
+    if (!vc) return;
+
+    const dtMs = Math.min(50, Math.max(1, now - pipZoomLastTime));
+    pipZoomLastTime = now;
+    const dtSec = dtMs / 1000;
+
+    const cur = pipZoomCurrent;
+    const tgt = pipZoomTarget;
+    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (reduceMotion) {
+      cur.zoom = tgt.zoom;
+      cur.tx = tgt.tx;
+      cur.ty = tgt.ty;
+      cur.vZoom = 0;
+      cur.vTx = 0;
+      cur.vTy = 0;
+      writePipZoomStyles(vc, cur);
+      return;
+    }
+
+    [cur.zoom, cur.vZoom] = dampSpring(cur.zoom, cur.vZoom, tgt.zoom, dtSec, PIP_ZOOM_SMOOTH_TIME_S);
+    [cur.tx, cur.vTx] = dampSpring(cur.tx, cur.vTx, tgt.tx, dtSec, PIP_ZOOM_SMOOTH_TIME_S);
+    [cur.ty, cur.vTy] = dampSpring(cur.ty, cur.vTy, tgt.ty, dtSec, PIP_ZOOM_SMOOTH_TIME_S);
+
+    const settled = Math.abs(tgt.zoom - cur.zoom) < 0.0004
+      && Math.abs(tgt.tx - cur.tx) < 0.12
+      && Math.abs(tgt.ty - cur.ty) < 0.12
+      && Math.abs(cur.vZoom) < 0.002
+      && Math.abs(cur.vTx) < 1
+      && Math.abs(cur.vTy) < 1;
+
+    if (settled) {
+      cur.zoom = tgt.zoom;
+      cur.tx = tgt.tx;
+      cur.ty = tgt.ty;
+      cur.vZoom = 0;
+      cur.vTx = 0;
+      cur.vTy = 0;
+      writePipZoomStyles(vc, cur);
+      return;
+    }
+
+    writePipZoomStyles(vc, cur);
+    pipZoomRafId = requestAnimationFrame(tick);
+  };
+  pipZoomRafId = requestAnimationFrame(tick);
+}
+
 /**
  * 演奏中の上部横長カメラプレビューを基準ボックス中心にズーム＆位置合わせする
+ * しきい値未満の微小なサイズ・位置変動では目標値を更新せず、変化時は60fps+で滑らかに補間する
  */
 function applyPipZoom(refBox) {
   if (!playMode) return;
@@ -2102,15 +2213,32 @@ function applyPipZoom(refBox) {
   const tx = Math.max(-maxTx, Math.min(maxTx, (0.5 - refCx) * stageW * zoom));
   const ty = Math.max(-maxTy, Math.min(maxTy, (0.5 - refCy) * stageH * zoom));
 
-  const key = `${stageW.toFixed(1)}|${stageH.toFixed(1)}|${zoom.toFixed(3)}|${tx.toFixed(1)}|${ty.toFixed(1)}`;
-  if (key === lastPipZoomKey) return;
-  lastPipZoomKey = key;
+  const stageChanged = !pipZoomTarget
+    || Math.abs(stageW - pipZoomTarget.stageW) > 0.5
+    || Math.abs(stageH - pipZoomTarget.stageH) > 0.5;
 
-  vc.style.setProperty("--pip-stage-w", `${stageW.toFixed(1)}px`);
-  vc.style.setProperty("--pip-stage-h", `${stageH.toFixed(1)}px`);
-  vc.style.setProperty("--pip-zoom", zoom.toFixed(4));
-  vc.style.setProperty("--pip-tx", `${tx.toFixed(1)}px`);
-  vc.style.setProperty("--pip-ty", `${ty.toFixed(1)}px`);
+  if (stageChanged) {
+    // 初回表示や画面リサイズ時は即座に反映して位置ずれを防ぐ
+    if (pipZoomRafId) {
+      cancelAnimationFrame(pipZoomRafId);
+      pipZoomRafId = 0;
+    }
+    pipZoomTarget = { zoom, tx, ty, stageW, stageH };
+    pipZoomCurrent = { zoom, tx, ty, stageW, stageH, vZoom: 0, vTx: 0, vTy: 0 };
+    pipZoomLastTime = performance.now();
+    writePipZoomStyles(vc, pipZoomCurrent);
+    return;
+  }
+
+  // しきい値判定：ズーム倍率または位置が一定以上変化したときだけ目標値を更新する
+  const zoomRatioDiff = Math.abs(zoom - pipZoomTarget.zoom) / pipZoomTarget.zoom;
+  const panDiffPx = Math.hypot(tx - pipZoomTarget.tx, ty - pipZoomTarget.ty);
+  const panThreshold = Math.max(PIP_PAN_PX_THRESHOLD, pipW * 0.03);
+
+  if (zoomRatioDiff >= PIP_ZOOM_REL_THRESHOLD || panDiffPx >= panThreshold) {
+    pipZoomTarget = { zoom, tx, ty, stageW, stageH };
+    ensurePipZoomLoop();
+  }
 }
 // ノーツの表示位置（曲頭からの8分音符の数）。打鍵のたびに次の音の位置へなめらかに進む
 let viewOnset = 0;
@@ -2152,6 +2280,13 @@ function layoutPlayView() {
 
   if (!playMode) {
     lastPipZoomKey = "";
+    if (pipZoomRafId) {
+      cancelAnimationFrame(pipZoomRafId);
+      pipZoomRafId = 0;
+    }
+    pipZoomTarget = null;
+    pipZoomCurrent = null;
+    pipZoomLastTime = 0;
     if (widget) {
       ["left", "top", "right", "bottom"].forEach((k) => widget.style.removeProperty(k));
       widget.style.setProperty("--hand-guide-size", "200px");
