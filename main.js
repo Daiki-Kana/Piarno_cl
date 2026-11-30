@@ -4264,31 +4264,10 @@ function drawRawHandLandmarks(results) {
   const height = canvas.height;
   const now = performance.now();
 
-  // 検出された手を取得し、MediaPipe の handedness で右手／左手を自動判定（連続6フレーム安定で切替）
+  // 検出された手を取得（左手/右手はスタート画面で選択した側をそのまま使う）
   const selectedRightHand = selectRightHandLandmarks(results);
   const hasHands = selectedRightHand !== null;
   lastSelectedHand = selectedRightHand;
-
-  if (hasHands && results?.handedness?.[0]?.[0]) {
-    const hInfo = results.handedness[0][0];
-    if ((hInfo.score ?? 1) >= 0.55) {
-      const detectedSide = hInfo.categoryName === "Left" ? "left" : hInfo.categoryName === "Right" ? "right" : null;
-      if (detectedSide) {
-        if (handSideCandidate === detectedSide) {
-          handSideStreak++;
-        } else {
-          handSideCandidate = detectedSide;
-          handSideStreak = 1;
-        }
-        if (handSideStreak >= HAND_SIDE_CONFIRM_FRAMES && activeHandSide !== detectedSide) {
-          setActiveHandSide(detectedSide);
-        }
-      }
-    }
-  } else if (!hasHands) {
-    handSideCandidate = null;
-    handSideStreak = 0;
-  }
 
   const fingerConfig = FINGER_CONFIGS[currentFingerKey] || FINGER_CONFIGS.THUMB;
 
@@ -5100,6 +5079,21 @@ if (shinSoundBtns.length) {
       const name = SHIN_SOUND_INSTRUMENT[shinSound];
       loadInstrument(name).then(() => playOn(name, "D5", 0.4, Tone.now(), MELODY_VELOCITY));
     }
+  }));
+}
+
+// スタート画面の左手・右手選択ボタン
+const handSideBtns = document.querySelectorAll("[data-hand-side]");
+if (handSideBtns.length) {
+  const updateHandSideUI = () => {
+    handSideBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.handSide === activeHandSide)));
+  };
+  updateHandSideUI();
+  handSideBtns.forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const side = b.dataset.handSide === "left" ? "left" : "right";
+    setActiveHandSide(side);
+    updateHandSideUI();
   }));
 }
 

@@ -1231,6 +1231,37 @@ body.finger-number-mode .finger-num-label {
   letter-spacing: 2px;
 }
 
+.start-hand-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+  padding: 4px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  flex: none;
+}
+.start-hand-seg button {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+.start-hand-seg button:active {
+  transform: scale(0.97);
+}
+.start-hand-seg button[aria-checked="true"] {
+  background: #ffffff;
+  color: #000000;
+}
+
 .start-play-btn {
   position: relative;
   overflow: hidden;
