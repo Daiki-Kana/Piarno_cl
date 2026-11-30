@@ -1433,8 +1433,8 @@ let shinSound = "synth";             // 設定パネルの「新宝島の音」�
 // 「新宝島の音」の選択肢 → 鳴らす楽器（instruments.js）。piano は前と同じピアノ
 const SHIN_SOUND_INSTRUMENT = { synth: "shin_keys", ep1: "shin_ep1", ep2: "shin_ep2" };
 let driftWarningsEnabled = true;    // 設定パネルの「手のずれの警告」
-const DRIFT_SHOW_MS = 2500;          // ずれがこの時間続いたら知らせる
-const LOST_SHOW_MS = 3000;           // 手を見失ってこの時間たったら知らせる
+const DRIFT_SHOW_MS = 400;           // 演奏中に手が画角外へ出てこの時間続いたら知らせる
+const LOST_SHOW_MS = 400;            // 演奏中に手を見失ってこの時間たったら知らせる
 const HAND_PULL_GRAPHIC = `
   <div class="hand-pull-anim" style="--dx: 18%; --dy: 17%; --dur: 4.2s;">
     <img class="hand-pull-bg" src="./images/hand_pull_bg.jpg" alt="" />
@@ -1494,8 +1494,10 @@ function updatePipStatus(landmarks) {
   else if (pipBadSince === null) pipBadSince = now;
   const lastHit = Math.max(lastHitTime, freeLastAnyHit);
   const playingWell = now - lastHit < RECENT_HIT_SUPPRESS_MS;
-  const waitMs = r.code === "nohand" ? LOST_SHOW_MS : DRIFT_SHOW_MS;
-  const bad = driftWarningsEnabled && pipBadSince !== null && now - pipBadSince > waitMs && !playingWell && driftDismissedSong !== currentSongId;
+  // 演奏前（カウントダウン中）は画角に収まるまで待ち時間なしで表示し、演奏中は400ms後に表示（未検出時は打鍵抑制しない）
+  const waitMs = isCountingDown ? 0 : (r.code === "nohand" ? LOST_SHOW_MS : DRIFT_SHOW_MS);
+  const suppressedByHit = r.code !== "nohand" && playingWell;
+  const bad = driftWarningsEnabled && pipBadSince !== null && now - pipBadSince >= waitMs && !suppressedByHit && driftDismissedSong !== currentSongId;
   vc.style.setProperty("--pip-border", r.ok ? "rgba(61,220,132,0.9)" : bad ? "rgba(240,98,108,0.95)" : "rgba(255,255,255,0.4)");
 
   setBox(guide.querySelector(".pip-ref"), r.ref);
