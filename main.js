@@ -3175,140 +3175,170 @@ function setupStartModal() {
   if (!startModal) return;
 
   const startSongStage = document.getElementById("start-song-stage");
-  const startSongList = document.getElementById("start-song-list");
   const startCenterCard = document.getElementById("start-center-card");
   const startCenterName = document.getElementById("start-center-name");
   const startCenterMeta = document.getElementById("start-center-meta");
   const startCenterPlay = document.getElementById("start-center-play");
   const startSongItems = Array.from(document.querySelectorAll(".start-song-item"));
-  let programmaticScrollUntil = 0;
-  let scrollRafId = 0;
+  let currentIndex = Math.max(0, startSongItems.findIndex((b) => b.dataset.song === selectedStartSongId));
 
-  // 先頭と末尾の曲も中央の白い固定枠までスクロールできるよう上下余白を動的計算
-  const syncStagePad = () => {
-    if (!startSongStage || !startSongList) return;
-    const pad = Math.max(40, Math.round((startSongStage.clientHeight - 52) / 2));
-    startSongList.style.setProperty("--stage-pad", `${pad}px`);
-  };
-  syncStagePad();
-  window.addEventListener("resize", syncStagePad);
+  const renderSlots = () => {
+    const centerH = startCenterCard ? startCenterCard.offsetHeight || 132 : 132;
+    const itemH = 48;
+    const gapToCenter = 14;
+    const itemStep = 56;
+    const firstOffset = centerH / 2 + gapToCenter + itemH / 2;
 
-  const setSelectedStartSong = (songId, { scroll = false } = {}) => {
-    if (!songId || !SONGS[songId]) return;
-    selectedStartSongId = songId;
+    startSongItems.forEach((item, idx) => {
+      const offset = idx - currentIndex;
+      const absOff = Math.abs(offset);
+      let y = 0;
+      if (offset > 0) y = firstOffset + (offset - 1) * itemStep;
+      else if (offset < 0) y = -(firstOffset + (-offset - 1) * itemStep);
 
-    let targetItem = null;
-    startSongItems.forEach((btn) => {
-      const isSelected = btn.dataset.song === songId;
-      btn.classList.toggle("selected", isSelected);
-      if (isSelected) targetItem = btn;
+      const scale = Math.max(0.86, 1 - absOff * 0.04);
+      const opacity = absOff === 0 ? 0 : absOff === 1 ? 0.96 : absOff === 2 ? 0.82 : absOff === 3 ? 0.62 : 0;
+
+      item.style.setProperty("--slot-y", `${y.toFixed(1)}px`);
+      item.style.setProperty("--slot-scale", scale.toFixed(3));
+      item.style.setProperty("--slot-opacity", opacity.toFixed(2));
+      item.classList.toggle("selected", offset === 0);
+      item.classList.toggle("is-hidden-slot", absOff > 3);
     });
-
-    if (targetItem) {
-      if (startCenterName) {
-        const nameEl = targetItem.querySelector(".start-song-name");
-        startCenterName.textContent = nameEl ? nameEl.textContent : SONGS[songId].title;
-      }
-      if (startCenterMeta) {
-        const metaEl = targetItem.querySelector(".start-song-meta");
-        startCenterMeta.innerHTML = metaEl ? metaEl.innerHTML : "";
-      }
-    }
-
-    if (scroll && targetItem) {
-      programmaticScrollUntil = performance.now() + 420;
-      requestAnimationFrame(() => {
-        targetItem.scrollIntoView({ behavior: "smooth", block: "center" });
-      });
-    }
   };
 
-  startSongItems.forEach((item) => {
+  const setSelectedIndex = (nextIdx) => {
+    const clamped = Math.max(0, Math.min(startSongItems.length - 1, nextIdx));
+    currentIndex = clamped;
+    const targetItem = startSongItems[currentIndex];
+    if (targetItem) {
+      const songId = targetItem.dataset.song;
+      if (songId && SONGS[songId]) {
+        selectedStartSongId = songId;
+        if (startCenterName) {
+          const nameEl = targetItem.querySelector(".start-song-name");
+          startCenterName.textContent = nameEl ? nameEl.textContent : SONGS[songId].title;
+        }
+        if (startCenterMeta) {
+          const metaEl = targetItem.querySelector(".start-song-meta");
+          startCenterMeta.innerHTML = metaEl ? metaEl.innerHTML : "";
+        }
+      }
+    }
+    renderSlots();
+  };
+
+  startSongItems.forEach((item, idx) => {
     // 音数を曲データから表示
     const count = item.querySelector(".start-song-count");
     const song = SONGS[item.dataset.song];
     if (count && song) count.textContent = `${song.sequence.length}音`;
 
-    // 登場アニメーションが終わったら固定
-    item.addEventListener("animationend", (e) => {
-      if (e.animationName === "item-in") item.classList.add("is-in");
-    });
-
-    item.addEventListener("click", async (e) => {
+    item.addEventListener("click", (e) => {
       e.stopPropagation();
-      const songId = item.dataset.song;
-      if (!songId || !SONGS[songId]) return;
-
-      // 中央で選択されている曲をタップしたら即座に演奏を開始
-      if (item.classList.contains("selected") && selectedStartSongId === songId) {
-        await handleStartPlay();
-        return;
+      if (dragJustMoved) return;
+      if (idx !== currentIndex) {
+        setSelectedIndex(idx);
       }
-
-      setSelectedStartSong(songId, { scroll: true });
     });
   });
 
-  if (startCenterPlay) {
-    startCenterPlay.addEventListener("click", async (e) => {
+  if (startCenterCard) {
+    startCenterCard.addEventListener("click", async (e) => {
       e.stopPropagation();
+      if (dragJustMoved) return;
+      if (e.target.closest("#start-mode-seg")) return;
       await handleStartPlay();
     });
   }
 
-  // スクロール中は固定高さのままGPUパラメータ(--focus)を更新し、中央の曲を即座に白い枠へ反映
-  if (startSongList) {
-    let scrollEndTimer = null;
-
-    const updateFocusFactors = () => {
-      scrollRafId = 0;
-      const listRect = startSongList.getBoundingClientRect();
-      const centerY = listRect.top + listRect.height / 2;
-      const maxDist = Math.max(120, listRect.height * 0.48);
-      let closestItem = null;
-      let closestDist = Infinity;
-
-      for (const item of startSongItems) {
-        const rect = item.getBoundingClientRect();
-        const dist = Math.abs(rect.top + rect.height / 2 - centerY);
-        const focus = Math.max(0, 1 - dist / maxDist);
-        item.style.setProperty("--focus", focus.toFixed(3));
-        if (dist < closestDist) {
-          closestDist = dist;
-          closestItem = item;
-        }
-      }
-      return closestItem;
-    };
-
-    startSongList.addEventListener("scroll", () => {
-      if (!scrollRafId) {
-        scrollRafId = requestAnimationFrame(() => {
-          const closest = updateFocusFactors();
-          if (performance.now() >= programmaticScrollUntil && closest && closest.dataset.song && closest.dataset.song !== selectedStartSongId) {
-            setSelectedStartSong(closest.dataset.song, { scroll: false });
-          }
-        });
-      }
-      if (performance.now() < programmaticScrollUntil) return;
-      if (scrollEndTimer) clearTimeout(scrollEndTimer);
-      scrollEndTimer = setTimeout(() => {
-        const closest = updateFocusFactors();
-        if (closest && closest.dataset.song) {
-          setSelectedStartSong(closest.dataset.song, { scroll: true });
-        }
-      }, 110);
-    }, { passive: true });
-
-    requestAnimationFrame(updateFocusFactors);
+  if (startCenterPlay) {
+    startCenterPlay.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (dragJustMoved) return;
+      await handleStartPlay();
+    });
   }
 
-  // 初期選択曲を中央へ揃える
-  setSelectedStartSong(selectedStartSongId, { scroll: false });
-  requestAnimationFrame(() => {
-    const initial = startSongItems.find((b) => b.dataset.song === selectedStartSongId);
-    if (initial) initial.scrollIntoView({ block: "center" });
+  // スワイプ／ドラッグ／ホイールで1曲ずつカチッと切り替える
+  let dragJustMoved = false;
+  if (startSongStage) {
+    let dragging = false;
+    let startY = 0;
+    let anchorY = 0;
+    let steppedInDrag = false;
+    const STEP_PX = 46;
+
+    startSongStage.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("#start-mode-seg")) return;
+      dragging = true;
+      dragJustMoved = false;
+      steppedInDrag = false;
+      startY = e.clientY;
+      anchorY = e.clientY;
+    });
+
+    startSongStage.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const totalDy = e.clientY - startY;
+      if (Math.abs(totalDy) > 8) dragJustMoved = true;
+
+      const dy = e.clientY - anchorY;
+      if (dy <= -STEP_PX) {
+        setSelectedIndex(currentIndex + 1);
+        anchorY -= STEP_PX;
+        steppedInDrag = true;
+      } else if (dy >= STEP_PX) {
+        setSelectedIndex(currentIndex - 1);
+        anchorY += STEP_PX;
+        steppedInDrag = true;
+      }
+    });
+
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      const totalDy = e.clientY - startY;
+      if (!steppedInDrag && Math.abs(totalDy) >= 18) {
+        setSelectedIndex(currentIndex + (totalDy < 0 ? 1 : -1));
+      }
+      if (dragJustMoved) {
+        setTimeout(() => { dragJustMoved = false; }, 60);
+      }
+    };
+    startSongStage.addEventListener("pointerup", endDrag);
+    startSongStage.addEventListener("pointercancel", endDrag);
+
+    // マウスホイール／トラックパッドでも1ステップずつカチッと止める
+    let lastWheelAt = 0;
+    startSongStage.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastWheelAt < 140) return;
+      if (Math.abs(e.deltaY) < 6) return;
+      lastWheelAt = now;
+      setSelectedIndex(currentIndex + (e.deltaY > 0 ? 1 : -1));
+    }, { passive: false });
+  }
+
+  // キーボードの上下矢印／Enterにも対応
+  window.addEventListener("keydown", (e) => {
+    if (!startModal || startModal.classList.contains("hidden")) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setSelectedIndex(currentIndex + 1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setSelectedIndex(currentIndex - 1);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      handleStartPlay();
+    }
   });
+
+  window.addEventListener("resize", renderSlots);
+  setSelectedIndex(currentIndex);
+  requestAnimationFrame(renderSlots);
 }
 
 let isStartingPlay = false;
