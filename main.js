@@ -3502,7 +3502,7 @@ function setupStartModal() {
   const startCenterCard = document.getElementById("start-center-card");
   const startCenterName = document.getElementById("start-center-name");
   const startCenterMeta = document.getElementById("start-center-meta");
-  const startSongItems = Array.from(document.querySelectorAll(".start-song-item"));
+  const startSongItems = Array.from(document.querySelectorAll(".start-song-item:not([hidden])"));
   let currentIndex = Math.max(0, startSongItems.findIndex((b) => b.dataset.song === selectedStartSongId));
 
   const renderSlots = () => {

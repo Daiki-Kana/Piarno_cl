@@ -1282,6 +1282,10 @@ body.finger-number-mode .finger-num-label {
     opacity 0.2s ease,
     background-color 0.18s ease;
 }
+.start-song-item[hidden],
+.song-menu-item[hidden] {
+  display: none;
+}
 
 .start-song-item::before {
   display: none;
