@@ -1135,15 +1135,115 @@ body.finger-number-mode .finger-num-label {
   animation: fade-up-in 0.5s var(--ease-out) 0.1s both;
 }
 
+.start-song-stage {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 中央固定の白いフォーカス枠（スワイプは背後のリストに通す） */
+.start-center-card {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  background: #ffffff;
+  color: #0b0b0b;
+  border: none;
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.78);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.15s ease;
+}
+
+.start-center-card.is-loading {
+  opacity: 0.7;
+}
+
+.start-center-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.start-center-name {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.4px;
+  color: #0b0b0b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.start-center-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: #0b0b0b;
+  color: #ffffff;
+  flex: none;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.start-center-play:active {
+  transform: scale(0.9);
+}
+.start-center-play svg {
+  width: 16px;
+  height: 16px;
+  margin-left: 2px;
+}
+
+.start-center-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #555555;
+  letter-spacing: 0.5px;
+  min-height: 16px;
+}
+.start-center-meta .start-song-level {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: #0b0b0b;
+}
+
+.start-center-card .start-mode-seg {
+  pointer-events: auto;
+}
+
 .start-song-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   width: 100%;
-  padding: 140px 2px;
+  height: 100%;
+  padding: var(--stage-pad, 180px) 4px;
   margin-bottom: 0;
   overflow-anchor: none;
   scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
 }
 .start-song-list::-webkit-scrollbar {
   display: none;
@@ -1153,32 +1253,30 @@ body.finger-number-mode .finger-num-label {
   position: relative;
   overflow: hidden;
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  gap: 6px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   flex: none;
-  min-height: 56px;
-  background-color: #171717;
+  height: 52px;
+  min-height: 52px;
+  background-color: #161616;
   border: none;
-  border-radius: 14px;
-  padding: 14px 18px;
-  color: #888888;
-  font-size: 16px;
+  border-radius: 12px;
+  padding: 0 18px;
+  color: #aaaaaa;
+  font-size: 15.5px;
   cursor: pointer;
   text-align: left;
   user-select: none;
   width: 100%;
-  opacity: calc(0.45 + 0.55 * var(--focus, 0));
-  transform: scale(calc(0.93 + 0.07 * var(--focus, 0)));
+  opacity: calc(0.28 + 0.72 * var(--focus, 0));
+  transform: scale(calc(0.91 + 0.09 * var(--focus, 0)));
   transform-origin: center center;
   will-change: transform, opacity;
-  transition:
-    background-color 0.22s ease,
-    color 0.22s ease,
-    padding 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 0.2s ease, color 0.2s ease;
   animation: item-in 0.55s var(--ease-out) both;
-  animation-delay: calc(0.24s + 0.05s * var(--i, 0));
+  animation-delay: calc(0.24s + 0.04s * var(--i, 0));
 }
 
 .start-song-item::before {
@@ -1187,81 +1285,31 @@ body.finger-number-mode .finger-num-label {
 
 .start-song-item:hover {
   background-color: #202020;
-  color: #dddddd;
+  color: #ffffff;
 }
 
 .start-song-item:active {
-  transform: scale(0.985);
+  transform: scale(0.97);
 }
 
-/* 選択中の曲バー（中央で確定）：白黒ミニマルで大きく展開し、タップで即開始 */
+/* 中央に選ばれているアイテムは背後の文字を隠し、白い固定枠のタップ領域として機能する（高さは固定のまま） */
 .start-song-item.selected {
-  padding: 18px 20px;
-  background: #ffffff;
-  color: #0b0b0b;
-  gap: 10px;
-  opacity: 1;
-  transform: scale(1);
+  opacity: 0;
 }
 
-.start-song-item.selected:hover {
-  background: #f5f5f5;
-  color: #0b0b0b;
-}
-
-.start-song-item.selected.is-loading {
-  opacity: 0.7;
-  pointer-events: none;
-}
-
-/* 登場アニメーション後は固定し、選んだ瞬間だけ小さくはずませる */
+/* 登場アニメーション後は固定 */
 .start-song-item.is-in {
   animation: none;
 }
 
-.start-song-item.is-in.is-picked {
-  animation: item-pick 0.3s var(--ease-out);
-}
-
-.start-song-main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-}
-
 .start-song-name {
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: 0.4px;
-}
-
-.start-song-item.selected .start-song-name {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-}
-
-.start-song-play-icon {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #0b0b0b;
-  color: #ffffff;
-  flex: none;
-}
-.start-song-play-icon svg {
-  width: 16px;
-  height: 16px;
-  margin-left: 2px;
-}
-.start-song-item.selected .start-song-play-icon {
-  display: inline-flex;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .start-song-meta {
@@ -1274,32 +1322,11 @@ body.finger-number-mode .finger-num-label {
   letter-spacing: 0.5px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  transition: font-size 0.2s ease, color 0.2s ease;
-}
-
-.start-song-item.selected .start-song-meta {
-  font-size: 12.5px;
-  color: #555555;
-  gap: 12px;
 }
 
 .start-song-level {
   font-size: 8px;
   letter-spacing: 2px;
-}
-
-.start-song-item.selected .start-song-level {
-  font-size: 10px;
-  letter-spacing: 3px;
-  color: #0b0b0b;
-}
-
-.start-song-slot {
-  display: none;
-  width: 100%;
-}
-.start-song-item.selected .start-song-slot:not(:empty) {
-  display: block;
 }
 
 .start-play-btn {
@@ -2044,15 +2071,6 @@ body.positioning .song-progress-bar {
     padding: 10px 12px;
   }
   .start-song-list {
-    gap: 8px;
-    padding: 72px 2px;
-  }
-  .start-song-item {
-    min-height: 46px;
-    padding: 10px 14px;
-  }
-  .start-song-item.selected {
-    min-height: 98px;
-    padding: 14px 16px;
+    gap: 10px;
   }
 }

@@ -175,112 +175,74 @@
           </div>
         </div>
       </div>
-      <!-- 起動時：楽曲選択＆スタートモーダル（白黒ミニマル・ボーダーレス） -->
+      <!-- 起動時：楽曲選択＆スタートモーダル（中央固定フォーカス枠・ドラムロール式） -->
       <div id="start-modal" class="start-modal">
         <div class="start-card">
-          <div id="start-song-list" class="start-song-list">
-            <button class="start-song-item selected" data-song="ode_to_joy" style="--i: 0">
-              <span class="start-song-main">
+          <div id="start-song-stage" class="start-song-stage">
+            <div id="start-center-card" class="start-center-card">
+              <div class="start-center-main">
+                <span id="start-center-name" class="start-center-name">よろこびのうた</span>
+                <button id="start-center-play" class="start-center-play" type="button" aria-label="演奏を開始">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg>
+                </button>
+              </div>
+              <div id="start-center-meta" class="start-center-meta"></div>
+              <div id="start-mode-seg" class="start-mode-seg" role="radiogroup" aria-label="演奏モード">
+                <button type="button" role="radio" data-input-mode="finger" aria-checked="true">指5本</button>
+                <button type="button" role="radio" data-input-mode="palm" aria-checked="false">手のひら</button>
+              </div>
+            </div>
+
+            <div id="start-song-list" class="start-song-list">
+              <button class="start-song-item selected" data-song="ode_to_joy" style="--i: 0">
                 <span class="start-song-name">よろこびのうた</span>
-                <span class="start-song-play-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg>
-                </span>
-              </span>
-              <span class="start-song-meta"><span class="start-song-count"></span><span class="start-song-level" aria-label="難易度2">●●○</span></span>
-              <span class="start-song-slot"></span>
-            </button>
-            <button class="start-song-item" data-song="mary_had_a_little_lamb" style="--i: 1">
-              <span class="start-song-main">
+                <span class="start-song-meta"><span class="start-song-count"></span><span class="start-song-level" aria-label="難易度2">●●○</span></span>
+              </button>
+              <button class="start-song-item" data-song="mary_had_a_little_lamb" style="--i: 1">
                 <span class="start-song-name">メリーさんの羊</span>
-                <span class="start-song-play-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg></span>
-              </span>
-              <span class="start-song-meta"><span class="start-song-count"></span><span class="start-song-level" aria-label="難易度1">●○○</span></span>
-              <span class="start-song-slot"></span>
-            </button>
-            <button class="start-song-item" data-song="shin_takarajima" style="--i: 2">
-              <span class="start-song-main">
+                <span class="start-song-meta"><span class="start-song-count"></span><span class="start-song-level" aria-label="難易度1">●○○</span></span>
+              </button>
+              <button class="start-song-item" data-song="shin_takarajima" style="--i: 2">
                 <span class="start-song-name">新宝島</span>
-                <span class="start-song-play-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg></span>
-              </span>
-              <span class="start-song-meta"><span class="start-song-count"></span><span class="start-song-level" aria-label="難易度3">●●●</span></span>
-              <span class="start-song-slot"></span>
-            </button>
-            <button class="start-song-item" data-song="the_entertainer" style="--i: 3">
-              <span class="start-song-main">
+                <span class="start-song-meta"><span class="start-song-count"></span><span class="start-song-level" aria-label="難易度3">●●●</span></span>
+              </button>
+              <button class="start-song-item" data-song="the_entertainer" style="--i: 3">
                 <span class="start-song-name">エンターテイナー</span>
-                <span class="start-song-play-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg></span>
-              </span>
-              <span class="start-song-meta"><span class="start-song-count"></span></span>
-              <span class="start-song-slot"></span>
-            </button>
-            <button class="start-song-item" data-song="canon" style="--i: 4">
-              <span class="start-song-main">
+                <span class="start-song-meta"><span class="start-song-count"></span></span>
+              </button>
+              <button class="start-song-item" data-song="canon" style="--i: 4">
                 <span class="start-song-name">カノン</span>
-                <span class="start-song-play-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg></span>
-              </span>
-              <span class="start-song-meta"><span class="start-song-count"></span></span>
-              <span class="start-song-slot"></span>
-            </button>
-            <button class="start-song-item" data-song="saints" style="--i: 5">
-              <span class="start-song-main">
+                <span class="start-song-meta"><span class="start-song-count"></span></span>
+              </button>
+              <button class="start-song-item" data-song="saints" style="--i: 5">
                 <span class="start-song-name">聖者の行進</span>
-                <span class="start-song-play-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg></span>
-              </span>
-              <span class="start-song-meta"><span class="start-song-count"></span></span>
-              <span class="start-song-slot"></span>
-            </button>
-            <button class="start-song-item" data-song="saints_piano" style="--i: 6">
-              <span class="start-song-main">
+                <span class="start-song-meta"><span class="start-song-count"></span></span>
+              </button>
+              <button class="start-song-item" data-song="saints_piano" style="--i: 6">
                 <span class="start-song-name">聖者の行進（ピアノ伴奏）</span>
-                <span class="start-song-play-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg></span>
-              </span>
-              <span class="start-song-meta"><span class="start-song-count"></span><span class="start-song-level" aria-label="難易度3">●●●</span></span>
-              <span class="start-song-slot"></span>
-            </button>
-            <button class="start-song-item" data-song="happy_birthday" style="--i: 7">
-              <span class="start-song-main">
+                <span class="start-song-meta"><span class="start-song-count"></span><span class="start-song-level" aria-label="難易度3">●●●</span></span>
+              </button>
+              <button class="start-song-item" data-song="happy_birthday" style="--i: 7">
                 <span class="start-song-name">ハッピーバースデー</span>
-                <span class="start-song-play-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg></span>
-              </span>
-              <span class="start-song-meta"><span class="start-song-count"></span></span>
-              <span class="start-song-slot"></span>
-            </button>
-            <button class="start-song-item" data-song="fur_elise" style="--i: 8">
-              <span class="start-song-main">
+                <span class="start-song-meta"><span class="start-song-count"></span></span>
+              </button>
+              <button class="start-song-item" data-song="fur_elise" style="--i: 8">
                 <span class="start-song-name">エリーゼのために</span>
-                <span class="start-song-play-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg></span>
-              </span>
-              <span class="start-song-meta"><span class="start-song-count"></span></span>
-              <span class="start-song-slot"></span>
-            </button>
-            <button class="start-song-item" data-song="furusato" style="--i: 9">
-              <span class="start-song-main">
+                <span class="start-song-meta"><span class="start-song-count"></span></span>
+              </button>
+              <button class="start-song-item" data-song="furusato" style="--i: 9">
                 <span class="start-song-name">ふるさと</span>
-                <span class="start-song-play-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg></span>
-              </span>
-              <span class="start-song-meta"><span class="start-song-count"></span></span>
-              <span class="start-song-slot"></span>
-            </button>
-            <button class="start-song-item" data-song="if_youre_happy" style="--i: 10">
-              <span class="start-song-main">
+                <span class="start-song-meta"><span class="start-song-count"></span></span>
+              </button>
+              <button class="start-song-item" data-song="if_youre_happy" style="--i: 10">
                 <span class="start-song-name">If You're Happy And You Know It</span>
-                <span class="start-song-play-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg></span>
-              </span>
-              <span class="start-song-meta"><span class="start-song-count"></span></span>
-              <span class="start-song-slot"></span>
-            </button>
-            <button class="start-song-item" data-song="free" style="--i: 11">
-              <span class="start-song-main">
+                <span class="start-song-meta"><span class="start-song-count"></span></span>
+              </button>
+              <button class="start-song-item" data-song="free" style="--i: 11">
                 <span class="start-song-name">フリー演奏（ドレミファソ）</span>
-                <span class="start-song-play-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg></span>
-              </span>
-              <span class="start-song-meta"></span>
-              <span class="start-song-slot"></span>
-            </button>
-          </div>
-          <div id="start-mode-seg" class="start-mode-seg" role="radiogroup" aria-label="演奏モード">
-            <button type="button" role="radio" data-input-mode="finger" aria-checked="true">指5本</button>
-            <button type="button" role="radio" data-input-mode="palm" aria-checked="false">手のひら</button>
+                <span class="start-song-meta"></span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
