@@ -9,6 +9,8 @@
 import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
 import * as Tone from "tone";
 import { parseMusicXmlMelody, midiOf, freqOfMidi } from "./musicxml-song.js";
+import { parseMidiMelody } from "./midi-song.js";
+import happyBirthdayMidi from "./songs/happybirthday.mid";
 import shinTakarajimaXml from "./songs/shin_takarajima.musicxml?raw";
 import entertainerXml from "./songs/the_entertainer.musicxml?raw";
 import canonXml from "./songs/canon.musicxml?raw";
@@ -933,6 +935,14 @@ const SCORE_SONGS = [
   return { ...def, score, sequence: score.notes, bpm: score.bpm || 90 };
 });
 
+// ---- MIDI ファイル (.mid) から読み込む曲（楽器・ノーツ長・運指を自動判別） ----
+const MIDI_SONGS = [
+  { id: "happy_birthday_piano", title: "ハッピーバースデー（ピアノ）", midi: happyBirthdayMidi }
+].map((def) => {
+  const score = parseMidiMelody(def.midi, { title: def.title });
+  return { ...def, score, sequence: score.notes, bpm: score.bpm || 90 };
+});
+
 // ふるさと（岡野貞一 作曲／平吉毅州 編曲）— ステップデータ + MusicXML のリズム・拍子・テンポを統合
 const FURUSATO_SEQUENCE = [
   { step: 1, phrase: 1, fingerNum: 1, fingerKey: "THUMB", note: "ソ", rightNote: "G4", autoLeftNote: ["G3", "B3", "D4"] },
@@ -1156,6 +1166,16 @@ export const SONGS = {
     firstMeasure: Math.max(1, def.score.measures[0]),
     instruments: def.instruments,
     // 伴奏つきの5曲は短い音（16分音符など）が多く、ノーツが縦に詰まってリズムが読めないため、間隔を2倍に広げる
+    noteSpacing: 2,
+    bpm: def.bpm,
+    meter: def.score.meter
+  }])),
+  ...Object.fromEntries(MIDI_SONGS.map((def) => [def.id, {
+    id: def.id,
+    title: def.title,
+    sequence: def.sequence,
+    firstMeasure: 1,
+    instruments: def.score.instruments,
     noteSpacing: 2,
     bpm: def.bpm,
     meter: def.score.meter

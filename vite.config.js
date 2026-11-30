@@ -1,5 +1,5 @@
 import { defineConfig } from "vite";
-import { cpSync, createReadStream, existsSync } from "node:fs";
+import { cpSync, createReadStream, existsSync, readFileSync } from "node:fs";
 import { resolve, basename } from "node:path";
 
 // 手の認識の実行ファイル（WASM）を、アプリと一緒に /mediapipe-wasm/ から配信する
@@ -25,6 +25,19 @@ function mediapipeWasm() {
     }
   };
 }
+// .mid ファイルを Base64 文字列として同期インポートできるようにする
+function midiLoader() {
+  return {
+    name: "midi-loader",
+    load(id) {
+      const clean = id.split("?")[0];
+      if (!clean.endsWith(".mid")) return null;
+      const b64 = readFileSync(clean).toString("base64");
+      return `export default ${JSON.stringify(b64)};`;
+    }
+  };
+}
+
 import { qrcode } from "vite-plugin-qrcode";
 import basicSsl from "@vitejs/plugin-basic-ssl";
 
@@ -37,7 +50,8 @@ export default defineConfig({
     basicSsl(),
     // ターミナル上にアクセス用QRコードを表示
     qrcode(),
-    mediapipeWasm()
+    mediapipeWasm(),
+    midiLoader()
   ],
   server: {
     // ローカルネットワーク（同一Wi-Fi上のスマートフォンなど）からアクセス可能にする
