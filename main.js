@@ -3206,6 +3206,11 @@ function setupStartModal() {
         if (check) check.textContent = isSelected ? "●" : "○";
       });
 
+      // 展開された選択中の曲バーがリスト中央に来るようにスムーズにスクロール
+      requestAnimationFrame(() => {
+        item.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+
       // ターゲット指やガイドUIも背景側で事前に反映しておく
       selectSong(songId, false);
     });
