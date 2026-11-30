@@ -36,7 +36,7 @@ const tapDetector = new TapDetector({
   hitLockoutMs: 330,
   releaseDropRy: 0.17,
   dominanceRatio: 0.7,
-  thumbScale: 0.68
+  thumbScale: 0.85
 });
 
 // カメラモード（デフォルトはスマホ。設定で Webカメラ 1080p 60fps へ切替可能）

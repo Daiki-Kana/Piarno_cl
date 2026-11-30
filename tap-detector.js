@@ -462,7 +462,8 @@ export class TapDetector {
     if (
       target.state === "IDLE" && event === null && p.gateOpen && !isReacquired &&
       p.now - this.lastHitAt >= this.opt.hitLockoutMs &&
-      p.now - this.lastLossAt >= this.opt.lossHoldoffMs
+      p.now - this.lastLossAt >= this.opt.lossHoldoffMs &&
+      Math.abs(palmRes.speedNorm) <= 1.6
     ) {
       if (this._isHitConditionMet(target, p.fingerKey)) {
         // ほかの指の最大下降速度（つられた動きかどうかの判定用）
@@ -525,8 +526,9 @@ export class TapDetector {
       }
     }
 
+    const speedNorm = pm.speed / safeScale;
     const isHit = stroke >= 0.18 && speedPeakNorm >= 1.8;
-    return { stroke, speedPeakNorm, isHit };
+    return { stroke, speedPeakNorm, speedNorm, isHit };
   }
 
   /**
