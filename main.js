@@ -1447,7 +1447,7 @@ function updatePipStatus(landmarks) {
   setBox(guide.querySelector(".pip-ref-hand"), r.ref);
   setBox(guide.querySelector(".pip-now"), r.box);
   guide.classList.toggle("bad", bad);
-  applyPipZoom(r.ref);
+  applyPipZoom(r.ref || r.box);
 
   let label = vc.querySelector(".pip-status");
   if (!label) {
@@ -2051,10 +2051,10 @@ function applyPipZoom(refBox) {
   const refCx = (ref.minX + ref.maxX) / 2;
   const refCy = (ref.minY + ref.maxY) / 2;
 
-  // プレビュー枠に黒帯が出ない最小倍率と、ボックスが枠内に収まる倍率を計算
+  // プレビュー枠に黒帯が出ない最小倍率と、ボックスの高さが枠の78%に収まるズーム倍率を計算
   const minCoverZoom = Math.max(1, pipH / stageH, pipW / stageW);
-  const fitZoom = Math.min((pipH * 0.74) / (refH * stageH), (pipW * 0.88) / (refW * stageW));
-  const zoom = Math.max(minCoverZoom, Math.min(fitZoom, 3.2));
+  const fitZoomY = (pipH * 0.78) / (refH * stageH);
+  const zoom = Math.max(minCoverZoom, Math.min(fitZoomY, 3.5));
 
   const maxTx = Math.max(0, (stageW * zoom - pipW) / 2);
   const maxTy = Math.max(0, (stageH * zoom - pipH) / 2);
@@ -2118,11 +2118,11 @@ function layoutPlayView() {
     return;
   }
 
-  // 画面上部に横長（高さ約25%）のカメラプレビューを配置
+  // 画面上部に横幅いっぱいの横長（高さ約25%）カメラプレビューを配置
   const pipTop = 58;
-  const pipH = Math.round(Math.max(100, Math.min(H * 0.25, 240)));
-  const pipW = portrait ? Math.max(200, W - 24) : Math.round(Math.min(W - 24, 760));
-  const pipLeft = Math.round((W - pipW) / 2);
+  const pipH = Math.round(Math.max(100, H * 0.25));
+  const pipW = Math.max(200, W - 16);
+  const pipLeft = 8;
 
   pipBoxMetrics.pipW = pipW;
   pipBoxMetrics.pipH = pipH;

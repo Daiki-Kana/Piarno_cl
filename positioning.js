@@ -75,7 +75,7 @@ export function evaluateDrift(landmarks) {
 function getCoverScale() {
   if (!document.body.classList.contains("portrait-mode")) return { sx: 1, sy: 1 };
   const video = document.getElementById("webcam");
-  const vc = video && video.parentElement;
+  const vc = video && video.closest(".video-container");
   if (!video || !vc || !video.videoWidth || !video.videoHeight || !vc.clientWidth || !vc.clientHeight) {
     return { sx: 1, sy: 1 };
   }

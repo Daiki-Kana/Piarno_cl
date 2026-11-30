@@ -1353,10 +1353,11 @@ body.finger-number-mode .finger-num-label {
    ========================================================================== */
 body.play-mode .video-container {
   position: fixed;
-  left: var(--pip-left, 12px);
+  left: var(--pip-left, 8px);
   top: var(--pip-top, 58px);
-  width: var(--pip-w, calc(100vw - 24px)) !important;
+  width: var(--pip-w, calc(100vw - 16px)) !important;
   height: var(--pip-h, 25vh) !important;
+  background-color: #000000;
   z-index: 230;
   border-radius: 10px;
   overflow: hidden;
