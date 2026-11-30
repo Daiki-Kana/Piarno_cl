@@ -73,7 +73,9 @@ export function evaluateDrift(landmarks) {
  * 画面（コンテナ）上の見かけの 0〜1 座標へ変換するための倍率を返す
  */
 function getCoverScale() {
-  if (!document.body.classList.contains("portrait-mode")) return { sx: 1, sy: 1 };
+  if (!document.body.classList.contains("portrait-mode") || document.body.classList.contains("play-mode")) {
+    return { sx: 1, sy: 1 };
+  }
   const video = document.getElementById("webcam");
   const vc = video && video.closest(".video-container");
   if (!video || !vc || !video.videoWidth || !video.videoHeight || !vc.clientWidth || !vc.clientHeight) {
@@ -94,8 +96,16 @@ export function evaluateHandPosition(landmarks) {
     return { ok: false, code: "nohand", dir: "nohand", message: "右手が見えていません。カメラに右手の甲を向けて、枠の中に入れてください" };
   }
   const { sx, sy } = getCoverScale();
-  const xs = landmarks.map((p) => (1 - p.x - 0.5) * sx + 0.5);
-  const ys = landmarks.map((p) => (p.y - 0.5) * sy + 0.5);
+  const rawXs = landmarks.map((p) => 1 - p.x);
+  const rawYs = landmarks.map((p) => p.y);
+  const rawBox = {
+    minX: Math.min(...rawXs),
+    maxX: Math.max(...rawXs),
+    minY: Math.min(...rawYs),
+    maxY: Math.max(...rawYs)
+  };
+  const xs = rawXs.map((x) => (x - 0.5) * sx + 0.5);
+  const ys = rawYs.map((y) => (y - 0.5) * sy + 0.5);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
   const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
   const width = maxX - minX;
@@ -113,7 +123,7 @@ export function evaluateHandPosition(landmarks) {
   else if (!checks.centerX) { code = "x"; dir = cx < boxCx ? "right" : "left"; message = cx < boxCx ? "手をもう少し右へ動かしてください" : "手をもう少し左へ動かしてください"; }
   else if (!checks.centerY) { code = "y"; dir = cy < boxCy ? "down" : "up"; message = cy < boxCy ? "手をもう少し下へ動かしてください" : "手をもう少し上へ動かしてください"; }
   else if (!checks.visible) { code = "edge"; dir = "center"; message = "指先が画面の端で切れています。手を枠の中央へ"; }
-  return { ok: code === "ok", code, dir, message, checks, box: { minX, maxX, minY, maxY } };
+  return { ok: code === "ok", code, dir, message, checks, box: { minX, maxX, minY, maxY }, rawBox };
 }
 
 /**
@@ -260,10 +270,14 @@ export function updatePositioning(landmarks) {
 function finish() {
   if (!state.active) return;
   state.active = false;
-  // この時点の手の位置を、演奏中のずれの基準として覚える（手が見えていなければ目標の枠を基準に）
+  // この時点の手の位置を、演奏中のずれの基準として覚える（カメラ生座標で保存し、演奏中のズームと一致させる）
   const targetBox = getTargetBox();
-  state.reference = state.lastResult && state.lastResult.box ? { ...state.lastResult.box } : {
-    minX: targetBox.x, maxX: targetBox.x + targetBox.w, minY: targetBox.y, maxY: targetBox.y + targetBox.h
+  const { sx, sy } = getCoverScale();
+  state.reference = state.lastResult && state.lastResult.rawBox ? { ...state.lastResult.rawBox } : {
+    minX: (targetBox.x - 0.5) / sx + 0.5,
+    maxX: (targetBox.x + targetBox.w - 0.5) / sx + 0.5,
+    minY: (targetBox.y - 0.5) / sy + 0.5,
+    maxY: (targetBox.y + targetBox.h - 0.5) / sy + 0.5
   };
   document.body.classList.remove("positioning");
   const el = state.el, panel = state.panel;
