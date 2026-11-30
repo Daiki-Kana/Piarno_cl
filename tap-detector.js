@@ -530,11 +530,17 @@ export class TapDetector {
   }
 
   /**
-   * 打鍵成立時にピーク速度履歴と手のひら履歴をリセットし、1打の余韻による連続反応を防ぐ
+   * 打鍵成立時にピーク速度履歴とストローク履歴をリセットし、1打の余韻や過去位置による連続反応を防ぐ
    */
   _clearHitHistories(now) {
     for (const key of FINGER_KEYS) {
-      this.fingers[key].tipSpeedHistory = [];
+      const f = this.fingers[key];
+      f.tipSpeedHistory = [];
+      f.tipSpeedPeak = 0;
+      f.ryHistory = f.ry !== null ? [{ t: now, v: f.ry }] : [];
+      f.tipHistory = f.tipY !== null ? [{ t: now, v: f.tipY }] : [];
+      f.stroke = 0;
+      f.tipStroke = 0;
     }
     if (this.palm.y !== null) this.palm.yHistory = [{ t: now, v: this.palm.y }];
     this.palm.speedHistory = [];

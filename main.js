@@ -33,7 +33,8 @@ const TAP_SENSITIVITY_PRESETS = {
 };
 const tapDetector = new TapDetector({
   ...TAP_SENSITIVITY_PRESETS.normal,
-  hitLockoutMs: 240,
+  hitLockoutMs: 330,
+  releaseDropRy: 0.17,
   dominanceRatio: 0.7,
   thumbScale: 0.68
 });
