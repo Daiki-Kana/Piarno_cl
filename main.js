@@ -4616,17 +4616,25 @@ function songHit(source, detail = "") {
   const isLastStep = currentSongStep === currentSequence.length - 1;
 
   if (isLastStep) {
-    // 完走時：白黒ミニマルクリア通知（約1.5秒間）を表示後、インデックス0（第1音）へ自動ループ復帰
+    // 完走時：白黒ミニマルクリア通知（約1.5秒間）を表示後、最初の曲選択画面へ戻る
     console.log(`[SONG COMPLETE] 全${currentSequence.length}音を完走！クリア通知を表示します`);
     showClearNotification(() => {
       currentSongStep = 0;
       resetAccompaniment();
       noteProgressMap.clear();
       resetNoteView();
+      releaseAllNotes();
+      tapDetector.resetTapStates();
       const resetTarget = currentSequence[0];
-      setTargetFinger(resetTarget.fingerKey);
+      if (resetTarget) setTargetFinger(resetTarget.fingerKey);
       renderSongGuideUI();
-      console.log(`[SONG LOOP] 第1音 (${resetTarget.note} / ${resetTarget.fingerKey}) へリセット完了`);
+      setPlayMode(false);
+      releaseWakeLock();
+      if (startModal) {
+        startModal.classList.remove("hidden");
+        window.dispatchEvent(new Event("resize"));
+      }
+      console.log("[SONG COMPLETE] 最初の選択画面へ戻りました");
     });
   } else {
     // 通常進行：次の音符へステップ進行
