@@ -46,24 +46,41 @@ const state = {
   reference: null   // 位置合わせが終わった時点の手の範囲（演奏中のずれの基準）
 };
 
+const DRIFT_HIDDEN_RATIO = 0.5; // ボックスが50%以上画面外に隠れたら警告・後退アニメーション対象
+
 /**
- * 演奏中：手が画面外（未検出または画面端からのはみ出し）に出ていないかを評価する
+ * 演奏中：手のボックスが50%以上画面外に隠れていないか（または未検出でないか）を評価する
  */
 export function evaluateDrift(landmarks) {
   const ref = state.reference;
   const base = evaluateHandPosition(landmarks);
   if (!base.box) return { ...base, ref };
   const b = base.box;
+
+  // 手のボックス全体のうち、画面内 [0, 1] に見えている面積比から隠れ率を算出する
+  const totalArea = Math.max(1e-6, (b.maxX - b.minX) * (b.maxY - b.minY));
+  const visW = Math.max(0, Math.min(1, b.maxX) - Math.max(0, b.minX));
+  const visH = Math.max(0, Math.min(1, b.maxY) - Math.max(0, b.minY));
+  const hiddenRatio = 1 - (visW * visH) / totalArea;
+
   let code = "ok", message = "画面内に収まっています", dir = null;
-  // 画面端の余白（EDGE_MARGIN）を超えてはみ出している方向を判定する
-  if (b.minX <= EDGE_MARGIN) {
-    code = "edge"; dir = "right"; message = "手が画面の左端から外れています。右へ戻してください";
-  } else if (b.maxX >= 1 - EDGE_MARGIN) {
-    code = "edge"; dir = "left"; message = "手が画面の右端から外れています。左へ戻してください";
-  } else if (b.minY <= EDGE_MARGIN) {
-    code = "edge"; dir = "down"; message = "手が画面の上端から外れています。下へ戻してください";
-  } else if (b.maxY >= 1 - EDGE_MARGIN) {
-    code = "edge"; dir = "up"; message = "手が画面の下端から外れています。上へ戻してください";
+  if (hiddenRatio >= DRIFT_HIDDEN_RATIO) {
+    const outLeft = Math.max(0, -b.minX);
+    const outRight = Math.max(0, b.maxX - 1);
+    const outTop = Math.max(0, -b.minY);
+    const outBottom = Math.max(0, b.maxY - 1);
+    const maxOut = Math.max(outLeft, outRight, outTop, outBottom);
+
+    code = "edge";
+    if (maxOut === outLeft) {
+      dir = "right"; message = "手が画面の左端から外れています。右へ戻してください";
+    } else if (maxOut === outRight) {
+      dir = "left"; message = "手が画面の右端から外れています。左へ戻してください";
+    } else if (maxOut === outTop) {
+      dir = "down"; message = "手が画面の上端から外れています。下へ戻してください";
+    } else {
+      dir = "up"; message = "手が画面の下端から外れています。上へ戻してください";
+    }
   }
   return { ok: code === "ok", code, dir, message, box: b, ref };
 }
