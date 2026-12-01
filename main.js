@@ -3506,11 +3506,11 @@ function setupStartModal() {
   let currentIndex = Math.max(0, startSongItems.findIndex((b) => b.dataset.song === selectedStartSongId));
 
   const renderSlots = () => {
-    const centerH = startCenterCard ? startCenterCard.offsetHeight || 124 : 124;
+    const centerH = startCenterCard ? startCenterCard.offsetHeight || 148 : 148;
     const stageH = startSongStage ? startSongStage.clientHeight || window.innerHeight * 0.75 : window.innerHeight * 0.75;
-    const itemH = 58;
-    const gapToCenter = 12;
-    const itemStep = 66;
+    const itemH = (startSongItems[0] && startSongItems[0].offsetHeight) || 68;
+    const gapToCenter = 14;
+    const itemStep = itemH + 12;
     const firstOffset = centerH / 2 + gapToCenter + itemH / 2;
     const maxVisibleSlots = Math.max(3, Math.ceil((stageH / 2 - firstOffset + itemH) / itemStep) + 1);
 
