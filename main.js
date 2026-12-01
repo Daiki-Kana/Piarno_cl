@@ -1228,6 +1228,9 @@ export const SONGS = {
     id: def.id,
     title: def.title,
     sequence: def.sequence,
+    intro: def.score.intro || [],
+    introDuration: def.score.introDuration || 0,
+    introDurationSec: def.score.introDurationSec || 0,
     firstMeasure: 1,
     instruments: def.score.instruments,
     noteSpacing: 2,
@@ -1460,6 +1463,7 @@ export function startCountdown(callback) {
       isCountingDown = false;
       updateStateHud("IDLE", false);
       if (!isFreePlay()) onPlayStart(buildRecordMeta());
+      startSongIntro(SONGS[currentSongId]);
       if (callback) callback();
     }
   };
@@ -2542,13 +2546,62 @@ const NOTE_PX_PER_SEC = 360; // 1秒あたりの縦スケール（短い音も�
 let viewOnset = 0;
 let activeStepPlayback = null;
 let activeStepTimerId = null;
+let activeIntroPlayback = null;
+let activeIntroTimers = [];
+
+function clearActiveIntroPlayback() {
+  if (activeIntroTimers.length) {
+    activeIntroTimers.forEach((id) => clearTimeout(id));
+    activeIntroTimers = [];
+  }
+  activeIntroPlayback = null;
+}
 
 function clearActiveStepPlayback() {
+  clearActiveIntroPlayback();
   if (activeStepTimerId) {
     clearTimeout(activeStepTimerId);
     activeStepTimerId = null;
   }
   activeStepPlayback = null;
+}
+
+function startSongIntro(song) {
+  clearActiveIntroPlayback();
+  if (!song || !Array.isArray(song.intro) || song.intro.length === 0 || !song.introDuration) return;
+  if (currentSongStep !== 0) return;
+
+  const baseSecPerEighth = 60 / (song.bpm || 90) / 2 / PLAYBACK_TEMPO_SCALE;
+  const totalSec = (song.introDurationSec > 0 ? (song.introDurationSec / PLAYBACK_TEMPO_SCALE) : (song.introDuration * baseSecPerEighth));
+  if (totalSec <= 0) return;
+
+  activeIntroPlayback = {
+    startAtMs: performance.now(),
+    startOnset: 0,
+    endOnset: song.introDuration,
+    durSec: totalSec
+  };
+  viewOnset = 0;
+
+  const ins = song.instruments || {};
+  song.intro.forEach((a) => {
+    const offsetSec = a.offsetSec != null ? (a.offsetSec / PLAYBACK_TEMPO_SCALE) : (a.offset * baseSecPerEighth);
+    const sec = Math.min(8, Math.max(0.08, (a.durSec != null ? (a.durSec / PLAYBACK_TEMPO_SCALE) : (a.dur * baseSecPerEighth))));
+    const instName = a.inst || ins.chord || "piano";
+    const id = setTimeout(() => {
+      if (!activeIntroPlayback) return;
+      playOn(instName, a.note, sec, Tone.now(), CHORD_VELOCITY);
+    }, Math.max(0, Math.round(offsetSec * 1000)));
+    activeIntroTimers.push(id);
+  });
+
+  const endId = setTimeout(() => {
+    if (activeIntroPlayback) {
+      viewOnset = activeIntroPlayback.endOnset;
+      clearActiveIntroPlayback();
+    }
+  }, Math.round(totalSec * 1000));
+  activeIntroTimers.push(endId);
 }
 
 export function setPlayMode(on) {
@@ -2559,6 +2612,11 @@ export function setPlayMode(on) {
 
 export function resetNoteView() {
   clearActiveStepPlayback();
+  const song = SONGS[currentSongId];
+  if (currentSongStep === 0 && song && Array.isArray(song.intro) && song.intro.length > 0 && song.introDuration > 0) {
+    viewOnset = 0;
+    return;
+  }
   const n = currentSequence && currentSequence[currentSongStep];
   viewOnset = n && typeof n.onset === "number" ? n.onset : 0;
 }
@@ -2739,7 +2797,16 @@ function drawRhythmHighway(now) {
   const secPerEighth = 60 / ((activeSong && activeSong.bpm) || 90) / 2 / PLAYBACK_TEMPO_SCALE;
   const ppe = NOTE_PX_PER_SEC * secPerEighth;
 
-  if (activeStepPlayback) {
+  if (activeIntroPlayback) {
+    const pb = activeIntroPlayback;
+    const elapsedSec = Math.max(0, (now - pb.startAtMs) / 1000);
+    const frac = pb.durSec > 0 ? Math.min(1, elapsedSec / pb.durSec) : 1;
+    viewOnset = pb.startOnset + (pb.endOnset - pb.startOnset) * frac;
+    if (elapsedSec >= pb.durSec) {
+      viewOnset = pb.endOnset;
+      clearActiveIntroPlayback();
+    }
+  } else if (activeStepPlayback) {
     const pb = activeStepPlayback;
     const elapsedSec = Math.max(0, (now - pb.startAtMs) / 1000);
     const totalSec = pb.isLastStep ? pb.durSec : pb.ioiSec;
@@ -3769,7 +3836,26 @@ async function startMenuPreview(songId, delayMs = 700) {
     menuPreviewTimers.push(nextId);
   };
 
-  const startId = setTimeout(() => scheduleStep(0), delayMs);
+  const startId = setTimeout(() => {
+    if (token !== menuPreviewToken || !startModal || startModal.classList.contains("hidden") || playMode) return;
+    if (Array.isArray(song.intro) && song.intro.length > 0 && song.introDuration > 0) {
+      const introSec = song.introDurationSec > 0 ? song.introDurationSec : (song.introDuration * secPerEighth);
+      const chordInst = (song.instruments && song.instruments.chord) || "piano";
+      song.intro.forEach((a) => {
+        const offsetMs = Math.max(0, Math.round((a.offsetSec ?? (a.offset * secPerEighth)) * 1000));
+        const durSec = Math.min(8, Math.max(0.08, a.durSec ?? (a.dur * secPerEighth)));
+        const id = setTimeout(() => {
+          if (token !== menuPreviewToken || !startModal || startModal.classList.contains("hidden") || playMode) return;
+          playOn(a.inst || chordInst, a.note, durSec, Tone.now(), CHORD_VELOCITY * 0.72);
+        }, offsetMs);
+        menuPreviewTimers.push(id);
+      });
+      const firstId = setTimeout(() => scheduleStep(0), Math.round(introSec * 1000));
+      menuPreviewTimers.push(firstId);
+      return;
+    }
+    scheduleStep(0);
+  }, delayMs);
   menuPreviewTimers.push(startId);
 }
 
@@ -4897,7 +4983,7 @@ function playScoreStep(target, song) {
     const rawAccSec = a.durSec != null ? (a.durSec / PLAYBACK_TEMPO_SCALE) : (a.dur * baseSecPerEighth);
     const sec = Math.min(8, Math.max(0.08, rawAccSec * tempoRatio));
     const isBass = bassBelow !== null && a.midi < bassBelow;
-    const instName = isBass ? ins.bass : ins.chord;
+    const instName = a.inst || (isBass ? ins.bass : ins.chord);
     const vel = isBass ? BASS_VELOCITY : CHORD_VELOCITY;
 
     if (offsetSec <= 0.005) {
@@ -5025,8 +5111,8 @@ function completeActiveStepPlayback() {
  */
 function songHit(source, detail = "") {
   if (!currentSequence || !currentSequence.length) return;
-  // 前の音が流れ終わるまでは次の指へ進まず、打鍵も受け付けない
-  if (activeStepPlayback) return;
+  // 前奏再生中、または前の音が流れ終わるまでは次の指へ進まず、打鍵も受け付けない
+  if (activeStepPlayback || activeIntroPlayback) return;
   onRecordHit(currentSongStep);
 
   // 該当指先でノーツHIT弾けエフェクトを発火

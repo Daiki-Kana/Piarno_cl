@@ -325,8 +325,9 @@ export function parseMidiMelody(midiInput, opt = {}) {
     }
   }
 
-  // メロディトラックの選定（名前に "melody" を含むトラック、無ければ最初のトラック）
-  let melodyIdx = tracks.findIndex((tr) => /melody/i.test(tr.name));
+  // メロディトラックの選定（piarno_rules: "main_melody" を最優先、無ければ "melody"、無ければ最初のトラック）
+  let melodyIdx = tracks.findIndex((tr) => /main_melody/i.test(tr.name));
+  if (melodyIdx < 0) melodyIdx = tracks.findIndex((tr) => /melody/i.test(tr.name));
   if (melodyIdx < 0) melodyIdx = 0;
   const melodyTrack = tracks[melodyIdx];
   const accompTracks = tracks.filter((_, idx) => idx !== melodyIdx);
@@ -375,19 +376,40 @@ export function parseMidiMelody(midiInput, opt = {}) {
     };
   });
 
-  // 伴奏トラックの音＋メロディ内の和音（トップ以外）を各打鍵に紐づける
+  // 伴奏トラックの音＋メロディ内の和音（トップ以外）を、前奏（1音目より前）と各打鍵の伴奏へ分ける
   const accEvents = [
-    ...accompTracks.flatMap((tr) => tr.notes),
-    ...melodyHarmonyEvents
+    ...accompTracks.flatMap((tr) => {
+      const inst = resolveInstrument(tr.name, tr.program);
+      return tr.notes.map((ev) => ({ ...ev, inst }));
+    }),
+    ...melodyHarmonyEvents.map((ev) => ({ ...ev, inst: null }))
   ]
-    .map((ev) => ({ start: ev.onset, dur: ev.dur, note: noteNameOfMidi(ev.midi), midi: ev.midi }))
+    .map((ev) => ({ start: ev.onset, dur: ev.dur, note: noteNameOfMidi(ev.midi), midi: ev.midi, inst: ev.inst }))
     .sort((a, b) => a.start - b.start);
+
+  const firstMelodyOnset = notes.length > 0 ? notes[0].onset : 0;
+  const intro = [];
+  const introDuration = firstMelodyOnset;
+  const introDurationSec = firstMelodyOnset > 0 ? secondsBetween(tempoEvents, baseBpm, 0, firstMelodyOnset) : 0;
 
   if (accEvents.length > 0) {
     let j = 0;
+    while (j < accEvents.length && accEvents[j].start < firstMelodyOnset) {
+      const e = accEvents[j++];
+      intro.push({
+        note: e.note,
+        midi: e.midi,
+        inst: e.inst,
+        offset: e.start,
+        dur: e.dur,
+        offsetSec: e.start > 0 ? secondsBetween(tempoEvents, baseBpm, 0, e.start) : 0,
+        durSec: secondsBetween(tempoEvents, baseBpm, e.start, e.start + e.dur)
+      });
+    }
+
     notes.forEach((n, i) => {
       const next = notes[i + 1];
-      const from = i === 0 ? -Infinity : n.onset;
+      const from = n.onset;
       const to = next ? next.onset : Infinity;
       const list = [];
       while (j < accEvents.length && accEvents[j].start < to) {
@@ -397,6 +419,7 @@ export function parseMidiMelody(midiInput, opt = {}) {
         list.push({
           note: e.note,
           midi: e.midi,
+          inst: e.inst,
           offset,
           dur: e.dur,
           offsetSec: e.start > n.onset ? secondsBetween(tempoEvents, baseBpm, n.onset, e.start) : 0,
@@ -414,6 +437,9 @@ export function parseMidiMelody(midiInput, opt = {}) {
   return {
     title,
     notes,
+    intro,
+    introDuration,
+    introDurationSec,
     sections: [],
     measures: [1, lastMeasure],
     bpm: baseBpm,
