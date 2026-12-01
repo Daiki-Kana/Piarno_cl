@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
@@ -13,7 +13,16 @@
     <div id="app">
       <!-- 初回オーディオ開始プロンプト（Autoplay Policy対策） -->
       <div id="audio-start-banner" class="audio-start-banner">
-        <svg viewBox="0 0 24 24" class="banner-icon" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7m2.8-9.8a9 9 0 0 1 0 12.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg viewBox="0 0 24 24" class="banner-icon" aria-hidden="true">
+          <path
+            d="M11 5 6 9H2v6h4l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7m2.8-9.8a9 9 0 0 1 0 12.6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
         <span>Tap to enable sound</span>
       </div>
 
@@ -29,36 +38,59 @@
       <canvas id="notes-canvas" class="notes-canvas"></canvas>
 
       <!-- 画面右下に半透明・中サイズで固定配置される右手運指ガイド -->
-      <div id="hand-guide-widget" class="hand-guide-widget" title="右手運指ガイド" role="region" aria-label="右手運指ガイド">
-
+      <div
+        id="hand-guide-widget"
+        class="hand-guide-widget"
+        title="右手運指ガイド"
+        role="region"
+        aria-label="右手運指ガイド"
+      >
         <svg class="hand-guide-svg" viewBox="0 0 200 200" aria-hidden="true">
           <!-- 手全体の一体型シームレスベース（つなぎ目が一切ない単一パス） -->
-          <path class="hand-base-unified" d="M 88,172 L 142,172 L 142,160 C 146,140 155,120 155,98 L 155,58 A 8.5,8.5 0 0,0 138,58 L 138,98 L 135,98 L 135,38 A 8.5,8.5 0 0,0 118,38 L 118,94 L 115,94 L 115,28 A 8.5,8.5 0 0,0 97,28 L 97,94 L 94,94 L 94,40 A 8.5,8.5 0 0,0 77,40 L 77,106 C 78,114 80,118 80,118 L 49,94 A 10,10 0 0,0 36,108 L 68,132 C 72,138 78,148 78,154 L 88,160 L 88,172 Z" />
+          <path
+            class="hand-base-unified"
+            d="M 88,172 L 142,172 L 142,160 C 146,140 155,120 155,98 L 155,58 A 8.5,8.5 0 0,0 138,58 L 138,98 L 135,98 L 135,38 A 8.5,8.5 0 0,0 118,38 L 118,94 L 115,94 L 115,28 A 8.5,8.5 0 0,0 97,28 L 97,94 L 94,94 L 94,40 A 8.5,8.5 0 0,0 77,40 L 77,106 C 78,114 80,118 80,118 L 49,94 A 10,10 0 0,0 36,108 L 68,132 C 72,138 78,148 78,154 L 88,160 L 88,172 Z"
+          />
 
           <!-- 各指のハイライトオーバーレイ（アクティブ時のみ水色で発光表示） -->
           <!-- 親指 (THUMB / 1) -->
           <g id="hand-finger-THUMB" class="hand-finger" data-finger="THUMB">
-            <path class="finger-path" d="M 80,118 L 49,94 A 10,10 0 0,0 36,108 L 68,132 C 73,127 77,122 80,118 Z" />
+            <path
+              class="finger-path"
+              d="M 80,118 L 49,94 A 10,10 0 0,0 36,108 L 68,132 C 73,127 77,122 80,118 Z"
+            />
             <text class="finger-num-label" x="58" y="114">1</text>
           </g>
           <!-- 人差し指 (INDEX / 2) -->
           <g id="hand-finger-INDEX" class="hand-finger" data-finger="INDEX">
-            <path class="finger-path" d="M 77,98 L 77,40 A 8.5,8.5 0 0,1 94,40 L 94,98 Z" />
+            <path
+              class="finger-path"
+              d="M 77,98 L 77,40 A 8.5,8.5 0 0,1 94,40 L 94,98 Z"
+            />
             <text class="finger-num-label" x="85.5" y="54">2</text>
           </g>
           <!-- 中指 (MIDDLE / 3) -->
           <g id="hand-finger-MIDDLE" class="hand-finger" data-finger="MIDDLE">
-            <path class="finger-path" d="M 97,94 L 97,28 A 8.5,8.5 0 0,1 115,28 L 115,94 Z" />
+            <path
+              class="finger-path"
+              d="M 97,94 L 97,28 A 8.5,8.5 0 0,1 115,28 L 115,94 Z"
+            />
             <text class="finger-num-label" x="106" y="42">3</text>
           </g>
           <!-- 薬指 (RING / 4) -->
           <g id="hand-finger-RING" class="hand-finger" data-finger="RING">
-            <path class="finger-path" d="M 118,94 L 118,38 A 8.5,8.5 0 0,1 135,38 L 135,94 Z" />
+            <path
+              class="finger-path"
+              d="M 118,94 L 118,38 A 8.5,8.5 0 0,1 135,38 L 135,94 Z"
+            />
             <text class="finger-num-label" x="126.5" y="52">4</text>
           </g>
           <!-- 小指 (PINKY / 5) -->
           <g id="hand-finger-PINKY" class="hand-finger" data-finger="PINKY">
-            <path class="finger-path" d="M 138,98 L 138,58 A 8.5,8.5 0 0,1 155,58 L 155,98 Z" />
+            <path
+              class="finger-path"
+              d="M 138,98 L 138,58 A 8.5,8.5 0 0,1 155,58 L 155,98 Z"
+            />
             <text class="finger-num-label" x="146.5" y="72">5</text>
           </g>
         </svg>
@@ -66,42 +98,121 @@
 
       <!-- 画面右上：設定ボタン（⚙）。曲の選択・演奏の記録・位置合わせ・表示の切り替えはパネルにまとめる -->
       <div class="top-right-controls">
-        <button id="settings-btn" class="ctrl-circle-btn settings-btn" type="button" aria-label="設定" title="設定" aria-expanded="false" aria-controls="settings-panel">
+        <button
+          id="settings-btn"
+          class="ctrl-circle-btn settings-btn"
+          type="button"
+          aria-label="設定"
+          title="設定"
+          aria-expanded="false"
+          aria-controls="settings-panel"
+        >
           <svg viewBox="0 0 24 24" class="btn-icon" aria-hidden="true">
-            <path class="gear" d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.1 4.6-1.9-.4a6.6 6.6 0 0 1-.7 1.6l1.1 1.6-1.6 1.6-1.6-1.1a6.6 6.6 0 0 1-1.6.7l-.4 1.9h-2.3l-.4-1.9a6.6 6.6 0 0 1-1.6-.7l-1.6 1.1-1.6-1.6 1.1-1.6a6.6 6.6 0 0 1-.7-1.6l-1.9-.4v-2.3l1.9-.4a6.6 6.6 0 0 1 .7-1.6L5.3 6.6l1.6-1.6 1.6 1.1a6.6 6.6 0 0 1 1.6-.7l.4-1.9h2.3l.4 1.9a6.6 6.6 0 0 1 1.6.7l1.6-1.1 1.6 1.6-1.1 1.6a6.6 6.6 0 0 1 .7 1.6l1.9.4Z"/>
+            <path
+              class="gear"
+              d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
+            />
+            <circle class="gear" cx="12" cy="12" r="3" />
           </svg>
           <span class="settings-rec-dot" aria-hidden="true"></span>
         </button>
-        <div id="settings-panel" class="settings-panel hidden" role="dialog" aria-label="設定">
+        <div
+          id="settings-panel"
+          class="settings-panel hidden"
+          role="dialog"
+          aria-label="設定"
+        >
           <div class="sp-head">
             <span>設定</span>
-            <button id="settings-close" class="sp-close" type="button" aria-label="設定を閉じる">
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <button
+              id="settings-close"
+              class="sp-close"
+              type="button"
+              aria-label="設定を閉じる"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                aria-hidden="true"
+              >
+                <path
+                  d="M6 6l12 12M18 6 6 18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                />
+              </svg>
             </button>
           </div>
           <div class="sp-section">
             <div class="sp-title">演奏</div>
-            <div class="sp-choice" role="radiogroup" aria-labelledby="hand-side-label">
-              <span id="hand-side-label" class="sp-choice-label">演奏する手</span>
+            <div
+              class="sp-choice"
+              role="radiogroup"
+              aria-labelledby="hand-side-label"
+            >
+              <span id="hand-side-label" class="sp-choice-label"
+                >演奏する手</span
+              >
               <div class="sp-seg">
-                <button type="button" role="radio" data-hand-side="left" aria-checked="false">左手<small>左手で弾く</small></button>
-                <button type="button" role="radio" data-hand-side="right" aria-checked="true">右手<small>右手で弾く</small></button>
+                <button
+                  type="button"
+                  role="radio"
+                  data-hand-side="left"
+                  aria-checked="false"
+                >
+                  左手<small>左手で弾く</small>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  data-hand-side="right"
+                  aria-checked="true"
+                >
+                  右手<small>右手で弾く</small>
+                </button>
               </div>
             </div>
           </div>
           <div class="sp-section">
             <div class="sp-title">表示</div>
-            <button id="finger-number-toggle-btn" class="sp-row sp-toggle" type="button" aria-pressed="false">
-              <span>指番号ガイド表示（1〜5）</span><span class="sp-switch" aria-hidden="true"></span>
+            <button
+              id="finger-number-toggle-btn"
+              class="sp-row sp-toggle"
+              type="button"
+              aria-pressed="false"
+            >
+              <span>指番号ガイド表示（1〜5）</span
+              ><span class="sp-switch" aria-hidden="true"></span>
             </button>
-            <button id="color-coding-toggle-btn" class="sp-row sp-toggle" type="button" aria-pressed="true">
-              <span>指別カラーコーディング</span><span class="sp-switch" aria-hidden="true"></span>
+            <button
+              id="color-coding-toggle-btn"
+              class="sp-row sp-toggle"
+              type="button"
+              aria-pressed="true"
+            >
+              <span>指別カラーコーディング</span
+              ><span class="sp-switch" aria-hidden="true"></span>
             </button>
-            <button id="drift-toggle-btn" class="sp-row sp-toggle" type="button" aria-pressed="true">
-              <span>手のずれの警告（矢印）</span><span class="sp-switch" aria-hidden="true"></span>
+            <button
+              id="drift-toggle-btn"
+              class="sp-row sp-toggle"
+              type="button"
+              aria-pressed="true"
+            >
+              <span>手のずれの警告（矢印）</span
+              ><span class="sp-switch" aria-hidden="true"></span>
             </button>
-            <button id="tracking-line-toggle-btn" class="sp-row sp-toggle" type="button" aria-pressed="false">
-              <span>手の骨格の線</span><span class="sp-switch" aria-hidden="true"></span>
+            <button
+              id="tracking-line-toggle-btn"
+              class="sp-row sp-toggle"
+              type="button"
+              aria-pressed="false"
+            >
+              <span>手の骨格の線</span
+              ><span class="sp-switch" aria-hidden="true"></span>
             </button>
           </div>
         </div>
@@ -113,10 +224,14 @@
       </div>
 
       <!-- 画面上部：演奏進捗テキストバッジ（白黒ミニマル） -->
-      <div id="song-progress-badge" class="song-progress-badge">よろこびのうた</div>
+      <div id="song-progress-badge" class="song-progress-badge">
+        よろこびのうた
+      </div>
 
       <!-- 画面の一番上：曲全体の長さのうちどこまで進んだかを示す細いバー（文字なし） -->
-      <div id="song-progress-bar" class="song-progress-bar" aria-hidden="true"><span></span></div>
+      <div id="song-progress-bar" class="song-progress-bar" aria-hidden="true">
+        <span></span>
+      </div>
 
       <!-- 完走時クリア通知オーバーレイ -->
       <div id="clear-overlay" class="clear-overlay hidden">
@@ -127,13 +242,22 @@
       <div id="camera-error-overlay" class="camera-error-overlay hidden">
         <div class="camera-error-modal">
           <div class="camera-error-badge">CAMERA ERROR</div>
-          <div id="camera-error-title" class="camera-error-title">カメラを起動できません</div>
+          <div id="camera-error-title" class="camera-error-title">
+            カメラを起動できません
+          </div>
           <p id="camera-error-message" class="camera-error-message">
             カメラの利用が許可されていません。ブラウザのアドレスバーまたは端末の『設定』からカメラを許可し、ページを再読み込みしてください。
           </p>
           <div class="camera-error-actions">
-            <button id="camera-error-reload-btn" class="camera-error-btn">ページを再読み込み</button>
-            <button id="camera-error-close-btn" class="camera-error-btn-secondary">閉じる</button>
+            <button id="camera-error-reload-btn" class="camera-error-btn">
+              ページを再読み込み
+            </button>
+            <button
+              id="camera-error-close-btn"
+              class="camera-error-btn-secondary"
+            >
+              閉じる
+            </button>
           </div>
         </div>
       </div>
@@ -143,81 +267,205 @@
           <div id="start-song-stage" class="start-song-stage">
             <div id="start-center-card" class="start-center-card">
               <div class="start-center-main">
-                <span id="start-center-name" class="start-center-name">よろこびのうた</span>
+                <span id="start-center-name" class="start-center-name"
+                  >よろこびのうた</span
+                >
               </div>
               <div id="start-center-meta" class="start-center-meta"></div>
-              <div id="start-mode-seg" class="start-mode-seg" role="radiogroup" aria-label="演奏する手">
-                <button type="button" role="radio" data-hand-side="left" aria-checked="false">左手</button>
-                <button type="button" role="radio" data-hand-side="right" aria-checked="true">右手</button>
+              <div
+                id="start-mode-seg"
+                class="start-mode-seg"
+                role="radiogroup"
+                aria-label="演奏する手"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  data-hand-side="left"
+                  aria-checked="false"
+                >
+                  左手
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  data-hand-side="right"
+                  aria-checked="true"
+                >
+                  右手
+                </button>
               </div>
             </div>
 
             <div id="start-song-list" class="start-song-list">
-              <button class="start-song-item selected" data-song="ode_to_joy" style="--i: 0">
+              <button
+                class="start-song-item selected"
+                data-song="ode_to_joy"
+                style="--i: 0"
+              >
                 <span class="start-song-name">よろこびのうた</span>
-                <span class="start-song-meta"><span class="start-song-count"></span></span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
               </button>
-              <button class="start-song-item" data-song="mary_had_a_little_lamb" style="--i: 1" hidden>
+              <button
+                class="start-song-item"
+                data-song="mary_had_a_little_lamb"
+                style="--i: 1"
+                hidden
+              >
                 <span class="start-song-name">メリーさんの羊</span>
-                <span class="start-song-meta"><span class="start-song-count"></span><span class="start-song-level" aria-label="難易度1">●○○</span></span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                  ><span class="start-song-level" aria-label="難易度1"
+                    >●○○</span
+                  ></span
+                >
               </button>
-              <button class="start-song-item" data-song="shin_takarajima" style="--i: 2" hidden>
+              <button
+                class="start-song-item"
+                data-song="shin_takarajima"
+                style="--i: 2"
+                hidden
+              >
                 <span class="start-song-name">新宝島</span>
-                <span class="start-song-meta"><span class="start-song-count"></span><span class="start-song-level" aria-label="難易度3">●●●</span></span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                  ><span class="start-song-level" aria-label="難易度3"
+                    >●●●</span
+                  ></span
+                >
               </button>
-              <button class="start-song-item" data-song="the_entertainer" style="--i: 1">
+              <button
+                class="start-song-item"
+                data-song="the_entertainer"
+                style="--i: 1"
+              >
                 <span class="start-song-name">エンターテイナー</span>
-                <span class="start-song-meta"><span class="start-song-count"></span></span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
               </button>
-              <button class="start-song-item" data-song="canon" style="--i: 4" hidden>
+              <button
+                class="start-song-item"
+                data-song="canon"
+                style="--i: 4"
+                hidden
+              >
                 <span class="start-song-name">カノン</span>
-                <span class="start-song-meta"><span class="start-song-count"></span></span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
               </button>
               <button class="start-song-item" data-song="saints" style="--i: 2">
                 <span class="start-song-name">聖者の行進</span>
-                <span class="start-song-meta"><span class="start-song-count"></span></span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
               </button>
-              <button class="start-song-item" data-song="saints_piano" style="--i: 6" hidden>
+              <button
+                class="start-song-item"
+                data-song="saints_piano"
+                style="--i: 6"
+                hidden
+              >
                 <span class="start-song-name">聖者の行進（ピアノ伴奏）</span>
-                <span class="start-song-meta"><span class="start-song-count"></span><span class="start-song-level" aria-label="難易度3">●●●</span></span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                  ><span class="start-song-level" aria-label="難易度3"
+                    >●●●</span
+                  ></span
+                >
               </button>
-              <button class="start-song-item" data-song="happy_birthday" style="--i: 3">
+              <button
+                class="start-song-item"
+                data-song="happy_birthday"
+                style="--i: 3"
+              >
                 <span class="start-song-name">ハッピーバースデー</span>
-                <span class="start-song-meta"><span class="start-song-count"></span></span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
               </button>
-              <button class="start-song-item" data-song="happy_birthday_piano" style="--i: 8" hidden>
-                <span class="start-song-name">ハッピーバースデー（ピアノ）</span>
-                <span class="start-song-meta"><span class="start-song-count"></span></span>
+              <button
+                class="start-song-item"
+                data-song="happy_birthday_piano"
+                style="--i: 8"
+                hidden
+              >
+                <span class="start-song-name"
+                  >ハッピーバースデー（ピアノ）</span
+                >
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
               </button>
-              <button class="start-song-item" data-song="fur_elise" style="--i: 8" hidden>
+              <button
+                class="start-song-item"
+                data-song="fur_elise"
+                style="--i: 8"
+                hidden
+              >
                 <span class="start-song-name">エリーゼのために</span>
-                <span class="start-song-meta"><span class="start-song-count"></span></span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
               </button>
-              <button class="start-song-item" data-song="furusato" style="--i: 4">
+              <button
+                class="start-song-item"
+                data-song="furusato"
+                style="--i: 4"
+              >
                 <span class="start-song-name">ふるさと</span>
-                <span class="start-song-meta"><span class="start-song-count"></span></span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
               </button>
-              <button class="start-song-item" data-song="if_youre_happy" style="--i: 10" hidden>
-                <span class="start-song-name">If You're Happy And You Know It</span>
-                <span class="start-song-meta"><span class="start-song-count"></span></span>
+              <button
+                class="start-song-item"
+                data-song="if_youre_happy"
+                style="--i: 10"
+                hidden
+              >
+                <span class="start-song-name"
+                  >If You're Happy And You Know It</span
+                >
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
               </button>
-              <button class="start-song-item" data-song="free" style="--i: 11" hidden>
+              <button
+                class="start-song-item"
+                data-song="free"
+                style="--i: 11"
+                hidden
+              >
                 <span class="start-song-name">フリー演奏（ドレミファソ）</span>
                 <span class="start-song-meta"></span>
               </button>
             </div>
           </div>
-          <button id="start-play-btn" class="start-play-btn" type="button" aria-label="スタート">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg>
+          <button
+            id="start-play-btn"
+            class="start-play-btn"
+            type="button"
+            aria-label="スタート"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor" />
+            </svg>
             <span id="start-play-text">スタート</span>
           </button>
         </div>
       </div>
 
-
       <!-- タップ起動フォールバック（Autoplay Policy対策・白黒ミニマル） -->
       <div id="camera-tap-prompt" class="camera-tap-prompt hidden">
-        <button id="camera-tap-btn" class="camera-tap-btn" aria-label="カメラを開始">
+        <button
+          id="camera-tap-btn"
+          class="camera-tap-btn"
+          aria-label="カメラを開始"
+        >
           <span class="camera-tap-icon">▶</span>
           <span class="camera-tap-text">タップしてカメラを開始</span>
         </button>
@@ -226,23 +474,39 @@
       <!-- アプリ内ブラウザ（WebView）誘導モーダル（白黒ミニマル） -->
       <div id="inapp-browser-modal" class="inapp-browser-modal hidden">
         <div class="inapp-browser-card">
-          <div class="inapp-browser-badge" id="inapp-browser-badge">IN-APP BROWSER DETECTED</div>
+          <div class="inapp-browser-badge" id="inapp-browser-badge">
+            IN-APP BROWSER DETECTED
+          </div>
           <div class="inapp-browser-title">標準ブラウザで開いてください</div>
           <p class="inapp-browser-desc" id="inapp-browser-desc">
             LINEやXなどのアプリ内ブラウザでは、セキュリティ制限によりカメラが動作しない場合があります。<br />
             Safari（iOS）または Chrome（Android）でお試しください。
           </p>
           <div class="inapp-browser-actions">
-            <a id="inapp-open-external-btn" class="inapp-btn inapp-btn-primary hidden" href="#" target="_blank" rel="noopener noreferrer">
+            <a
+              id="inapp-open-external-btn"
+              class="inapp-btn inapp-btn-primary hidden"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               外部ブラウザで開く
             </a>
-            <button id="inapp-copy-url-btn" class="inapp-btn">URLをコピー</button>
-            <button id="inapp-continue-btn" class="inapp-btn inapp-btn-secondary">このまま試す</button>
+            <button id="inapp-copy-url-btn" class="inapp-btn">
+              URLをコピー
+            </button>
+            <button
+              id="inapp-continue-btn"
+              class="inapp-btn inapp-btn-secondary"
+            >
+              このまま試す
+            </button>
           </div>
-          <div id="inapp-copy-toast" class="inapp-copy-toast hidden">URLをクリップボードにコピーしました</div>
+          <div id="inapp-copy-toast" class="inapp-copy-toast hidden">
+            URLをクリップボードにコピーしました
+          </div>
         </div>
       </div>
-
 
       <!-- デバッグHUD（左下） -->
       <div id="debug-panel" class="debug-panel">
@@ -304,14 +568,29 @@
         <div class="debug-row">
           <span class="debug-label">CSV:</span>
           <span id="csv-status" class="debug-val">読み込み中...</span>
-          <label class="csv-upload-btn" title="手元のCSVファイルを追加で読み込む">
+          <label
+            class="csv-upload-btn"
+            title="手元のCSVファイルを追加で読み込む"
+          >
             +FILE
-            <input type="file" id="csv-file-input" multiple accept=".csv" class="hidden" />
+            <input
+              type="file"
+              id="csv-file-input"
+              multiple
+              accept=".csv"
+              class="hidden"
+            />
           </label>
         </div>
         <div class="debug-row">
           <span class="debug-label">SOUND:</span>
-          <button id="test-sound-btn" class="csv-upload-btn" title="打鍵音のテスト再生">TEST SOUND</button>
+          <button
+            id="test-sound-btn"
+            class="csv-upload-btn"
+            title="打鍵音のテスト再生"
+          >
+            TEST SOUND
+          </button>
         </div>
         <div id="error-box" class="debug-error hidden"></div>
       </div>
