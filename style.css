@@ -1268,32 +1268,6 @@ body.finger-number-mode .finger-num-label {
   margin-left: 2px;
 }
 
-.start-preview-unlock-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: none;
-  background: var(--seg-bg, rgba(0, 0, 0, 0.1));
-  color: var(--card-fg, #0b0b0b);
-  flex: none;
-  cursor: pointer;
-  pointer-events: auto;
-  transition: transform 0.14s ease, opacity 0.2s ease, background-color 0.2s ease;
-}
-.start-preview-unlock-btn:active {
-  transform: scale(0.9);
-}
-.start-preview-unlock-btn.hidden {
-  display: none;
-}
-.start-preview-unlock-btn svg {
-  width: 17px;
-  height: 17px;
-}
-
 .start-center-meta {
   display: inline-flex;
   align-items: center;

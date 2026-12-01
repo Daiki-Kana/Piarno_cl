@@ -3551,13 +3551,6 @@ function playPreviewStep(target, song) {
   }
 }
 
-function syncPreviewUnlockBtn() {
-  const btn = document.getElementById("start-preview-unlock-btn");
-  if (!btn) return;
-  const locked = Tone.context.state !== "running";
-  btn.classList.toggle("hidden", !locked);
-}
-
 async function startMenuPreview(songId, delayMs = 700) {
   if (!startModal || startModal.classList.contains("hidden") || playMode || isStartingPlay) return;
   const song = SONGS[songId];
@@ -3568,11 +3561,8 @@ async function startMenuPreview(songId, delayMs = 700) {
   if (menuPreviewSongId === songId && menuPreviewTimers.length > 0) return;
 
   stopMenuPreview(true);
-  syncPreviewUnlockBtn();
 
   if (Tone.context.state !== "running") {
-    // ユーザー操作前の自動再生ブロック時は待機せず、statechange で running になった瞬間に開始する
-    Tone.start().catch(() => {});
     return;
   }
 
@@ -3774,26 +3764,23 @@ function setupStartModal() {
     }
   });
 
-  // 音声コンテキストが running になった瞬間にスピーカーボタンを隠し、プレビューを自動開始する
+  // 音声コンテキストが running になった瞬間にプレビューを自動開始する
   Tone.getContext().on("statechange", (state) => {
-    syncPreviewUnlockBtn();
     if (state === "running" && startModal && !startModal.classList.contains("hidden") && !playMode && !isStartingPlay && !menuPreviewSongId) {
       startMenuPreview(selectedStartSongId);
     }
   });
 
-  // 画面のどこをタップ／操作しても音声コンテキストを有効化し、ミュート解除＋プレビュー開始する
+  // 画面のどこをタップ／操作しても音声コンテキストを有効化し、プレビュー開始する
   const unlockAndPreview = (e) => {
     if (!startModal || startModal.classList.contains("hidden") || isStartingPlay) return;
     if (e && e.target && e.target.closest && e.target.closest("#start-play-btn")) return;
     ensureAudioContext();
     if (Tone.context.state === "running") {
-      syncPreviewUnlockBtn();
       if (!menuPreviewSongId) startMenuPreview(selectedStartSongId);
       return;
     }
     Tone.start().then(() => {
-      syncPreviewUnlockBtn();
       if (Tone.context.state === "running" && !startModal.classList.contains("hidden") && !playMode && !isStartingPlay && !menuPreviewSongId) {
         startMenuPreview(selectedStartSongId);
       }
@@ -3804,21 +3791,6 @@ function setupStartModal() {
   window.addEventListener("touchend", unlockAndPreview, { capture: true, passive: true });
   window.addEventListener("click", unlockAndPreview, { capture: true });
   window.addEventListener("keydown", unlockAndPreview, { capture: true });
-
-  const previewUnlockBtn = document.getElementById("start-preview-unlock-btn");
-  if (previewUnlockBtn) {
-    previewUnlockBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      ensureAudioContext();
-      Tone.start().then(() => {
-        syncPreviewUnlockBtn();
-        if (Tone.context.state === "running") {
-          startMenuPreview(selectedStartSongId, 120);
-        }
-      }).catch(() => {});
-    });
-  }
-  syncPreviewUnlockBtn();
 
   window.addEventListener("resize", renderSlots);
   setSelectedIndex(currentIndex);
