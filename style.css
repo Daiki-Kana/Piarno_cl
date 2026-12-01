@@ -1206,11 +1206,13 @@ body.finger-number-mode .finger-num-label {
   inset: 0;
   background-image: var(--card-art, none);
   background-repeat: no-repeat;
-  background-position: right 14px center;
-  background-size: auto 92%;
-  opacity: var(--card-art-opacity, 0.16);
+  background-position: right center;
+  background-size: cover;
+  opacity: var(--card-art-opacity, 0.36);
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.48) 44%, rgba(0, 0, 0, 1) 82%);
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.48) 44%, rgba(0, 0, 0, 1) 82%);
   pointer-events: none;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.35s ease;
 }
 
 .start-center-card > * {
@@ -2227,13 +2229,13 @@ body.positioning .song-progress-bar {
    ========================================================================== */
 .start-card[data-song-theme="ode_to_joy"],
 .start-center-card[data-song-theme="ode_to_joy"] {
-  --menu-bg: radial-gradient(circle at 50% 42%, rgba(235, 198, 120, 0.22) 0%, rgba(28, 24, 16, 0.4) 55%, transparent 80%);
+  --menu-bg: radial-gradient(circle at 50% 42%, rgba(235, 198, 120, 0.24) 0%, rgba(28, 24, 16, 0.44) 55%, transparent 80%);
   --card-bg: linear-gradient(135deg, #fffdf7 0%, #f6ebd4 100%);
   --card-fg: #1b1710;
   --card-sub: #6b5d45;
-  --card-ring: rgba(246, 224, 173, 0.45);
-  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Ccircle cx='115' cy='80' r='64' fill='none' stroke='%23b6892d' stroke-width='2'/%3E%3Ccircle cx='115' cy='80' r='44' fill='none' stroke='%23b6892d' stroke-width='2'/%3E%3Ccircle cx='115' cy='80' r='22' fill='%23b6892d'/%3E%3C/svg%3E");
-  --card-art-opacity: 0.16;
+  --card-ring: rgba(246, 224, 173, 0.48);
+  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 180' preserveAspectRatio='xMaxYMid slice'%3E%3Cdefs%3E%3CradialGradient id='g1' cx='78%25' cy='46%25' r='45%25'%3E%3Cstop offset='0%25' stop-color='%23f5c96b' stop-opacity='0.75'/%3E%3Cstop offset='100%25' stop-color='%23b6892d' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='330' cy='82' r='88' fill='url(%23g1)'/%3E%3Cg fill='none' stroke='%23a67822' stroke-opacity='0.42'%3E%3Cpath d='M110 148 Q220 96 420 118' stroke-width='1.2'/%3E%3Cpath d='M110 156 Q220 104 420 126' stroke-width='1.2'/%3E%3Cpath d='M110 164 Q220 112 420 134' stroke-width='1.2'/%3E%3Cpath d='M110 172 Q220 120 420 142' stroke-width='1.2'/%3E%3Ccircle cx='330' cy='82' r='64' stroke-width='1.5' stroke-dasharray='4 5'/%3E%3Ccircle cx='330' cy='82' r='44' stroke-width='1.5'/%3E%3C/g%3E%3Cg fill='%239b6e19'%3E%3Cellipse cx='292' cy='116' rx='7' ry='5' transform='rotate(-18 292 116)'/%3E%3Crect x='297' y='74' width='2.4' height='42' rx='1'/%3E%3Cellipse cx='324' cy='106' rx='7' ry='5' transform='rotate(-18 324 106)'/%3E%3Crect x='329' y='64' width='2.4' height='42' rx='1'/%3E%3Cpolygon points='297,74 331.4,64 331.4,71 297,81'/%3E%3Cpath d='M368 38 L371 46 L379 49 L371 52 L368 60 L365 52 L357 49 L365 46 Z' fill-opacity='0.7'/%3E%3Cpath d='M262 34 L264 39 L269 41 L264 43 L262 48 L260 43 L255 41 L260 39 Z' fill-opacity='0.55'/%3E%3C/g%3E%3C/svg%3E");
+  --card-art-opacity: 0.48;
   --seg-bg: rgba(110, 86, 40, 0.14);
   --seg-fg: #3b2f1a;
   --seg-active-bg: #1b1710;
@@ -2242,13 +2244,13 @@ body.positioning .song-progress-bar {
 
 .start-card[data-song-theme="the_entertainer"],
 .start-center-card[data-song-theme="the_entertainer"] {
-  --menu-bg: radial-gradient(circle at 50% 42%, rgba(214, 148, 76, 0.22) 0%, rgba(30, 20, 14, 0.45) 55%, transparent 80%);
+  --menu-bg: radial-gradient(circle at 50% 42%, rgba(214, 148, 76, 0.24) 0%, rgba(30, 20, 14, 0.45) 55%, transparent 80%);
   --card-bg: linear-gradient(135deg, #fdf6eb 0%, #f0dcc0 100%);
   --card-fg: #1d140c;
   --card-sub: #6c4f33;
-  --card-ring: rgba(236, 193, 134, 0.42);
-  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cg fill='%238c5420'%3E%3Crect x='56' y='18' width='12' height='124' rx='4'/%3E%3Crect x='76' y='18' width='12' height='124' rx='4'/%3E%3Crect x='96' y='18' width='12' height='124' rx='4'/%3E%3Crect x='116' y='18' width='12' height='124' rx='4'/%3E%3Crect x='64' y='18' width='8' height='74' rx='3' fill='%232e1a0a'/%3E%3Crect x='84' y='18' width='8' height='74' rx='3' fill='%232e1a0a'/%3E%3Crect x='104' y='18' width='8' height='74' rx='3' fill='%232e1a0a'/%3E%3C/g%3E%3C/svg%3E");
-  --card-art-opacity: 0.14;
+  --card-ring: rgba(236, 193, 134, 0.45);
+  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 180' preserveAspectRatio='xMaxYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='g2' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23c67c32' stop-opacity='0.22'/%3E%3Cstop offset='100%25' stop-color='%235a3010' stop-opacity='0.48'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='250,0 420,0 420,180 190,180' fill='url(%23g2)'/%3E%3Cg transform='translate(228, 32) rotate(-14)'%3E%3Crect x='0' y='0' width='168' height='118' rx='8' fill='%232e1a0a' fill-opacity='0.88'/%3E%3Cg fill='%23fff8ee'%3E%3Crect x='10' y='12' width='18' height='94' rx='3'/%3E%3Crect x='31' y='12' width='18' height='94' rx='3'/%3E%3Crect x='52' y='12' width='18' height='94' rx='3'/%3E%3Crect x='73' y='12' width='18' height='94' rx='3'/%3E%3Crect x='94' y='12' width='18' height='94' rx='3'/%3E%3Crect x='115' y='12' width='18' height='94' rx='3'/%3E%3Crect x='136' y='12' width='18' height='94' rx='3'/%3E%3C/g%3E%3Cg fill='%231e1005'%3E%3Crect x='23' y='12' width='12' height='56' rx='2'/%3E%3Crect x='44' y='12' width='12' height='56' rx='2'/%3E%3Crect x='86' y='12' width='12' height='56' rx='2'/%3E%3Crect x='107' y='12' width='12' height='56' rx='2'/%3E%3Crect x='128' y='12' width='12' height='56' rx='2'/%3E%3C/g%3E%3C/g%3E%3Ccircle cx='382' cy='34' r='16' fill='none' stroke='%238c5420' stroke-width='1.6' stroke-opacity='0.45'/%3E%3C/svg%3E");
+  --card-art-opacity: 0.34;
   --seg-bg: rgba(92, 58, 26, 0.14);
   --seg-fg: #3a2410;
   --seg-active-bg: #1d140c;
@@ -2257,13 +2259,13 @@ body.positioning .song-progress-bar {
 
 .start-card[data-song-theme="saints"],
 .start-center-card[data-song-theme="saints"] {
-  --menu-bg: radial-gradient(circle at 50% 42%, rgba(72, 118, 214, 0.28) 0%, rgba(12, 18, 38, 0.55) 55%, transparent 82%);
+  --menu-bg: radial-gradient(circle at 50% 42%, rgba(72, 118, 214, 0.3) 0%, rgba(12, 18, 38, 0.56) 55%, transparent 82%);
   --card-bg: linear-gradient(135deg, #162244 0%, #243b6b 58%, #34497a 100%);
   --card-fg: #f7f9ff;
   --card-sub: #b8c8ec;
-  --card-ring: rgba(128, 168, 255, 0.36);
-  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M30 130 L135 28 L150 58 Z' fill='%23ffd27d'/%3E%3Ccircle cx='122' cy='46' r='26' fill='none' stroke='%23ffd27d' stroke-width='2.5'/%3E%3C/svg%3E");
-  --card-art-opacity: 0.22;
+  --card-ring: rgba(128, 168, 255, 0.38);
+  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 180' preserveAspectRatio='xMaxYMid slice'%3E%3Cdefs%3E%3CradialGradient id='g3' cx='75%25' cy='35%25' r='55%25'%3E%3Cstop offset='0%25' stop-color='%23ffd27d' stop-opacity='0.42'/%3E%3Cstop offset='100%25' stop-color='%23ffd27d' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect x='210' y='0' width='210' height='180' fill='url(%23g3)'/%3E%3Cg fill='%230d152c' fill-opacity='0.65'%3E%3Crect x='240' y='118' width='28' height='62'/%3E%3Crect x='272' y='98' width='34' height='82'/%3E%3Crect x='310' y='110' width='30' height='70'/%3E%3Crect x='344' y='88' width='40' height='92'/%3E%3Crect x='388' y='106' width='32' height='74'/%3E%3C/g%3E%3Cg fill='%23ffd27d' fill-opacity='0.55'%3E%3Crect x='282' y='112' width='5' height='7' rx='1'/%3E%3Crect x='293' y='112' width='5' height='7' rx='1'/%3E%3Crect x='354' y='102' width='6' height='8' rx='1'/%3E%3Crect x='368' y='102' width='6' height='8' rx='1'/%3E%3Crect x='354' y='120' width='6' height='8' rx='1'/%3E%3C/g%3E%3Cg transform='translate(245, 58) rotate(-20)' fill='%23ffd27d'%3E%3Crect x='0' y='12' width='74' height='6' rx='3'/%3E%3Crect x='26' y='2' width='24' height='10' rx='2'/%3E%3Cpath d='M72 10 L108 -6 L108 36 L72 20 Z'/%3E%3Cellipse cx='108' cy='15' rx='5' ry='21' fill='%23ffe6ab'/%3E%3C/g%3E%3Cpath d='M365 34 Q388 46 376 70' fill='none' stroke='%23ffd27d' stroke-width='2' stroke-opacity='0.65'/%3E%3Cpath d='M377 24 Q408 42 392 78' fill='none' stroke='%23ffd27d' stroke-width='1.5' stroke-opacity='0.45'/%3E%3C/svg%3E");
+  --card-art-opacity: 0.56;
   --seg-bg: rgba(255, 255, 255, 0.16);
   --seg-fg: #e2ebff;
   --seg-active-bg: #f7f9ff;
@@ -2272,13 +2274,13 @@ body.positioning .song-progress-bar {
 
 .start-card[data-song-theme="happy_birthday"],
 .start-center-card[data-song-theme="happy_birthday"] {
-  --menu-bg: radial-gradient(circle at 50% 42%, rgba(235, 148, 168, 0.24) 0%, rgba(34, 16, 22, 0.45) 55%, transparent 82%);
+  --menu-bg: radial-gradient(circle at 50% 42%, rgba(235, 148, 168, 0.25) 0%, rgba(34, 16, 22, 0.45) 55%, transparent 82%);
   --card-bg: linear-gradient(135deg, #fff7f9 0%, #f8dce4 100%);
   --card-fg: #261219;
   --card-sub: #7a4b5a;
   --card-ring: rgba(248, 188, 206, 0.48);
-  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Ccircle cx='110' cy='52' r='22' fill='%23d46a88'/%3E%3Ccircle cx='80' cy='102' r='14' fill='%23d46a88'/%3E%3Ccircle cx='132' cy='112' r='10' fill='%23d46a88'/%3E%3C/svg%3E");
-  --card-art-opacity: 0.16;
+  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 180' preserveAspectRatio='xMaxYMid slice'%3E%3Cdefs%3E%3CradialGradient id='g4' cx='78%25' cy='42%25' r='40%25'%3E%3Cstop offset='0%25' stop-color='%23ffcf70' stop-opacity='0.55'/%3E%3Cstop offset='100%25' stop-color='%23ffcf70' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='330' cy='72' r='74' fill='url(%23g4)'/%3E%3Cpath d='M160 22 Q220 54 275 28 T390 36' fill='none' stroke='%23d46a88' stroke-width='2' stroke-opacity='0.45'/%3E%3Cg transform='translate(284, 58)'%3E%3Crect x='22' y='14' width='6' height='26' rx='2' fill='%23e88aa4'/%3E%3Crect x='43' y='10' width='6' height='30' rx='2' fill='%23e88aa4'/%3E%3Crect x='64' y='14' width='6' height='26' rx='2' fill='%23e88aa4'/%3E%3Cpath d='M25 2 C29 7 29 12 25 14 C21 12 21 7 25 2 Z' fill='%23f5a623'/%3E%3Cpath d='M46 -2 C50 3 50 8 46 10 C42 8 42 3 46 -2 Z' fill='%23f5a623'/%3E%3Cpath d='M67 2 C71 7 71 12 67 14 C63 12 63 7 67 2 Z' fill='%23f5a623'/%3E%3Crect x='8' y='40' width='76' height='28' rx='6' fill='%23d46a88'/%3E%3Cpath d='M8 48 Q20 56 32 48 T56 48 T84 48 L84 40 Q84 36 80 36 L12 36 Q8 36 8 40 Z' fill='%23fff8fa'/%3E%3Crect x='0' y='68' width='92' height='36' rx='8' fill='%23b84d6c'/%3E%3C/g%3E%3Ccircle cx='248' cy='48' r='5' fill='%23d46a88' fill-opacity='0.4'/%3E%3Ccircle cx='392' cy='112' r='7' fill='%23d46a88' fill-opacity='0.35'/%3E%3C/svg%3E");
+  --card-art-opacity: 0.45;
   --seg-bg: rgba(122, 75, 90, 0.14);
   --seg-fg: #4a2330;
   --seg-active-bg: #261219;
@@ -2287,13 +2289,13 @@ body.positioning .song-progress-bar {
 
 .start-card[data-song-theme="furusato"],
 .start-center-card[data-song-theme="furusato"] {
-  --menu-bg: radial-gradient(circle at 50% 42%, rgba(196, 128, 108, 0.22) 0%, rgba(22, 24, 38, 0.5) 55%, transparent 82%);
+  --menu-bg: radial-gradient(circle at 50% 42%, rgba(196, 128, 108, 0.24) 0%, rgba(22, 24, 38, 0.5) 55%, transparent 82%);
   --card-bg: linear-gradient(160deg, #f9efe8 0%, #ebd2c4 52%, #d5c9d8 100%);
   --card-fg: #1e1922;
   --card-sub: #64535c;
-  --card-ring: rgba(228, 188, 172, 0.42);
-  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 120'%3E%3Ccircle cx='146' cy='40' r='18' fill='%23c86446'/%3E%3Cpath d='M0 120 L52 68 L96 98 L142 56 L200 120 Z' fill='%235a4b68'/%3E%3C/svg%3E");
-  --card-art-opacity: 0.18;
+  --card-ring: rgba(228, 188, 172, 0.45);
+  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 180' preserveAspectRatio='xMaxYMid slice'%3E%3Cdefs%3E%3CradialGradient id='g5' cx='74%25' cy='38%25' r='35%25'%3E%3Cstop offset='0%25' stop-color='%23e8845c' stop-opacity='0.8'/%3E%3Cstop offset='100%25' stop-color='%23e8845c' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='312' cy='68' r='54' fill='url(%23g5)'/%3E%3Ccircle cx='312' cy='68' r='22' fill='%23d66844' fill-opacity='0.85'/%3E%3Cpath d='M130 142 Q205 92 275 120 T420 96 L420 180 L130 180 Z' fill='%2378647d' fill-opacity='0.45'/%3E%3Cpath d='M180 156 Q255 104 332 132 T420 116 L420 180 L180 180 Z' fill='%234c3c58' fill-opacity='0.7'/%3E%3Cpath d='M250 180 Q315 150 360 158 T420 148 L420 180 Z' fill='%232e2438' fill-opacity='0.78'/%3E%3Cpath d='M240 166 Q296 156 346 164' fill='none' stroke='%23f6ccb8' stroke-width='2' stroke-opacity='0.6'/%3E%3C/svg%3E");
+  --card-art-opacity: 0.52;
   --seg-bg: rgba(74, 58, 72, 0.14);
   --seg-fg: #342934;
   --seg-active-bg: #1e1922;
@@ -2302,13 +2304,13 @@ body.positioning .song-progress-bar {
 
 .start-card[data-song-theme="jinglebells"],
 .start-center-card[data-song-theme="jinglebells"] {
-  --menu-bg: radial-gradient(circle at 50% 42%, rgba(44, 132, 92, 0.28) 0%, rgba(10, 26, 20, 0.55) 55%, transparent 82%);
+  --menu-bg: radial-gradient(circle at 50% 42%, rgba(44, 132, 92, 0.3) 0%, rgba(10, 26, 20, 0.56) 55%, transparent 82%);
   --card-bg: linear-gradient(135deg, #103526 0%, #1d543d 62%, #296b50 100%);
   --card-fg: #f4fbf7;
   --card-sub: #b3dac8;
-  --card-ring: rgba(112, 212, 168, 0.36);
-  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cg stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round'%3E%3Cline x1='105' y1='24' x2='105' y2='136'/%3E%3Cline x1='49' y1='80' x2='161' y2='80'/%3E%3Cline x1='65' y1='40' x2='145' y2='120'/%3E%3Cline x1='145' y1='40' x2='65' y2='120'/%3E%3C/g%3E%3C/svg%3E");
-  --card-art-opacity: 0.18;
+  --card-ring: rgba(112, 212, 168, 0.38);
+  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 180' preserveAspectRatio='xMaxYMid slice'%3E%3Cg fill='%230b261b' fill-opacity='0.72'%3E%3Cpolygon points='308,34 274,104 294,104 264,158 352,158 322,104 342,104'/%3E%3Cpolygon points='376,52 348,112 364,112 340,158 412,158 388,112 404,112'/%3E%3C/g%3E%3Cpath d='M200 156 Q310 138 420 152 L420 180 L200 180 Z' fill='%23e8f8f0' fill-opacity='0.28'/%3E%3Cg stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-opacity='0.75'%3E%3Cline x1='262' y1='34' x2='262' y2='62'/%3E%3Cline x1='248' y1='48' x2='276' y2='48'/%3E%3Cline x1='252' y1='38' x2='272' y2='58'/%3E%3Cline x1='272' y1='38' x2='252' y2='58'/%3E%3Cline x1='352' y1='22' x2='352' y2='44'/%3E%3Cline x1='341' y1='33' x2='363' y2='33'/%3E%3Cline x1='344' y1='25' x2='360' y2='41'/%3E%3Cline x1='360' y1='25' x2='344' y2='41'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='0.55'%3E%3Ccircle cx='226' cy='72' r='2.5'/%3E%3Ccircle cx='290' cy='26' r='2'/%3E%3Ccircle cx='396' cy='46' r='2.8'/%3E%3Ccircle cx='324' cy='86' r='2'/%3E%3C/g%3E%3C/svg%3E");
+  --card-art-opacity: 0.52;
   --seg-bg: rgba(255, 255, 255, 0.16);
   --seg-fg: #dcf2e7;
   --seg-active-bg: #f4fbf7;
@@ -2317,13 +2319,13 @@ body.positioning .song-progress-bar {
 
 .start-card[data-song-theme="oshogatsu"],
 .start-center-card[data-song-theme="oshogatsu"] {
-  --menu-bg: radial-gradient(circle at 50% 42%, rgba(214, 72, 56, 0.24) 0%, rgba(28, 14, 12, 0.5) 55%, transparent 82%);
+  --menu-bg: radial-gradient(circle at 50% 42%, rgba(214, 72, 56, 0.25) 0%, rgba(28, 14, 12, 0.5) 55%, transparent 82%);
   --card-bg: linear-gradient(135deg, #fffaf4 0%, #fae6da 100%);
   --card-fg: #24100d;
   --card-sub: #7a423a;
-  --card-ring: rgba(226, 98, 76, 0.42);
-  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Ccircle cx='118' cy='62' r='34' fill='%23d43c2c'/%3E%3Cpath d='M52 140 A70 70 0 0 1 160 140 Z' fill='%23d4a138'/%3E%3C/svg%3E");
-  --card-art-opacity: 0.2;
+  --card-ring: rgba(226, 98, 76, 0.44);
+  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 180' preserveAspectRatio='xMaxYMid slice'%3E%3Cdefs%3E%3CradialGradient id='g7' cx='78%25' cy='44%25' r='36%25'%3E%3Cstop offset='0%25' stop-color='%23f5b841' stop-opacity='0.55'/%3E%3Cstop offset='100%25' stop-color='%23f5b841' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='328' cy='78' r='68' fill='url(%23g7)'/%3E%3Ccircle cx='328' cy='74' r='28' fill='%23d43c2c'/%3E%3Cpath d='M218 164 L298 84 L322 104 L344 84 L420 164 Z' fill='%234a5468' fill-opacity='0.82'/%3E%3Cpath d='M298 84 L310 100 L322 92 L334 100 L344 84 L322 104 Z' fill='%23ffffff' fill-opacity='0.92'/%3E%3Cpath d='M180 132 Q232 122 276 132 T364 132' fill='none' stroke='%23d4a138' stroke-width='2.5' stroke-opacity='0.75'/%3E%3Cpath d='M238 42 Q268 38 290 48' fill='none' stroke='%23d4a138' stroke-width='2' stroke-opacity='0.6'/%3E%3C/svg%3E");
+  --card-art-opacity: 0.48;
   --seg-bg: rgba(140, 48, 36, 0.14);
   --seg-fg: #4a1c16;
   --seg-active-bg: #24100d;
@@ -2332,13 +2334,13 @@ body.positioning .song-progress-bar {
 
 .start-card[data-song-theme="takibi"],
 .start-center-card[data-song-theme="takibi"] {
-  --menu-bg: radial-gradient(circle at 50% 42%, rgba(224, 108, 42, 0.28) 0%, rgba(26, 14, 10, 0.58) 55%, transparent 82%);
+  --menu-bg: radial-gradient(circle at 50% 42%, rgba(224, 108, 42, 0.3) 0%, rgba(26, 14, 10, 0.58) 55%, transparent 82%);
   --card-bg: linear-gradient(135deg, #211512 0%, #3d2117 58%, #5b2e1b 100%);
   --card-fg: #fff6ee;
   --card-sub: #e6bfa6;
-  --card-ring: rgba(242, 134, 68, 0.38);
-  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M108 18 C134 56 144 82 140 108 C136 132 118 144 96 144 C74 144 60 128 62 104 C64 84 82 68 86 48 C96 58 106 44 108 18 Z' fill='%23ff8a3d'/%3E%3Cpath d='M102 68 C118 92 122 108 116 122 C110 132 96 136 86 128 C78 120 82 100 102 68 Z' fill='%23ffd27d'/%3E%3C/svg%3E");
-  --card-art-opacity: 0.24;
+  --card-ring: rgba(242, 134, 68, 0.4);
+  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 180' preserveAspectRatio='xMaxYMid slice'%3E%3Cdefs%3E%3CradialGradient id='g8' cx='78%25' cy='68%25' r='45%25'%3E%3Cstop offset='0%25' stop-color='%23ff943d' stop-opacity='0.55'/%3E%3Cstop offset='100%25' stop-color='%23ff943d' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='326' cy='118' r='88' fill='url(%23g8)'/%3E%3Cpath d='M330 34 C358 72 368 96 362 122 C356 144 338 154 318 154 C298 154 282 140 284 118 C286 98 304 82 308 62 C318 72 328 58 330 34 Z' fill='%23ff7828' fill-opacity='0.88'/%3E%3Cpath d='M324 72 C340 98 344 116 338 132 C332 144 316 148 306 138 C298 128 304 106 324 72 Z' fill='%23ffd26a' fill-opacity='0.92'/%3E%3Cg stroke='%2321100a' stroke-width='9' stroke-linecap='round'%3E%3Cline x1='266' y1='154' x2='376' y2='142'/%3E%3Cline x1='276' y1='138' x2='372' y2='158'/%3E%3C/g%3E%3Cg fill='%23ffd27d' fill-opacity='0.82'%3E%3Ccircle cx='292' cy='48' r='2.5'/%3E%3Ccircle cx='356' cy='36' r='2'/%3E%3Ccircle cx='372' cy='62' r='3'/%3E%3Ccircle cx='306' cy='26' r='1.8'/%3E%3C/g%3E%3C/svg%3E");
+  --card-art-opacity: 0.58;
   --seg-bg: rgba(255, 255, 255, 0.15);
   --seg-fg: #fce6d6;
   --seg-active-bg: #fff6ee;

@@ -3551,7 +3551,7 @@ function playPreviewStep(target, song) {
   }
 }
 
-async function startMenuPreview(songId, delayMs = 180) {
+async function startMenuPreview(songId, delayMs = 700) {
   if (!startModal || startModal.classList.contains("hidden") || playMode || isStartingPlay) return;
   const song = SONGS[songId];
   if (!song || song.free || !Array.isArray(song.sequence) || song.sequence.length === 0) {
@@ -3767,11 +3767,11 @@ function setupStartModal() {
     if (Tone.context.state !== "running") {
       Promise.resolve(ensureAudioContext()).then(() => {
         if (Tone.context.state === "running") {
-          startMenuPreview(selectedStartSongId, 60);
+          startMenuPreview(selectedStartSongId);
         }
       });
     } else if (!menuPreviewSongId) {
-      startMenuPreview(selectedStartSongId, 60);
+      startMenuPreview(selectedStartSongId);
     }
   };
   startModal.addEventListener("pointerdown", unlockAndPreview);
