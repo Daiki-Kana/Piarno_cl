@@ -3782,21 +3782,28 @@ function setupStartModal() {
     }
   });
 
-  // ユーザー操作（タップ・スワイプ終端・クリック・キー操作）で音声コンテキストを有効化し、プレビューを開始する
+  // 画面のどこをタップ／操作しても音声コンテキストを有効化し、ミュート解除＋プレビュー開始する
   const unlockAndPreview = (e) => {
     if (!startModal || startModal.classList.contains("hidden") || isStartingPlay) return;
     if (e && e.target && e.target.closest && e.target.closest("#start-play-btn")) return;
     ensureAudioContext();
-    syncPreviewUnlockBtn();
-    if (Tone.context.state === "running" && !menuPreviewSongId) {
-      startMenuPreview(selectedStartSongId);
+    if (Tone.context.state === "running") {
+      syncPreviewUnlockBtn();
+      if (!menuPreviewSongId) startMenuPreview(selectedStartSongId);
+      return;
     }
+    Tone.start().then(() => {
+      syncPreviewUnlockBtn();
+      if (Tone.context.state === "running" && !startModal.classList.contains("hidden") && !playMode && !isStartingPlay && !menuPreviewSongId) {
+        startMenuPreview(selectedStartSongId);
+      }
+    }).catch(() => {});
   };
-  startModal.addEventListener("pointerdown", unlockAndPreview);
-  startModal.addEventListener("pointerup", unlockAndPreview);
-  startModal.addEventListener("touchend", unlockAndPreview, { passive: true });
-  startModal.addEventListener("click", unlockAndPreview);
-  window.addEventListener("keydown", unlockAndPreview);
+  window.addEventListener("pointerdown", unlockAndPreview, { capture: true });
+  window.addEventListener("pointerup", unlockAndPreview, { capture: true });
+  window.addEventListener("touchend", unlockAndPreview, { capture: true, passive: true });
+  window.addEventListener("click", unlockAndPreview, { capture: true });
+  window.addEventListener("keydown", unlockAndPreview, { capture: true });
 
   const previewUnlockBtn = document.getElementById("start-preview-unlock-btn");
   if (previewUnlockBtn) {
