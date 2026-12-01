@@ -2263,13 +2263,13 @@ export function getTargetFingerColor(stepIndex) {
 // 運指誘導ノーツシステム（画面上部から右下の各指先へ向かって降る光る音符）
 // ==========================================================================
 
-// 手のイラストSVG内における各指先の中央ピクセル座標（200x200 viewBox基準）
+// 手のイラストSVG内における各指先の中央ピクセル座標（436x612 viewBox基準）
 const GUIDE_FINGER_SVG_COORDS = {
-  THUMB:  { x: 42,   y: 104 },
-  INDEX:  { x: 85.5, y: 36  },
-  MIDDLE: { x: 106,  y: 24  },
-  RING:   { x: 126.5,y: 34  },
-  PINKY:  { x: 146.5,y: 52  }
+  THUMB:  { x: 24,  y: 266 },
+  INDEX:  { x: 125, y: 42  },
+  MIDDLE: { x: 234, y: 18  },
+  RING:   { x: 338, y: 40  },
+  PINKY:  { x: 414, y: 152 }
 };
 
 /**
@@ -2283,7 +2283,7 @@ export function getGuideFingerScreenPos(fingerKey) {
     return { x: window.innerWidth - 80, y: window.innerHeight - 80 };
   }
   const rect = widget.getBoundingClientRect();
-  const scale = rect.width / 200;
+  const scale = rect.width / 436;
   const c = GUIDE_FINGER_SVG_COORDS[fingerKey] || GUIDE_FINGER_SVG_COORDS.MIDDLE;
   return {
     x: rect.left + c.x * scale,
@@ -2622,33 +2622,37 @@ function layoutPlayView() {
   pipBoxMetrics.pipH = pipH;
   pipBoxMetrics.rawAspect = rawAspect;
 
+  const HAND_ASPECT = 612 / 436;
   let S, handLeft, handTop;
   let width, left, topY, playedZone, hitY;
 
   if (portrait) {
-    // 縦画面：上部プレビューの下にノーツレーン、下部に右手ガイドを配置
-    S = Math.round(Math.min(W * 0.76, H * 0.30, 320));
-    handLeft = Math.round((W - S) / 2);
-    handTop = Math.round(H - 6 - S * 0.86);
-
+    // 縦画面：上部プレビューの下にノーツレーン、下部に手のイラストをノーツ通過ラインギリギリまで大きく配置
     width = Math.min(W - 24, 520);
     left = (W - width) / 2;
     topY = pipTop + pipH + 10;
-    playedZone = Math.round(Math.max(44, Math.min(76, S * 0.18)));
-    hitY = Math.max(topY + 140, handTop + S * 0.08 - 22 - playedZone);
-  } else {
-    // 横画面：上部プレビューの下にノーツレーン、下部中央に右手ガイドを配置
-    // 手のイラストは 200x200 の枠の x=36〜155, y=24〜172 に描かれている
-    S = Math.round(Math.min(H * 0.38, W * 0.72, 340));
+    const minLaneH = Math.max(130, Math.round(H * 0.2));
+    playedZone = Math.round(Math.max(44, Math.min(72, H * 0.08)));
+    const maxHandH = Math.max(120, H - 4 - (topY + minLaneH + playedZone + 4));
+    S = Math.round(Math.min(W * 0.88, maxHandH / HAND_ASPECT, 420));
+    const handH = Math.round(S * HAND_ASPECT);
     handLeft = Math.round((W - S) / 2);
-    handTop = Math.round(H - 4 - S * 0.86);
-
+    handTop = Math.round(H - 4 - handH);
+    hitY = Math.max(topY + minLaneH, handTop - 4 - playedZone);
+  } else {
+    // 横画面：上部プレビューの下にノーツレーン、下部中央に手のイラストをノーツ通過ラインギリギリまで大きく配置
     width = Math.min(W - 24, 560);
     left = (W - width) / 2;
     topY = pipTop + pipH + 10;
+    const minLaneH = Math.max(120, Math.round(H * 0.22));
     // 判定ラインの下に「弾いた音」を残して見せる帯をとる（弾いた直後にノーツが消えないように）
-    playedZone = Math.round(Math.max(46, Math.min(82, S * 0.18)));
-    hitY = Math.max(topY + 140, handTop + S * 0.08 - 26 - playedZone);
+    playedZone = Math.round(Math.max(44, Math.min(76, H * 0.09)));
+    const maxHandH = Math.max(110, H - 4 - (topY + minLaneH + playedZone + 4));
+    S = Math.round(Math.min(W * 0.72, maxHandH / HAND_ASPECT, 420));
+    const handH = Math.round(S * HAND_ASPECT);
+    handLeft = Math.round((W - S) / 2);
+    handTop = Math.round(H - 4 - handH);
+    hitY = Math.max(topY + minLaneH, handTop - 4 - playedZone);
   }
 
   if (vc) {

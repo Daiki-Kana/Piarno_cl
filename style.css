@@ -340,7 +340,7 @@ body.play-mode .ctrl-circle-btn {
   top: auto;
   left: auto;
   width: var(--hand-guide-size, 200px);
-  height: var(--hand-guide-size, 200px);
+  height: calc(var(--hand-guide-size, 200px) * 612 / 436);
   background: transparent;
   border: none;
   box-shadow: none;
@@ -425,26 +425,28 @@ body.left-hand-mode .finger-num-label {
   transition: opacity 0.15s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
-/* 選択された指（アクティブ：1本のみ指色またはシアンで鮮やかに発光） */
+/* 選択された指（アクティブ：元の輪郭や爪を透かしつつ、1本のみ鮮やかに発光） */
 .hand-finger.active .finger-path {
-  opacity: 1;
+  opacity: 0.56;
   /* 光る指はノーツ（レーン）と同じ色。色は main.js の updateHandGuideWidget が --active-finger-color に設定 */
   fill: var(--active-finger-color, #00E5FF);
-  stroke: none;
-  filter: drop-shadow(0 0 6px var(--active-finger-color, #00E5FF)) drop-shadow(0 0 14px var(--active-finger-color, #00E5FF));
+  stroke: var(--active-finger-color, #00E5FF);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 12px var(--active-finger-color, #00E5FF)) drop-shadow(0 0 24px var(--active-finger-color, #00E5FF));
 }
 
 /* 指番号ラベル（指番号ガイド表示ONのときのみ表示） */
 .finger-num-label {
   display: none;
-  font-size: 11px;
+  font-size: 28px;
   font-weight: 900;
   fill: #ffffff;
   text-anchor: middle;
   dominant-baseline: central;
   paint-order: stroke;
-  stroke: rgba(0, 0, 0, 0.78);
-  stroke-width: 2.6px;
+  stroke: rgba(0, 0, 0, 0.82);
+  stroke-width: 6px;
   stroke-linejoin: round;
   pointer-events: none;
 }
