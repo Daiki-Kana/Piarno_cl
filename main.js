@@ -2402,7 +2402,7 @@ function applyPipZoom(refBox, options = {}) {
   }
 }
 // ノーツの表示位置（曲頭からの8分音符の数）と、打鍵後の実時間再生アニメーション状態
-const NOTE_PX_PER_SEC = 210; // 1秒あたりの縦スケール（短い音も等比で伸ばして視認性を確保）
+const NOTE_PX_PER_SEC = 320; // 1秒あたりの縦スケール（短い音も等比で伸ばし、軽快なスピード感を確保）
 let viewOnset = 0;
 let activeStepPlayback = null;
 let activeStepTimerId = null;
@@ -4853,7 +4853,7 @@ function songHit(source, detail = "") {
   const totalSec = isLastStep ? durSec : ioiSec;
   activeStepTimerId = setTimeout(() => {
     completeActiveStepPlayback();
-  }, Math.round(totalSec * 1000) + 40);
+  }, Math.round(totalSec * 1000));
 }
 
 // ==========================================================================
