@@ -1152,11 +1152,11 @@ body.finger-number-mode .finger-num-label {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  padding: 2px 62px 8px 6px;
+  padding: 16px 62px 10px 6px;
 }
 
 .start-title {
-  font-size: clamp(28px, 6.5vw, 38px);
+  font-size: clamp(32px, 8vw, 46px);
   font-weight: 900;
   color: #ffffff;
   letter-spacing: 1px;
