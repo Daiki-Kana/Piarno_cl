@@ -1142,12 +1142,24 @@ body.finger-number-mode .finger-num-label {
   animation: card-out 0.4s var(--ease-out) forwards;
 }
 
+.start-header {
+  flex: none;
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 2px 62px 8px 6px;
+}
+
 .start-title {
-  font-size: 15px;
-  font-weight: 800;
-  color: #dddddd;
-  letter-spacing: 2px;
-  margin-bottom: 16px;
+  font-size: clamp(22px, 5vw, 28px);
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: 1px;
+  line-height: 1.25;
+  text-align: left;
+  margin: 0;
   animation: fade-up-in 0.5s var(--ease-out) 0.1s both;
 }
 
