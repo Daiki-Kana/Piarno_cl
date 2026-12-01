@@ -1086,7 +1086,7 @@ body.finger-number-mode .finger-num-label {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(242, 236, 224, 0.92);
+  background-color: rgba(0, 0, 0, 0.85);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
   z-index: 390;
@@ -1108,7 +1108,7 @@ body.finger-number-mode .finger-num-label {
 }
 
 .start-card {
-  background-color: #faf6ee;
+  background-color: #0d0d0d;
   border: none;
   border-radius: 20px;
   max-width: min(480px, 100%);
@@ -1119,7 +1119,6 @@ body.finger-number-mode .finger-num-label {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  box-shadow: 0 18px 44px rgba(60, 48, 35, 0.14);
   animation: card-in 0.6s var(--ease-out) both;
   transition: transform 0.45s var(--ease-out), opacity 0.45s var(--ease-out), filter 0.45s;
 }
@@ -1139,7 +1138,7 @@ body.finger-number-mode .finger-num-label {
 .start-title {
   font-size: 15px;
   font-weight: 700;
-  color: #4a3f35;
+  color: #dddddd;
   letter-spacing: 2px;
   margin-bottom: 16px;
   animation: fade-up-in 0.5s var(--ease-out) 0.1s both;
@@ -1165,7 +1164,7 @@ body.finger-number-mode .finger-num-label {
   transform: translateY(-50%);
   z-index: 5;
   background: #ffffff;
-  color: #241e18;
+  color: #0b0b0b;
   border: none;
   border-radius: 16px;
   padding: 16px 18px;
@@ -1174,7 +1173,7 @@ body.finger-number-mode .finger-num-label {
   gap: 8px;
   text-align: left;
   cursor: default;
-  box-shadow: 0 10px 28px rgba(72, 58, 42, 0.14);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
   transition: opacity 0.2s ease, transform 0.15s ease;
 }
 
@@ -1196,7 +1195,7 @@ body.finger-number-mode .finger-num-label {
   font-weight: 800;
   line-height: 1.25;
   letter-spacing: 0.4px;
-  color: #241e18;
+  color: #0b0b0b;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1210,7 +1209,7 @@ body.finger-number-mode .finger-num-label {
   height: 34px;
   border-radius: 50%;
   border: none;
-  background: #2d6a4f;
+  background: #0b0b0b;
   color: #ffffff;
   flex: none;
   cursor: pointer;
@@ -1232,14 +1231,14 @@ body.finger-number-mode .finger-num-label {
   gap: 12px;
   font-size: 12px;
   font-weight: 600;
-  color: #6b5e51;
+  color: #555555;
   letter-spacing: 0.5px;
   min-height: 16px;
 }
 .start-center-meta .start-song-level {
   font-size: 10px;
   letter-spacing: 3px;
-  color: #c47a2c;
+  color: #0b0b0b;
 }
 
 .start-center-card .start-mode-seg {
@@ -1265,11 +1264,11 @@ body.finger-number-mode .finger-num-label {
   justify-content: space-between;
   gap: 12px;
   height: 58px;
-  background-color: #ede5d8;
+  background-color: #262626;
   border: none;
   border-radius: 14px;
   padding: 0 20px;
-  color: #3a3128;
+  color: #ffffff;
   font-size: 18px;
   cursor: pointer;
   text-align: left;
@@ -1293,8 +1292,8 @@ body.finger-number-mode .finger-num-label {
 }
 
 .start-song-item:hover {
-  background-color: #e3d8c6;
-  color: #241e18;
+  background-color: #343434;
+  color: #ffffff;
 }
 
 /* 中央に選ばれているアイテムは白い固定カードの裏に隠す */
@@ -1318,7 +1317,7 @@ body.finger-number-mode .finger-num-label {
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: 0.4px;
-  color: #3a3128;
+  color: #ffffff;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1330,7 +1329,7 @@ body.finger-number-mode .finger-num-label {
   gap: 8px;
   font-size: 12px;
   font-weight: 500;
-  color: #6b5e51;
+  color: #c2c2c2;
   letter-spacing: 0.5px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1343,7 +1342,6 @@ body.finger-number-mode .finger-num-label {
 .start-song-level {
   font-size: 8px;
   letter-spacing: 2px;
-  color: #c47a2c;
 }
 
 .start-play-btn {
@@ -1357,8 +1355,8 @@ body.finger-number-mode .finger-num-label {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background-color: #2d6a4f;
-  color: #ffffff;
+  background-color: #ffffff;
+  color: #0b0b0b;
   border: none;
   border-radius: 14px;
   padding: 0 16px;
@@ -1372,12 +1370,12 @@ body.finger-number-mode .finger-num-label {
 }
 
 .start-play-btn:hover {
-  background-color: #24553f;
+  background-color: #ebebeb;
 }
 
 .start-play-btn:active {
   transform: scale(0.975);
-  background-color: #1e4634;
+  background-color: #d6d6d6;
 }
 
 .start-play-btn:disabled {
@@ -2087,7 +2085,7 @@ body.positioning .song-progress-bar {
   margin: 4px 0 0;
   padding: 4px;
   border-radius: 10px;
-  background: #efe8dc;
+  background: #ebebeb;
 }
 
 .start-mode-seg button {
@@ -2098,7 +2096,7 @@ body.positioning .song-progress-bar {
   border-radius: 8px;
   border: none;
   background: transparent;
-  color: #5c5044;
+  color: #666666;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
 }
@@ -2108,7 +2106,7 @@ body.positioning .song-progress-bar {
 }
 
 .start-mode-seg button[aria-checked="true"] {
-  background: #2d6a4f;
+  background: #0b0b0b;
   color: #ffffff;
 }
 /* 横向き・高さの低い画面：1列の横長バーを維持し、選択中バーの展開とスクロールを見やすくする */
