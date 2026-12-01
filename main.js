@@ -3722,6 +3722,14 @@ function setupStartModal() {
     });
   }
 
+  // デバイス・ブラウザの戻るボタン（popstate）でメニューへ戻る
+  window.addEventListener("popstate", () => {
+    hasPlayHistoryState = false;
+    if (startModal && startModal.classList.contains("hidden")) {
+      returnToSongMenu({ fromPopState: true });
+    }
+  });
+
   // スワイプ／ドラッグ／ホイールで1曲ずつカチッと切り替える
   let dragJustMoved = false;
   if (startSongStage) {
@@ -3878,6 +3886,7 @@ async function handleStartPlay() {
     if (startModal) {
       startModal.classList.add("hidden");
     }
+    pushPlayHistoryState();
     if (centerCard) centerCard.classList.remove("is-loading");
     if (startPlayBtn) startPlayBtn.disabled = false;
     if (startPlayText) startPlayText.textContent = "スタート";
@@ -3909,6 +3918,7 @@ async function handleStartPlay() {
           schedulePredictLoop();
           await requestWakeLock();
           if (startModal) startModal.classList.add("hidden");
+          pushPlayHistoryState();
           startPlaySession(() => {
             console.log(`[START] 演奏開始: ${SONGS[selectedStartSongId].title}`);
           });
@@ -4743,10 +4753,25 @@ function noteNameToMidi(name) {
 // ==========================================================================
 // 打鍵したときの曲の進行
 // ==========================================================================
+let hasPlayHistoryState = false;
+
+function pushPlayHistoryState() {
+  if (!hasPlayHistoryState && window.history && typeof window.history.pushState === "function") {
+    window.history.pushState({ view: "play" }, "");
+    hasPlayHistoryState = true;
+  }
+}
+
 /**
  * 演奏状態をリセットして曲選択メニューへ戻る（完走時・戻るボタン共通）
  */
-function returnToSongMenu() {
+function returnToSongMenu({ fromPopState = false } = {}) {
+  if (!fromPopState && hasPlayHistoryState && window.history && typeof window.history.back === "function") {
+    hasPlayHistoryState = false;
+    window.history.back();
+  } else {
+    hasPlayHistoryState = false;
+  }
   if (clearTimerId) {
     clearTimeout(clearTimerId);
     clearTimerId = null;
