@@ -5256,10 +5256,13 @@ if (csvFileInput) {
 // ==========================================================================
 const settingsBtn = document.getElementById("settings-btn");
 const settingsPanel = document.getElementById("settings-panel");
+const settingsBackdrop = document.getElementById("settings-backdrop");
 
 function setSettingsOpen(open) {
   if (!settingsPanel || !settingsBtn) return;
   settingsPanel.classList.toggle("hidden", !open);
+  if (settingsBackdrop) settingsBackdrop.classList.toggle("hidden", !open);
+  document.body.classList.toggle("settings-open", open);
   settingsBtn.setAttribute("aria-expanded", String(open));
 }
 
@@ -5273,6 +5276,12 @@ if (settingsBtn && settingsPanel) {
     e.stopPropagation();
     setSettingsOpen(false);
   });
+  if (settingsBackdrop) {
+    settingsBackdrop.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setSettingsOpen(false);
+    });
+  }
   // パネルの外をタップしたら閉じる（画面側の要素がタップを止めていても閉じられるよう、捕捉段階で受け取る）
   document.addEventListener("pointerdown", (e) => {
     if (!settingsPanel.classList.contains("hidden") && !settingsPanel.contains(e.target) && !settingsBtn.contains(e.target)) {
