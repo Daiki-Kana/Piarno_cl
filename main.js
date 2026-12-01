@@ -2219,10 +2219,10 @@ const pipBoxMetrics = { pipW: 0, pipH: 0, rawAspect: 4 / 3 };
 let lastPipRef = null;
 let lastPipZoomKey = "";
 
-// ズームのガクガク防止：ボックスサイズ・位置の微小な揺れを無視するしきい値と滑らかな補間設定
-const PIP_ZOOM_REL_THRESHOLD = 0.08; // ズーム倍率が8%以上変化したときのみ目標を更新
-const PIP_PAN_PX_THRESHOLD = 12;     // 位置が12px（または幅の3%）以上動いたときのみ目標を更新
-const PIP_ZOOM_SMOOTH_TIME_S = 0.22; // 臨界減衰スプリングの平滑時間（約0.55秒で滑らかに収束）
+// ズームの滑らかさ設定：連続的に目標を追従しつつ、光学ズームのようにゆっくり滑らかに収束させる
+const PIP_ZOOM_REL_THRESHOLD = 0.004; // 0.4%以上の変化で連続更新
+const PIP_PAN_PX_THRESHOLD = 0.8;     // 0.8px以上の変化で連続更新
+const PIP_ZOOM_SMOOTH_TIME_S = 0.55;  // 臨界減衰スプリングの平滑時間（約1.3秒で滑らかに収束）
 let pipZoomTarget = null;
 let pipZoomCurrent = null;
 let pipZoomLastTime = 0;
@@ -2232,15 +2232,15 @@ let pipZoomRafId = 0;
  * 計算済みのズーム・位置をCSSカスタムプロパティへ書き込む
  */
 function writePipZoomStyles(vc, state) {
-  const key = `${state.stageW.toFixed(1)}|${state.stageH.toFixed(1)}|${state.zoom.toFixed(4)}|${state.tx.toFixed(1)}|${state.ty.toFixed(1)}`;
+  const key = `${state.stageW.toFixed(1)}|${state.stageH.toFixed(1)}|${state.zoom.toFixed(5)}|${state.tx.toFixed(3)}|${state.ty.toFixed(3)}`;
   if (key === lastPipZoomKey) return;
   lastPipZoomKey = key;
 
   vc.style.setProperty("--pip-stage-w", `${state.stageW.toFixed(1)}px`);
   vc.style.setProperty("--pip-stage-h", `${state.stageH.toFixed(1)}px`);
-  vc.style.setProperty("--pip-zoom", state.zoom.toFixed(4));
-  vc.style.setProperty("--pip-tx", `${state.tx.toFixed(1)}px`);
-  vc.style.setProperty("--pip-ty", `${state.ty.toFixed(1)}px`);
+  vc.style.setProperty("--pip-zoom", state.zoom.toFixed(5));
+  vc.style.setProperty("--pip-tx", `${state.tx.toFixed(3)}px`);
+  vc.style.setProperty("--pip-ty", `${state.ty.toFixed(3)}px`);
 }
 
 /**
@@ -2350,9 +2350,9 @@ function applyPipZoom(refBox, options = {}) {
     const refCx = (ref.minX + ref.maxX) / 2;
     const refCy = (ref.minY + ref.maxY) / 2;
 
-    // プレビュー枠に黒帯が出ない最小倍率と、ボックスの高さが枠の78%に収まるズーム倍率を計算
-    const fitZoomY = (pipH * 0.78) / (refH * stageH);
-    zoom = Math.max(minCoverZoom, Math.min(fitZoomY, 3.5));
+    // プレビュー枠に黒帯が出ない最小倍率と、ボックスの高さが枠の55%に収まる適度なズーム倍率（最大1.75倍）を計算
+    const fitZoomY = (pipH * 0.55) / (refH * stageH);
+    zoom = Math.max(minCoverZoom, Math.min(fitZoomY, 1.75));
 
     const maxTx = Math.max(0, (stageW * zoom - pipW) / 2);
     const maxTy = Math.max(0, (stageH * zoom - pipH) / 2);
@@ -2391,13 +2391,12 @@ function applyPipZoom(refBox, options = {}) {
     return;
   }
 
-  // しきい値判定：ズーム倍率・位置が一定以上変化したとき、またはズームアウト状態が切り替わったときだけ目標値を更新
+  // しきい値判定：ごく微小な変化以上を連続的に追従し、スプリングで滑らかに補間する
   const zoomRatioDiff = Math.abs(zoom - pipZoomTarget.zoom) / pipZoomTarget.zoom;
   const panDiffPx = Math.hypot(tx - pipZoomTarget.tx, ty - pipZoomTarget.ty);
-  const panThreshold = Math.max(PIP_PAN_PX_THRESHOLD, pipW * 0.03);
   const modeChanged = zoomOut !== Boolean(pipZoomTarget.isZoomOut);
 
-  if (modeChanged || zoomRatioDiff >= PIP_ZOOM_REL_THRESHOLD || panDiffPx >= panThreshold) {
+  if (modeChanged || zoomRatioDiff >= PIP_ZOOM_REL_THRESHOLD || panDiffPx >= PIP_PAN_PX_THRESHOLD) {
     pipZoomTarget = { zoom, tx, ty, stageW, stageH, isZoomOut: zoomOut };
     ensurePipZoomLoop();
   }
