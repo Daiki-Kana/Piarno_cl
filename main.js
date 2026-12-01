@@ -932,17 +932,29 @@ const SCORE_SONGS = [
 });
 
 // ---- MIDI ファイル (.mid) から読み込む曲（楽器・ノーツ長・GM音程・運指を自動判別） ----
+const FURUSATO_LYRICS = [
+  "う", "さ", "ぎ", "お", "い", "し", "か", "の", "や", "ま",
+  "こ", "ぶ", "な", "つ", "り", "し", "か", "の", "か", "わ",
+  "ゆ", "ー", "め", "は", "い", "ー", "ま", "も", "め", "ー", "ぐ", "り", "て", "ー", "ー",
+  "わ", "す", "れ", "が", "た", "き", "ふ", "る", "さ", "と"
+];
+
 const MIDI_SONGS = [
   { id: "the_entertainer", title: "エンターテイナー", midi: entertainerMidi },
   { id: "saints", title: "聖者の行進", midi: saintsMidi },
   { id: "happy_birthday", title: "ハッピーバースデー", midi: happyBirthdayMidi },
-  { id: "furusato", title: "ふるさと", midi: furusatoMidi },
+  { id: "furusato", title: "ふるさと", midi: furusatoMidi, lyrics: FURUSATO_LYRICS },
   { id: "jinglebells", title: "ジングルベル", midi: jinglebellsMidi },
   { id: "oshogatsu", title: "お正月", midi: oshogatsuMidi },
   { id: "takibi", title: "たきび", midi: takibiMidi },
   { id: "happy_birthday_piano", title: "ハッピーバースデー（ピアノ）", midi: happyBirthdayMidi }
 ].map((def) => {
   const score = parseMidiMelody(def.midi, { title: def.title });
+  if (Array.isArray(def.lyrics)) {
+    score.notes.forEach((n, i) => {
+      if (def.lyrics[i]) n.lyric = def.lyrics[i];
+    });
+  }
   return { ...def, score, sequence: score.notes, bpm: score.bpm || 90 };
 });
 
@@ -2699,13 +2711,14 @@ function drawRhythmHighway(now) {
     ctx.strokeStyle = isLead ? "#ffffff" : "rgba(255, 255, 255, 0.45)";
     ctx.stroke();
 
-    // 指番号ガイド表示ON時は「1〜5」、OFF時は音名（「ド」等）をノーツ中央に描画する
+    // 歌詞がある曲は歌詞のみを、それ以外は指番号ガイドON時は「1〜5」、OFF時は音名（「ド」等）をノーツ中央に描画する
     if (h >= 12) {
       ctx.fillStyle = textColorOn(color);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const low = !fingerNumberMode && isLowOctave(n);
-      const labelText = fingerNumberMode ? String(n.fingerNum) : n.note;
+      const hasLyric = Boolean(n.lyric);
+      const low = !hasLyric && !fingerNumberMode && isLowOctave(n);
+      const labelText = hasLyric ? n.lyric : (fingerNumberMode ? String(n.fingerNum) : n.note);
       const fsBase = Math.max(14, Math.min(26, laneW * 0.32));
       const fs = Math.max(8, Math.min(fsBase, (h - 4) / (low ? 1.4 : 1.05)));
       ctx.font = `bold ${labelText.length > 1 ? fs * 0.8 : fs}px "Hiragino Sans", "Noto Sans JP", sans-serif`;
