@@ -19,7 +19,6 @@ import saintsMidi from "./songs/saints.mid";
 import takibiMidi from "./songs/takibi.mid";
 import shinTakarajimaXml from "./songs/shin_takarajima.musicxml?raw";
 import canonXml from "./songs/canon.musicxml?raw";
-import happyBirthdayXml from "./songs/happy_birthday.musicxml?raw";
 import furEliseXml from "./songs/fur_elise.musicxml?raw";
 import ifYoureHappyXml from "./songs/if_youre_happy.musicxml?raw";
 import { loadInstrument, playInstrument, isInstrumentReady } from "./instruments.js";
@@ -925,8 +924,6 @@ export const SHIN_TAKARAJIMA_SEQUENCE = SHIN_TAKARAJIMA_SCORE.notes;
 const SCORE_SONGS = [
   { id: "canon", title: "カノン", xml: canonXml,
     instruments: { melody: ["violin"], chord: "harpsichord", bass: "cello", bassBelow: "E3" } },
-  { id: "happy_birthday", title: "ハッピーバースデー", xml: happyBirthdayXml,
-    instruments: { melody: ["music_box"], chord: "music_box" } },
   { id: "fur_elise", title: "エリーゼのために", xml: furEliseXml,
     instruments: { melody: ["piano"], chord: "piano" } }
 ].map((def) => {
@@ -938,6 +935,7 @@ const SCORE_SONGS = [
 const MIDI_SONGS = [
   { id: "the_entertainer", title: "エンターテイナー", midi: entertainerMidi },
   { id: "saints", title: "聖者の行進", midi: saintsMidi },
+  { id: "happy_birthday", title: "ハッピーバースデー", midi: happyBirthdayMidi },
   { id: "furusato", title: "ふるさと", midi: furusatoMidi },
   { id: "jinglebells", title: "ジングルベル", midi: jinglebellsMidi },
   { id: "oshogatsu", title: "お正月", midi: oshogatsuMidi },
