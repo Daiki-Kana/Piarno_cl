@@ -19,7 +19,8 @@
 html, body {
   background-color: #000000;
   color: #ffffff;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-weight: 700;
   width: 100vw;
   height: 100vh;
   height: 100dvh;
@@ -28,6 +29,11 @@ html, body {
   -webkit-user-select: none;
   touch-action: none;
   overscroll-behavior: none;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-weight: inherit;
 }
 
 #app {
@@ -124,7 +130,7 @@ html, body {
 
 .debug-val {
   color: #ffffff;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .debug-separator {
@@ -200,7 +206,7 @@ html, body {
   padding: 6px 14px;
   border-radius: 999px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
   z-index: 300;
   cursor: pointer;
   transition: opacity 0.3s ease, transform 0.3s ease;
@@ -244,7 +250,7 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.4);
   color: #ffffff;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.5px;
   cursor: pointer;
   user-select: none;
@@ -392,7 +398,7 @@ body.left-hand-mode .finger-num-label {
 .finger-num-label {
   display: none;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 900;
   fill: #ffffff;
   text-anchor: middle;
   dominant-baseline: central;
@@ -556,7 +562,7 @@ body.finger-number-mode .finger-num-label {
 .song-menu-item.active {
   background-color: #ffffff;
   color: #000000;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* ==========================================================================
@@ -577,7 +583,7 @@ body.finger-number-mode .finger-num-label {
 
 .countdown-text {
   font-size: 76px;
-  font-weight: 800;
+  font-weight: 900;
   color: #ffffff;
   letter-spacing: 2px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
@@ -599,7 +605,7 @@ body.finger-number-mode .finger-num-label {
   color: #eeeeee;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 1.5px;
   padding: 4px 14px;
   border-radius: 4px;
@@ -633,7 +639,7 @@ body.finger-number-mode .finger-num-label {
 
 .clear-title {
   font-size: clamp(28px, 6vw, 48px);
-  font-weight: 800;
+  font-weight: 900;
   color: #ffffff;
   letter-spacing: 2px;
   line-height: 1.4;
@@ -646,7 +652,7 @@ body.finger-number-mode .finger-num-label {
 
 .clear-subtitle {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 700;
   color: #888888;
   letter-spacing: 3px;
   margin-top: 8px;
@@ -689,7 +695,7 @@ body.finger-number-mode .finger-num-label {
 .camera-error-badge {
   display: inline-block;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 1.5px;
   color: #000000;
   background-color: #ffffff;
@@ -700,7 +706,7 @@ body.finger-number-mode .finger-num-label {
 
 .camera-error-title {
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 800;
   color: #ffffff;
   margin-bottom: 12px;
   letter-spacing: 0.5px;
@@ -728,7 +734,7 @@ body.finger-number-mode .finger-num-label {
   border-radius: 4px;
   padding: 10px 14px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   letter-spacing: 0.5px;
   transition: all 0.15s ease;
@@ -746,7 +752,7 @@ body.finger-number-mode .finger-num-label {
   border-radius: 4px;
   padding: 10px 14px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   letter-spacing: 0.5px;
   transition: all 0.15s ease;
@@ -786,7 +792,7 @@ body.finger-number-mode .finger-num-label {
   border-radius: 30px;
   padding: 14px 28px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 1px;
   cursor: pointer;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
@@ -842,7 +848,7 @@ body.finger-number-mode .finger-num-label {
 .inapp-browser-badge {
   display: inline-block;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 1.5px;
   color: #000000;
   background-color: #ffffff;
@@ -853,7 +859,7 @@ body.finger-number-mode .finger-num-label {
 
 .inapp-browser-title {
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 800;
   color: #ffffff;
   margin-bottom: 12px;
   letter-spacing: 0.5px;
@@ -882,7 +888,7 @@ body.finger-number-mode .finger-num-label {
   border-radius: 4px;
   padding: 10px 14px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   letter-spacing: 0.5px;
   text-align: center;
@@ -925,7 +931,7 @@ body.finger-number-mode .finger-num-label {
   background-color: #ffffff;
   color: #000000;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   padding: 4px 12px;
   border-radius: 3px;
   letter-spacing: 0.5px;
@@ -1009,7 +1015,7 @@ body.finger-number-mode .finger-num-label {
   display: flex;
   font-family: "Lobster", "Brush Script MT", "Segoe Script", cursive;
   font-size: clamp(76px, 22vw, 132px);
-  font-weight: 400;
+  font-weight: 700;
   line-height: 1.1;
   letter-spacing: 0;
   color: #ffffff;
@@ -1137,7 +1143,7 @@ body.finger-number-mode .finger-num-label {
 
 .start-title {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 800;
   color: #dddddd;
   letter-spacing: 2px;
   margin-bottom: 16px;
@@ -1192,7 +1198,7 @@ body.finger-number-mode .finger-num-label {
 
 .start-center-name {
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 900;
   line-height: 1.25;
   letter-spacing: 0.4px;
   color: #0b0b0b;
@@ -1230,7 +1236,7 @@ body.finger-number-mode .finger-num-label {
   align-items: center;
   gap: 12px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   color: #555555;
   letter-spacing: 0.5px;
   min-height: 16px;
@@ -1314,7 +1320,7 @@ body.finger-number-mode .finger-num-label {
 
 .start-song-name {
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.3;
   letter-spacing: 0.4px;
   color: #ffffff;
@@ -1328,7 +1334,7 @@ body.finger-number-mode .finger-num-label {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 700;
   color: #c2c2c2;
   letter-spacing: 0.5px;
   font-variant-numeric: tabular-nums;
@@ -1361,7 +1367,7 @@ body.finger-number-mode .finger-num-label {
   border-radius: 14px;
   padding: 0 16px;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 900;
   letter-spacing: 1.6px;
   cursor: pointer;
   user-select: none;
@@ -1589,7 +1595,7 @@ body.portrait-mode .drift-badge .dir-icon {
 /* 進捗バッジ：曲名（とセクション）を小さく添える */
 .song-progress-badge .badge-song {
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 700;
   letter-spacing: 0.5px;
   color: #aaaaaa;
   margin-right: 8px;
@@ -1781,7 +1787,7 @@ body.is-recording .settings-rec-dot {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-weight: 700;
+  font-weight: 800;
   font-size: 15px;
   padding: 2px 2px 0;
 }
@@ -1841,7 +1847,7 @@ body.is-recording .settings-rec-dot {
 .settings-panel .song-menu-item.active::after {
   content: "✓";
   color: #56b4e9;
-  font-weight: 700;
+  font-weight: 800;
 }
 /* 記録の行（赤い丸＋文字） */
 .settings-panel .rec-btn {
@@ -1912,13 +1918,13 @@ body.is-recording .settings-rec-dot {
 .sp-seg button small {
   display: block;
   font-size: 11px;
-  font-weight: 400;
+  font-weight: 700;
   opacity: 0.8;
 }
 .sp-seg button[aria-checked="true"] {
   background: #56b4e9;
   color: #0b1220;
-  font-weight: 700;
+  font-weight: 800;
 }
 .sp-seg button:focus-visible {
   outline: 2px solid #56b4e9;
@@ -2027,7 +2033,7 @@ body.positioning .song-progress-bar {
 }
 .lh-value {
   font-size: 30px;
-  font-weight: 700;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 .lh-sub {
@@ -2044,7 +2050,7 @@ body.positioning .song-progress-bar {
 }
 .lh-list .latest {
   color: #e8ecf2;
-  font-weight: 700;
+  font-weight: 800;
 }
 .lh-msg {
   margin: 0;
@@ -2091,7 +2097,7 @@ body.positioning .song-progress-bar {
 .start-mode-seg button {
   font: inherit;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
   padding: 8px 10px;
   border-radius: 8px;
   border: none;
