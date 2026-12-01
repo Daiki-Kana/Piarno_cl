@@ -1757,8 +1757,8 @@ body.portrait-mode .drift-badge .dir-icon {
   pointer-events: none;
   z-index: 214;
   background: repeating-linear-gradient(90deg,
-    rgba(255, 255, 255, 0.012) 0 20%,
-    rgba(255, 255, 255, 0.025) 20% 40%);
+    rgba(255, 255, 255, 0.02) 0 20%,
+    rgba(255, 255, 255, 0.048) 20% 40%);
 }
 body.play-mode .lane-bg {
   display: block;

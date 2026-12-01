@@ -2582,9 +2582,9 @@ function drawRhythmHighway(now) {
   if (!seq || !seq.length || hitY <= topY) return;
   // 拍子（楽譜から読んだ曲は楽譜どおり。それ以外は 4/4・弱起なし）
   const meter = (SONGS[currentSongId] && SONGS[currentSongId].meter) || { barEighths: 8, beatEighths: 2, firstBarStart: 0 };
-  // 約1.2小節先まで（barEighths * 1.25 個の8分音符）が画面に収まるようにし、ノーツの長さをさらに伸ばす
-  const visibleEighths = Math.max(6, Math.round((meter.barEighths || 8) * 1.25));
-  const ppe = Math.max(32, (hitY - topY) / visibleEighths);
+  // 細かい音符同士が縦に詰まらないよう、1小節弱（barEighths * 0.85 個の8分音符）を画面に収めてノーツ間隔を広げる
+  const visibleEighths = Math.max(5, Math.round((meter.barEighths || 8) * 0.85));
+  const ppe = Math.max(44, (hitY - topY) / visibleEighths);
 
   const lead = seq[Math.min(currentSongStep, seq.length - 1)];
   const target = typeof lead.onset === "number" ? lead.onset : 0;
@@ -2645,7 +2645,7 @@ function drawRhythmHighway(now) {
       if (seq[j].fingerKey === n.fingerKey) { nextSameLane = seq[j].onset - n.onset; break; }
     }
     const room = nextSameLane * ppe - 6;
-    const h = Math.max(8, Math.min(Math.max(34, n.dur * ppe - 4), room));
+    const h = Math.max(8, Math.min(Math.max(22, n.dur * ppe - 4), room));
     let alpha = 1;
     if (played) {
       // 弾いた音は判定ラインの下の帯を薄く流れていき、帯の下端に近づくにつれて消える
@@ -2663,19 +2663,19 @@ function drawRhythmHighway(now) {
       // 上下は3pxだけにして、上のノーツとの隙間に収める
       ctx.beginPath();
       ctx.roundRect(x - 5, top - 3, w + 10, h + 6, 11);
-      ctx.fillStyle = hexToRgba(color, 0.28);
+      ctx.fillStyle = hexToRgba(color, 0.36);
       ctx.fill();
     }
     ctx.beginPath();
     ctx.roundRect(x, top, w, h, Math.min(8, h / 2));
-    ctx.fillStyle = isLead || played ? color : hexToRgba(color, 0.62);
+    ctx.fillStyle = isLead || played ? color : hexToRgba(color, 0.92);
     ctx.fill();
-    ctx.lineWidth = isLead ? 3 : 1.2;
-    ctx.strokeStyle = isLead ? "#ffffff" : hexToRgba(color, 0.95);
+    ctx.lineWidth = isLead ? 3.5 : 1.6;
+    ctx.strokeStyle = isLead ? "#ffffff" : "rgba(255, 255, 255, 0.45)";
     ctx.stroke();
 
     // 指番号ガイド表示ON時は「1〜5」、OFF時は音名（「ド」等）をノーツ中央に描画する
-    ctx.fillStyle = isLead || played ? textColorOn(color) : "#ffffff";
+    ctx.fillStyle = textColorOn(color);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const low = !fingerNumberMode && isLowOctave(n);
