@@ -352,7 +352,7 @@ body.play-mode .ctrl-circle-btn {
   outline: none;
   pointer-events: none;
   z-index: 210;
-  opacity: 0.80;
+  opacity: 0.94;
   transition: opacity 0.2s ease, transform 0.15s cubic-bezier(0.2, 0.9, 0.3, 1), filter 0.15s ease;
 }
 
@@ -425,15 +425,32 @@ body.left-hand-mode .finger-num-label {
   transition: opacity 0.15s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
-/* 選択された指（アクティブ：元の輪郭や爪を透かしつつ、1本のみ鮮やかに発光） */
+/* 選択された指（アクティブ：実画像輪郭に沿って鮮やかに発光し、指先リングで注目点を明示） */
 .hand-finger.active .finger-path {
-  opacity: 0.56;
+  opacity: 0.68;
   /* 光る指はノーツ（レーン）と同じ色。色は main.js の updateHandGuideWidget が --active-finger-color に設定 */
   fill: var(--active-finger-color, #00E5FF);
-  stroke: var(--active-finger-color, #00E5FF);
-  stroke-width: 6px;
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 3px;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 12px var(--active-finger-color, #00E5FF)) drop-shadow(0 0 24px var(--active-finger-color, #00E5FF));
+  filter: drop-shadow(0 0 10px var(--active-finger-color, #00E5FF)) drop-shadow(0 0 22px var(--active-finger-color, #00E5FF));
+}
+
+.hand-finger .finger-tip-ring {
+  opacity: 0;
+  fill: rgba(255, 255, 255, 0.22);
+  stroke: #ffffff;
+  stroke-width: 4.5px;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.75);
+  transition: opacity 0.16s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hand-finger.active .finger-tip-ring {
+  opacity: 0.95;
+  transform: scale(1);
+  filter: drop-shadow(0 0 8px var(--active-finger-color, #00E5FF));
 }
 
 /* 指番号ラベル（指番号ガイド表示ONのときのみ表示） */

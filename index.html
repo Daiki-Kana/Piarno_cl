@@ -57,46 +57,51 @@
             preserveAspectRatio="xMidYMid meet"
           />
 
-          <!-- 各指のハイライトオーバーレイ（アクティブ時のみ発光表示） -->
+          <!-- 各指のハイライトオーバーレイ（実画像の指輪郭に沿った精密パス＋指先リング） -->
           <!-- 親指 (THUMB / 1) -->
           <g id="hand-finger-THUMB" class="hand-finger" data-finger="THUMB">
             <path
               class="finger-path"
-              d="M 16,264 C 24,244 58,252 84,282 L 136,348 C 148,366 122,386 102,370 L 22,292 C 10,280 10,272 16,264 Z"
+              d="M 7,250 L 3,258 L 4,266 L 8,274 L 14,282 L 20,290 L 27,298 L 31,306 L 35,314 L 39,322 L 43,330 L 47,338 L 120,338 L 114,330 L 109,322 L 104,314 L 98,306 L 94,298 L 90,290 L 85,282 L 78,274 L 73,266 L 62,258 L 51,250 Z"
             />
-            <text class="finger-num-label" x="56" y="294">1</text>
+            <circle class="finger-tip-ring" cx="28" cy="268" r="22" />
+            <text class="finger-num-label" x="64" y="302">1</text>
           </g>
           <!-- 人差し指 (INDEX / 2) -->
           <g id="hand-finger-INDEX" class="hand-finger" data-finger="INDEX">
             <path
               class="finger-path"
-              d="M 102,78 C 102,26 146,24 156,74 L 186,222 C 188,238 140,244 134,228 Z"
+              d="M 110,44 L 105,52 L 103,60 L 102,68 L 102,76 L 102,84 L 103,92 L 105,100 L 107,108 L 108,116 L 110,124 L 111,132 L 113,140 L 114,148 L 115,156 L 116,164 L 118,172 L 119,180 L 121,188 L 123,196 L 125,204 L 127,212 L 186,212 L 185,204 L 183,196 L 181,188 L 179,180 L 176,172 L 174,164 L 171,156 L 169,148 L 166,140 L 164,132 L 162,124 L 160,116 L 158,108 L 157,100 L 155,92 L 153,84 L 152,76 L 150,68 L 146,60 L 142,52 L 135,44 Z"
             />
-            <text class="finger-num-label" x="134" y="128">2</text>
+            <circle class="finger-tip-ring" cx="125" cy="64" r="21" />
+            <text class="finger-num-label" x="139" y="138">2</text>
           </g>
           <!-- 中指 (MIDDLE / 3) -->
           <g id="hand-finger-MIDDLE" class="hand-finger" data-finger="MIDDLE">
             <path
               class="finger-path"
-              d="M 206,46 C 206,2 262,2 262,46 L 266,220 C 266,234 204,234 204,220 Z"
+              d="M 224,4 L 217,12 L 213,20 L 211,28 L 209,36 L 208,44 L 208,52 L 208,60 L 208,68 L 208,76 L 208,84 L 208,92 L 208,100 L 208,108 L 207,116 L 207,124 L 206,132 L 205,140 L 205,148 L 204,156 L 205,164 L 205,172 L 205,180 L 206,188 L 206,196 L 206,204 L 206,212 L 264,212 L 264,204 L 264,196 L 264,188 L 264,180 L 264,172 L 264,164 L 263,156 L 263,148 L 263,140 L 262,132 L 261,124 L 260,116 L 260,108 L 260,100 L 260,92 L 260,84 L 260,76 L 260,68 L 260,60 L 260,52 L 260,44 L 259,36 L 258,28 L 255,20 L 251,12 L 245,4 Z"
             />
-            <text class="finger-num-label" x="234" y="108">3</text>
+            <circle class="finger-tip-ring" cx="234" cy="26" r="21" />
+            <text class="finger-num-label" x="234" y="114">3</text>
           </g>
           <!-- 薬指 (RING / 4) -->
           <g id="hand-finger-RING" class="hand-finger" data-finger="RING">
             <path
               class="finger-path"
-              d="M 312,68 C 322,24 366,28 364,76 L 340,224 C 336,240 286,234 290,218 Z"
+              d="M 326,42 L 320,50 L 316,58 L 314,66 L 312,74 L 311,82 L 309,90 L 308,98 L 306,106 L 304,114 L 303,122 L 301,130 L 299,138 L 296,146 L 294,154 L 292,162 L 290,170 L 288,178 L 286,186 L 285,194 L 283,202 L 282,210 L 338,210 L 340,202 L 342,194 L 343,186 L 344,178 L 345,170 L 347,162 L 348,154 L 349,146 L 350,138 L 351,130 L 352,122 L 354,114 L 355,106 L 357,98 L 358,90 L 359,82 L 360,74 L 361,66 L 360,58 L 358,50 L 353,42 Z"
             />
-            <text class="finger-num-label" x="328" y="128">4</text>
+            <circle class="finger-tip-ring" cx="338" cy="62" r="21" />
+            <text class="finger-num-label" x="326" y="136">4</text>
           </g>
           <!-- 小指 (PINKY / 5) -->
           <g id="hand-finger-PINKY" class="hand-finger" data-finger="PINKY">
             <path
               class="finger-path"
-              d="M 392,162 C 406,128 442,144 432,184 L 392,278 C 384,292 344,276 352,258 Z"
+              d="M 406,136 L 398,144 L 393,152 L 389,160 L 386,168 L 382,176 L 379,184 L 376,192 L 373,200 L 369,208 L 365,216 L 360,224 L 357,232 L 352,240 L 349,248 L 346,256 L 401,256 L 403,248 L 407,240 L 409,232 L 412,224 L 415,216 L 418,208 L 421,200 L 424,192 L 427,184 L 429,176 L 431,168 L 432,160 L 433,152 L 432,144 L 427,136 Z"
             />
-            <text class="finger-num-label" x="394" y="206">5</text>
+            <circle class="finger-tip-ring" cx="414" cy="158" r="20" />
+            <text class="finger-num-label" x="390" y="210">5</text>
           </g>
         </svg>
       </div>
