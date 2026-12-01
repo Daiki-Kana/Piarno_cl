@@ -427,13 +427,13 @@ body.left-hand-mode .finger-num-label {
 
 /* 選択された指（アクティブ：実画像輪郭に沿って鮮やかに発光し、指先リングで注目点を明示） */
 .hand-finger.active .finger-path {
-  opacity: 0.68;
+  opacity: 0.86;
   /* 光る指はノーツ（レーン）と同じ色。色は main.js の updateHandGuideWidget が --active-finger-color に設定 */
   fill: var(--active-finger-color, #00E5FF);
-  stroke: rgba(255, 255, 255, 0.85);
-  stroke-width: 3px;
+  stroke: rgba(255, 255, 255, 0.92);
+  stroke-width: 3.5px;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 10px var(--active-finger-color, #00E5FF)) drop-shadow(0 0 22px var(--active-finger-color, #00E5FF));
+  filter: drop-shadow(0 0 12px var(--active-finger-color, #00E5FF)) drop-shadow(0 0 26px var(--active-finger-color, #00E5FF));
 }
 
 .hand-finger .finger-tip-ring {

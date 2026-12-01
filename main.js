@@ -2855,7 +2855,9 @@ function drawRhythmHighway(now) {
       ctx.font = `bold ${labelText.length > 1 ? fs * 0.8 : fs}px "Hiragino Sans", "Noto Sans JP", sans-serif`;
       const visTop = Math.max(top, topY);
       const visBottom = played ? Math.min(yb, zoneBottom) : yb;
-      const cy = (visTop + visBottom) / 2;
+      const cy = hasLyric
+        ? Math.max(visTop + fs * 0.5, yb - Math.min(h / 2, fs * 0.65 + 8))
+        : (visTop + visBottom) / 2;
       const glyphY = low ? cy - fs * 0.2 : cy;
       ctx.fillText(labelText, x + w / 2, glyphY + 1);
       if (low) {
