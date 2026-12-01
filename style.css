@@ -229,8 +229,8 @@ button, input, select, textarea {
    ========================================================================== */
 .top-left-controls {
   position: absolute;
-  top: calc(16px + env(safe-area-inset-top, 0px));
-  left: calc(16px + env(safe-area-inset-left, 0px));
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  left: calc(12px + env(safe-area-inset-left, 0px));
   z-index: 450;
   display: flex;
   align-items: center;
@@ -246,9 +246,19 @@ body.play-mode .back-menu-btn {
   display: flex;
 }
 
+body.play-mode .top-right-controls {
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+}
+
+body.play-mode .ctrl-circle-btn {
+  width: 42px;
+  height: 42px;
+}
+
 .back-menu-btn .btn-icon {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   margin-right: 2px;
 }
 
@@ -1615,6 +1625,18 @@ body.portrait-mode .song-progress-badge {
   transform: none;
   top: calc(20px + env(safe-area-inset-top, 0px));
   max-width: calc(100vw - 80px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 演奏中は戻るボタン・曲名バッジ・設定ボタン・カメラ小窓が重ならないよう上段バーに整列 */
+body.play-mode .song-progress-badge,
+body.play-mode.portrait-mode .song-progress-badge {
+  left: calc(64px + env(safe-area-inset-left, 0px));
+  transform: none;
+  top: calc(15px + env(safe-area-inset-top, 0px));
+  max-width: calc(100vw - 128px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
