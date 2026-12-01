@@ -11,13 +11,16 @@ import * as Tone from "tone";
 import { parseMusicXmlMelody, midiOf, freqOfMidi } from "./musicxml-song.js";
 import { parseMidiMelody } from "./midi-song.js";
 import happyBirthdayMidi from "./songs/happybirthday.mid";
+import entertainerMidi from "./songs/entertainer.mid";
+import furusatoMidi from "./songs/furusato.mid";
+import jinglebellsMidi from "./songs/jinglebells.mid";
+import oshogatsuMidi from "./songs/oshogatsu.mid";
+import saintsMidi from "./songs/saints.mid";
+import takibiMidi from "./songs/takibi.mid";
 import shinTakarajimaXml from "./songs/shin_takarajima.musicxml?raw";
-import entertainerXml from "./songs/the_entertainer.musicxml?raw";
 import canonXml from "./songs/canon.musicxml?raw";
-import saintsXml from "./songs/saints.musicxml?raw";
 import happyBirthdayXml from "./songs/happy_birthday.musicxml?raw";
 import furEliseXml from "./songs/fur_elise.musicxml?raw";
-import furusatoXml from "./songs/furusato.musicxml?raw";
 import ifYoureHappyXml from "./songs/if_youre_happy.musicxml?raw";
 import { loadInstrument, playInstrument, isInstrumentReady } from "./instruments.js";
 import { setupRecordButton, onPlayStart, onHit as onRecordHit, recordFrame, isRecording } from "./recorder.js";
@@ -920,12 +923,8 @@ export const SHIN_TAKARAJIMA_SEQUENCE = SHIN_TAKARAJIMA_SCORE.notes;
 // instruments：曲に合わせた音色。melody は右手で弾く音、chord は伴奏の和音、bass は伴奏の低音
 //   （bassBelow より低い伴奏の音を bass の楽器で鳴らす）。"piano" は Salamander Grand Piano
 const SCORE_SONGS = [
-  { id: "the_entertainer", title: "エンターテイナー", xml: entertainerXml,
-    instruments: { melody: ["piano"], chord: "piano" } },
   { id: "canon", title: "カノン", xml: canonXml,
     instruments: { melody: ["violin"], chord: "harpsichord", bass: "cello", bassBelow: "E3" } },
-  { id: "saints", title: "聖者の行進", xml: saintsXml,
-    instruments: { melody: ["trumpet"], chord: "piano", bass: "tuba", bassBelow: "E3" } },
   { id: "happy_birthday", title: "ハッピーバースデー", xml: happyBirthdayXml,
     instruments: { melody: ["music_box"], chord: "music_box" } },
   { id: "fur_elise", title: "エリーゼのために", xml: furEliseXml,
@@ -935,8 +934,14 @@ const SCORE_SONGS = [
   return { ...def, score, sequence: score.notes, bpm: score.bpm || 90 };
 });
 
-// ---- MIDI ファイル (.mid) から読み込む曲（楽器・ノーツ長・運指を自動判別） ----
+// ---- MIDI ファイル (.mid) から読み込む曲（楽器・ノーツ長・GM音程・運指を自動判別） ----
 const MIDI_SONGS = [
+  { id: "the_entertainer", title: "エンターテイナー", midi: entertainerMidi },
+  { id: "saints", title: "聖者の行進", midi: saintsMidi },
+  { id: "furusato", title: "ふるさと", midi: furusatoMidi },
+  { id: "jinglebells", title: "ジングルベル", midi: jinglebellsMidi },
+  { id: "oshogatsu", title: "お正月", midi: oshogatsuMidi },
+  { id: "takibi", title: "たきび", midi: takibiMidi },
   { id: "happy_birthday_piano", title: "ハッピーバースデー（ピアノ）", midi: happyBirthdayMidi }
 ].map((def) => {
   const score = parseMidiMelody(def.midi, { title: def.title });
@@ -1073,7 +1078,6 @@ function buildStepSong(id, title, xmlText, stepSeq) {
 }
 
 const STEP_SCORE_SONGS = [
-  buildStepSong("furusato", "ふるさと", furusatoXml, FURUSATO_SEQUENCE),
   buildStepSong("if_youre_happy", "If You're Happy And You Know It", ifYoureHappyXml, IF_YOURE_HAPPY_SEQUENCE)
 ];
 

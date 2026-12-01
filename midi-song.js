@@ -275,6 +275,8 @@ export function parseMidiMelody(midiInput, opt = {}) {
         } else {
           const d1 = bytes[pos++];
           const d2 = bytes[pos++];
+          // GM ドラムチャンネル（ch 9）は音程楽器として鳴らさないため除外する
+          if (ch === 9) continue;
           const key = `${ch}:${d1}`;
           if (cmd === 0x90 && d2 > 0) {
             active.set(key, tick);
@@ -306,6 +308,22 @@ export function parseMidiMelody(midiInput, opt = {}) {
 
   tempoEvents.sort((a, b) => a.onset - b.onset);
   const baseBpm = bpm || 90;
+  const barLen = meter.barEighths || 8;
+
+  // 先頭の無音区間を詰めて 0 始まりにし、弱起（アウフタクト）があれば小節線位置を合わせる
+  const minOnset = Math.min(...tracks.map((tr) => tr.notes[0]?.onset ?? Infinity));
+  if (Number.isFinite(minOnset) && minOnset > 0) {
+    const pickupOffset = minOnset % barLen;
+    if (pickupOffset > 0) {
+      meter = { ...meter, firstBarStart: (barLen - pickupOffset) % barLen };
+    }
+    for (const tr of tracks) {
+      for (const ev of tr.notes) ev.onset -= minOnset;
+    }
+    for (const t of tempoEvents) {
+      t.onset = Math.max(0, t.onset - minOnset);
+    }
+  }
 
   // メロディトラックの選定（名前に "melody" を含むトラック、無ければ最初のトラック）
   let melodyIdx = tracks.findIndex((tr) => /melody/i.test(tr.name));
@@ -331,12 +349,13 @@ export function parseMidiMelody(midiInput, opt = {}) {
   }
 
   const fingers = inferFingerings(melodyEvents);
-  const barLen = meter.barEighths || 8;
   const notes = melodyEvents.map((ev, i) => {
     const next = melodyEvents[i + 1];
     const ioi = next ? Math.max(0.25, next.onset - ev.onset) : ev.dur;
     const fingerNum = fingers[i];
-    const measure = Math.floor(ev.onset / barLen) + 1;
+    const measure = meter.firstBarStart > 0
+      ? (ev.onset < meter.firstBarStart ? 1 : Math.floor((ev.onset - meter.firstBarStart) / barLen) + 2)
+      : Math.floor(ev.onset / barLen) + 1;
     return {
       step: i + 1,
       phrase: 1,
