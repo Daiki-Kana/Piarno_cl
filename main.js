@@ -2401,8 +2401,19 @@ function applyPipZoom(refBox, options = {}) {
     ensurePipZoomLoop();
   }
 }
-// ノーツの表示位置（曲頭からの8分音符の数）。打鍵のたびに次の音の位置へなめらかに進む
+// ノーツの表示位置（曲頭からの8分音符の数）と、打鍵後の実時間再生アニメーション状態
+const NOTE_PX_PER_SEC = 210; // 1秒あたりの縦スケール（短い音も等比で伸ばして視認性を確保）
 let viewOnset = 0;
+let activeStepPlayback = null;
+let activeStepTimerId = null;
+
+function clearActiveStepPlayback() {
+  if (activeStepTimerId) {
+    clearTimeout(activeStepTimerId);
+    activeStepTimerId = null;
+  }
+  activeStepPlayback = null;
+}
 
 export function setPlayMode(on) {
   playMode = on;
@@ -2411,6 +2422,7 @@ export function setPlayMode(on) {
 }
 
 export function resetNoteView() {
+  clearActiveStepPlayback();
   const n = currentSequence && currentSequence[currentSongStep];
   viewOnset = n && typeof n.onset === "number" ? n.onset : 0;
 }
@@ -2581,15 +2593,27 @@ function drawRhythmHighway(now) {
   const seq = currentSequence;
   if (!seq || !seq.length || hitY <= topY) return;
   // 拍子（楽譜から読んだ曲は楽譜どおり。それ以外は 4/4・弱起なし）
-  const meter = (SONGS[currentSongId] && SONGS[currentSongId].meter) || { barEighths: 8, beatEighths: 2, firstBarStart: 0 };
-  // 細かい音符同士が縦に詰まらないよう、1小節弱（barEighths * 0.85 個の8分音符）を画面に収めてノーツ間隔を広げる
-  const visibleEighths = Math.max(5, Math.round((meter.barEighths || 8) * 0.85));
-  const ppe = Math.max(44, (hitY - topY) / visibleEighths);
+  const activeSong = SONGS[currentSongId];
+  const meter = (activeSong && activeSong.meter) || { barEighths: 8, beatEighths: 2, firstBarStart: 0 };
+  // 秒数に完全比例させるため、1秒あたり NOTE_PX_PER_SEC px になるよう 8分音符あたりのピクセル数を算出
+  const secPerEighth = 60 / ((activeSong && activeSong.bpm) || 90) / 2;
+  const ppe = NOTE_PX_PER_SEC * secPerEighth;
 
-  const lead = seq[Math.min(currentSongStep, seq.length - 1)];
-  const target = typeof lead.onset === "number" ? lead.onset : 0;
-  viewOnset += (target - viewOnset) * 0.2;
-  if (Math.abs(target - viewOnset) < 0.01) viewOnset = target;
+  if (activeStepPlayback) {
+    const pb = activeStepPlayback;
+    const elapsedSec = Math.max(0, (now - pb.startAtMs) / 1000);
+    const totalSec = pb.isLastStep ? pb.durSec : pb.ioiSec;
+    const frac = totalSec > 0 ? Math.min(1, elapsedSec / totalSec) : 1;
+    viewOnset = pb.startOnset + (pb.endOnset - pb.startOnset) * frac;
+    if (elapsedSec >= totalSec) {
+      completeActiveStepPlayback();
+    }
+  } else {
+    const lead = seq[Math.min(currentSongStep, seq.length - 1)];
+    const target = typeof lead.onset === "number" ? lead.onset : 0;
+    viewOnset += (target - viewOnset) * 0.25;
+    if (Math.abs(target - viewOnset) < 0.01) viewOnset = target;
+  }
   const yOf = (onset) => hitY - (onset - viewOnset) * ppe;
 
   // レーンの背景は CSS（#lane-bg）。次に弾く指のレーンだけ明るくする
@@ -2637,15 +2661,17 @@ function drawRhythmHighway(now) {
     const n = seq[i];
     const yb = yOf(n.onset);
     if (yb < topY) break;
-    const isLead = i === currentSongStep;
-    const played = i < currentSongStep;
-    // 高さ＝音の長さ。ただし同じレーンの次のノーツの手前（6px）で必ず止め、長方形どうしが重ならないようにする
+    const isPlayingStep = Boolean(activeStepPlayback && i === activeStepPlayback.stepIndex);
+    const isLead = activeStepPlayback ? isPlayingStep : (i === currentSongStep);
+    const played = activeStepPlayback ? (i < activeStepPlayback.stepIndex) : (i < currentSongStep);
+    // 高さ＝音の秒数 × NOTE_PX_PER_SEC（固定の最小高さ下限を設けず、秒数に完全比例させる）
     let nextSameLane = Infinity;
     for (let j = i + 1; j < seq.length && seq[j].onset - n.onset < 64; j++) {
       if (seq[j].fingerKey === n.fingerKey) { nextSameLane = seq[j].onset - n.onset; break; }
     }
-    const room = nextSameLane * ppe - 6;
-    const h = Math.max(8, Math.min(Math.max(22, n.dur * ppe - 4), room));
+    const noteDurSec = Math.max(0.05, n.durSec ?? ((n.dur || 2) * secPerEighth));
+    const room = nextSameLane * ppe - 4;
+    const h = Math.max(4, Math.min(noteDurSec * NOTE_PX_PER_SEC, room));
     let alpha = 1;
     if (played) {
       // 弾いた音は判定ラインの下の帯を薄く流れていき、帯の下端に近づくにつれて消える
@@ -2675,23 +2701,25 @@ function drawRhythmHighway(now) {
     ctx.stroke();
 
     // 指番号ガイド表示ON時は「1〜5」、OFF時は音名（「ド」等）をノーツ中央に描画する
-    ctx.fillStyle = textColorOn(color);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const low = !fingerNumberMode && isLowOctave(n);
-    const labelText = fingerNumberMode ? String(n.fingerNum) : n.note;
-    const fsBase = Math.max(14, Math.min(26, laneW * 0.32));
-    const fs = Math.max(10, Math.min(fsBase, (h - 6) / (low ? 1.4 : 1.05)));
-    ctx.font = `bold ${labelText.length > 1 ? fs * 0.8 : fs}px "Hiragino Sans", "Noto Sans JP", sans-serif`;
-    const visTop = Math.max(top, topY);
-    const visBottom = played ? Math.min(yb, zoneBottom) : yb;
-    const cy = (visTop + visBottom) / 2;
-    const glyphY = low ? cy - fs * 0.2 : cy;
-    ctx.fillText(labelText, x + w / 2, glyphY + 1);
-    if (low) {
-      ctx.beginPath();
-      ctx.arc(x + w / 2, glyphY + fs * 0.62, Math.max(1.8, fs * 0.11), 0, Math.PI * 2);
-      ctx.fill();
+    if (h >= 12) {
+      ctx.fillStyle = textColorOn(color);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const low = !fingerNumberMode && isLowOctave(n);
+      const labelText = fingerNumberMode ? String(n.fingerNum) : n.note;
+      const fsBase = Math.max(14, Math.min(26, laneW * 0.32));
+      const fs = Math.max(8, Math.min(fsBase, (h - 4) / (low ? 1.4 : 1.05)));
+      ctx.font = `bold ${labelText.length > 1 ? fs * 0.8 : fs}px "Hiragino Sans", "Noto Sans JP", sans-serif`;
+      const visTop = Math.max(top, topY);
+      const visBottom = played ? Math.min(yb, zoneBottom) : yb;
+      const cy = (visTop + visBottom) / 2;
+      const glyphY = low ? cy - fs * 0.2 : cy;
+      ctx.fillText(labelText, x + w / 2, glyphY + 1);
+      if (low) {
+        ctx.beginPath();
+        ctx.arc(x + w / 2, glyphY + fs * 0.62, Math.max(1.8, fs * 0.11), 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
   ctx.restore();
@@ -4682,14 +4710,14 @@ function playScoreStep(target, song) {
   const secPerEighth = 60 / (song.bpm || 90) / 2;
   const now = Tone.now();
   const melodyNote = target.rightNote;
-  const melodySec = Math.min(4, Math.max(0.3, target.durSec ?? ((target.dur || 2) * secPerEighth)));
+  const melodySec = Math.min(8, Math.max(0.08, target.durSec ?? ((target.dur || 2) * secPerEighth)));
   (ins.melody || ["piano"]).forEach((name) => playOn(name, melodyNote, melodySec, now, MELODY_VELOCITY));
 
   if (!target.accomp || !target.accomp.length) return;
   const bassBelow = ins.bass && ins.bassBelow ? noteNameToMidi(ins.bassBelow) : null;
   target.accomp.forEach((a) => {
     const time = now + (a.offsetSec ?? (a.offset * secPerEighth));
-    const sec = Math.min(4, Math.max(0.2, a.durSec ?? (a.dur * secPerEighth)));
+    const sec = Math.min(8, Math.max(0.08, a.durSec ?? (a.dur * secPerEighth)));
     const isBass = bassBelow !== null && a.midi < bassBelow;
     playOn(isBass ? ins.bass : ins.chord, a.note, sec, time, isBass ? BASS_VELOCITY : CHORD_VELOCITY);
   });
@@ -4706,11 +4734,60 @@ function noteNameToMidi(name) {
 // 打鍵したときの曲の進行
 // ==========================================================================
 /**
+ * 打鍵した音が流れ終わったタイミングで次の指（または完走通知）へ進める
+ */
+function completeActiveStepPlayback() {
+  const pb = activeStepPlayback;
+  if (!pb) return;
+  clearActiveStepPlayback();
+  viewOnset = pb.endOnset;
+
+  if (pb.isLastStep) {
+    // 完走時：白黒ミニマルクリア通知（約4秒間）を表示後、最初の曲選択画面へ戻る
+    console.log(`[SONG COMPLETE] 全${currentSequence.length}音を完走！クリア通知を表示します`);
+    showClearNotification(() => {
+      currentSongStep = 0;
+      resetAccompaniment();
+      noteProgressMap.clear();
+      resetNoteView();
+      releaseAllNotes();
+      tapDetector.resetTapStates();
+      const resetTarget = currentSequence[0];
+      if (resetTarget) setTargetFinger(resetTarget.fingerKey);
+      renderSongGuideUI();
+      setPlayMode(false);
+      releaseWakeLock();
+      // 選択画面へ戻った際に裏でカメラと推論が動き続けないよう停止する
+      isPredicting = false;
+      if (currentStream) {
+        try { currentStream.getTracks().forEach((t) => t.stop()); } catch { /* 無視 */ }
+        currentStream = null;
+      }
+      if (video) video.srcObject = null;
+      if (canvasCtx) canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+      if (startModal) {
+        startModal.classList.remove("hidden");
+        window.dispatchEvent(new Event("resize"));
+        startMenuPreview(selectedStartSongId, 250);
+      }
+      console.log("[SONG COMPLETE] 最初の選択画面へ戻りました");
+    });
+  } else {
+    currentSongStep = pb.stepIndex + 1;
+    const nextTarget = currentSequence[currentSongStep];
+    if (nextTarget) setTargetFinger(nextTarget.fingerKey);
+    renderSongGuideUI();
+  }
+}
+
+/**
  * @param {"camera"} source 何で打鍵を判定したか（データ記録に残す）
  * @param {string} detail ログに出す判定の詳細
  */
 function songHit(source, detail = "") {
   if (!currentSequence || !currentSequence.length) return;
+  // 前の音が流れ終わるまでは次の指へ進まず、打鍵も受け付けない
+  if (activeStepPlayback) return;
   onRecordHit(currentSongStep);
 
   // 該当指先でノーツHIT弾けエフェクトを発火
@@ -4755,46 +4832,28 @@ function songHit(source, detail = "") {
   );
 
   const isLastStep = currentSongStep === currentSequence.length - 1;
+  const secPerEighth = 60 / ((hitSong && hitSong.bpm) || 90) / 2;
+  const durSec = Math.max(0.08, currentTarget.durSec ?? ((currentTarget.dur || 2) * secPerEighth));
+  const ioiSec = Math.max(durSec, (currentTarget.ioi || currentTarget.dur || 2) * secPerEighth);
+  const startOnset = typeof currentTarget.onset === "number" ? currentTarget.onset : 0;
+  const nextTarget = currentSequence[currentSongStep + 1];
+  const endOnset = !isLastStep && nextTarget && typeof nextTarget.onset === "number"
+    ? nextTarget.onset
+    : startOnset + (currentTarget.dur || 2);
 
-  if (isLastStep) {
-    // 完走時：白黒ミニマルクリア通知（約4秒間）を表示後、最初の曲選択画面へ戻る
-    console.log(`[SONG COMPLETE] 全${currentSequence.length}音を完走！クリア通知を表示します`);
-    showClearNotification(() => {
-      currentSongStep = 0;
-      resetAccompaniment();
-      noteProgressMap.clear();
-      resetNoteView();
-      releaseAllNotes();
-      tapDetector.resetTapStates();
-      const resetTarget = currentSequence[0];
-      if (resetTarget) setTargetFinger(resetTarget.fingerKey);
-      renderSongGuideUI();
-      setPlayMode(false);
-      releaseWakeLock();
-      // 選択画面へ戻った際に裏でカメラと推論が動き続けないよう停止する
-      isPredicting = false;
-      if (currentStream) {
-        try { currentStream.getTracks().forEach((t) => t.stop()); } catch { /* 無視 */ }
-        currentStream = null;
-      }
-      if (video) video.srcObject = null;
-      if (canvasCtx) canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
-      if (startModal) {
-        startModal.classList.remove("hidden");
-        window.dispatchEvent(new Event("resize"));
-        startMenuPreview(selectedStartSongId, 250);
-      }
-      console.log("[SONG COMPLETE] 最初の選択画面へ戻りました");
-    });
-  } else {
-    // 通常進行：次の音符へステップ進行
-    currentSongStep = currentSongStep + 1;
-    const nextTarget = currentSequence[currentSongStep];
-
-    // 次のターゲット指へ自動切り替えとガイド更新
-    setTargetFinger(nextTarget.fingerKey);
-    renderSongGuideUI();
-  }
+  activeStepPlayback = {
+    stepIndex: currentSongStep,
+    startAtMs: performance.now(),
+    startOnset,
+    endOnset,
+    durSec,
+    ioiSec,
+    isLastStep
+  };
+  const totalSec = isLastStep ? durSec : ioiSec;
+  activeStepTimerId = setTimeout(() => {
+    completeActiveStepPlayback();
+  }, Math.round(totalSec * 1000) + 40);
 }
 
 // ==========================================================================
