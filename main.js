@@ -2719,8 +2719,10 @@ function drawRhythmHighway(now) {
       const hasLyric = Boolean(n.lyric);
       const low = !hasLyric && !fingerNumberMode && isLowOctave(n);
       const labelText = hasLyric ? n.lyric : (fingerNumberMode ? String(n.fingerNum) : n.note);
-      const fsBase = Math.max(14, Math.min(26, laneW * 0.32));
-      const fs = Math.max(8, Math.min(fsBase, (h - 4) / (low ? 1.4 : 1.05)));
+      const fsBase = hasLyric
+        ? Math.max(18, Math.min(36, laneW * 0.56))
+        : Math.max(14, Math.min(26, laneW * 0.32));
+      const fs = Math.max(8, Math.min(fsBase, (h - 4) / (low ? 1.4 : 1.05), hasLyric ? (w - 6) : Infinity));
       ctx.font = `bold ${labelText.length > 1 ? fs * 0.8 : fs}px "Hiragino Sans", "Noto Sans JP", sans-serif`;
       const visTop = Math.max(top, topY);
       const visBottom = played ? Math.min(yb, zoneBottom) : yb;
