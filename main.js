@@ -1278,7 +1278,7 @@ let pendingOffbeats = [];              // 予約中の裏拍伴奏 { id, notes }
  */
 function getSongBeatMs() {
   const bpm = SONGS[currentSongId]?.bpm;
-  return bpm ? 60000 / bpm : DEFAULT_BEAT_MS;
+  return (bpm ? 60000 / bpm : DEFAULT_BEAT_MS) / PLAYBACK_TEMPO_SCALE;
 }
 
 // C4（中央のド）より低い音か
@@ -4723,23 +4723,47 @@ function playScoreStep(target, song) {
   tapCount++;
   if (tapCountVal) tapCountVal.textContent = `${tapCount}`;
 
+  // 直近の打鍵ペースから 1 拍（4分音符）の長さを推定し、伴奏スピードを追従させる
+  const nowPerf = performance.now();
+  updateTempoEstimate(nowPerf);
+  lastAccompHitTime = nowPerf;
+  lastAccompHitBeats = Math.max(0.25, (target.ioi || target.dur || 2) / 2);
+
+  // 前回の遅れ伴奏が残っていればキャンセル（次の打鍵と重なって濁るのを防ぐ）
+  cancelPendingOffbeats();
+
   const ins = song.instruments;
-  const secPerEighth = 60 / (song.bpm || 90) / 2 / PLAYBACK_TEMPO_SCALE;
+  const baseSecPerEighth = 60 / (song.bpm || 90) / 2 / PLAYBACK_TEMPO_SCALE;
+  const adaptiveSecPerEighth = estimatedBeatMs / 2000;
+  const tempoRatio = baseSecPerEighth > 0 ? (adaptiveSecPerEighth / baseSecPerEighth) : 1;
+
   const now = Tone.now();
   const melodyNote = target.rightNote;
-  const rawMelodySec = target.durSec != null ? (target.durSec / PLAYBACK_TEMPO_SCALE) : ((target.dur || 2) * secPerEighth);
+  const rawMelodySec = target.durSec != null ? (target.durSec / PLAYBACK_TEMPO_SCALE) : ((target.dur || 2) * baseSecPerEighth);
   const melodySec = Math.min(8, Math.max(0.08, rawMelodySec));
   (ins.melody || ["piano"]).forEach((name) => playOn(name, melodyNote, melodySec, now, MELODY_VELOCITY));
 
   if (!target.accomp || !target.accomp.length) return;
   const bassBelow = ins.bass && ins.bassBelow ? noteNameToMidi(ins.bassBelow) : null;
   target.accomp.forEach((a) => {
-    const offsetSec = a.offsetSec != null ? (a.offsetSec / PLAYBACK_TEMPO_SCALE) : (a.offset * secPerEighth);
-    const time = now + offsetSec;
-    const rawAccSec = a.durSec != null ? (a.durSec / PLAYBACK_TEMPO_SCALE) : (a.dur * secPerEighth);
-    const sec = Math.min(8, Math.max(0.08, rawAccSec));
+    const baseOffsetSec = a.offsetSec != null ? (a.offsetSec / PLAYBACK_TEMPO_SCALE) : (a.offset * baseSecPerEighth);
+    const offsetSec = baseOffsetSec * tempoRatio;
+    const rawAccSec = a.durSec != null ? (a.durSec / PLAYBACK_TEMPO_SCALE) : (a.dur * baseSecPerEighth);
+    const sec = Math.min(8, Math.max(0.08, rawAccSec * tempoRatio));
     const isBass = bassBelow !== null && a.midi < bassBelow;
-    playOn(isBass ? ins.bass : ins.chord, a.note, sec, time, isBass ? BASS_VELOCITY : CHORD_VELOCITY);
+    const instName = isBass ? ins.bass : ins.chord;
+    const vel = isBass ? BASS_VELOCITY : CHORD_VELOCITY;
+
+    if (offsetSec <= 0.005) {
+      playOn(instName, a.note, sec, now, vel);
+    } else {
+      const entry = { id: null };
+      entry.id = setTimeout(() => {
+        pendingOffbeats = pendingOffbeats.filter((p) => p !== entry);
+        playOn(instName, a.note, sec, Tone.now(), vel);
+      }, Math.round(offsetSec * 1000));
+      pendingOffbeats.push(entry);
+    }
   });
 }
 
