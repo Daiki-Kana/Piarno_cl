@@ -3714,6 +3714,14 @@ function setupStartModal() {
     });
   }
 
+  const backToMenuBtn = document.getElementById("back-to-menu-btn");
+  if (backToMenuBtn) {
+    backToMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      returnToSongMenu();
+    });
+  }
+
   // スワイプ／ドラッグ／ホイールで1曲ずつカチッと切り替える
   let dragJustMoved = false;
   if (startSongStage) {
@@ -4736,6 +4744,62 @@ function noteNameToMidi(name) {
 // 打鍵したときの曲の進行
 // ==========================================================================
 /**
+ * 演奏状態をリセットして曲選択メニューへ戻る（完走時・戻るボタン共通）
+ */
+function returnToSongMenu() {
+  if (clearTimerId) {
+    clearTimeout(clearTimerId);
+    clearTimerId = null;
+  }
+  isClearing = false;
+  const clearOverlay = document.getElementById("clear-overlay");
+  if (clearOverlay) {
+    clearOverlay.classList.remove("show");
+    clearOverlay.classList.add("hidden");
+  }
+  if (countdownTimerId) {
+    clearTimeout(countdownTimerId);
+    countdownTimerId = null;
+  }
+  isCountingDown = false;
+  const cdOverlay = document.getElementById("countdown-overlay");
+  if (cdOverlay) cdOverlay.classList.add("hidden");
+
+  isStartingPlay = false;
+  const centerCard = document.getElementById("start-center-card");
+  if (centerCard) centerCard.classList.remove("is-loading");
+  if (startPlayBtn) startPlayBtn.disabled = false;
+
+  clearActiveStepPlayback();
+  currentSongStep = 0;
+  resetAccompaniment();
+  noteProgressMap.clear();
+  resetNoteView();
+  releaseAllNotes();
+  tapDetector.resetTapStates();
+  const resetTarget = currentSequence && currentSequence[0];
+  if (resetTarget) setTargetFinger(resetTarget.fingerKey);
+  renderSongGuideUI();
+  setPlayMode(false);
+  releaseWakeLock();
+
+  // 選択画面へ戻った際に裏でカメラと推論が動き続けないよう停止する
+  isPredicting = false;
+  if (currentStream) {
+    try { currentStream.getTracks().forEach((t) => t.stop()); } catch { /* 無視 */ }
+    currentStream = null;
+  }
+  if (video) video.srcObject = null;
+  if (canvasCtx) canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (startModal) {
+    startModal.classList.remove("hidden");
+    window.dispatchEvent(new Event("resize"));
+    startMenuPreview(selectedStartSongId, 250);
+  }
+}
+
+/**
  * 打鍵した音が流れ終わったタイミングで次の指（または完走通知）へ進める
  */
 function completeActiveStepPlayback() {
@@ -4748,30 +4812,7 @@ function completeActiveStepPlayback() {
     // 完走時：白黒ミニマルクリア通知（約4秒間）を表示後、最初の曲選択画面へ戻る
     console.log(`[SONG COMPLETE] 全${currentSequence.length}音を完走！クリア通知を表示します`);
     showClearNotification(() => {
-      currentSongStep = 0;
-      resetAccompaniment();
-      noteProgressMap.clear();
-      resetNoteView();
-      releaseAllNotes();
-      tapDetector.resetTapStates();
-      const resetTarget = currentSequence[0];
-      if (resetTarget) setTargetFinger(resetTarget.fingerKey);
-      renderSongGuideUI();
-      setPlayMode(false);
-      releaseWakeLock();
-      // 選択画面へ戻った際に裏でカメラと推論が動き続けないよう停止する
-      isPredicting = false;
-      if (currentStream) {
-        try { currentStream.getTracks().forEach((t) => t.stop()); } catch { /* 無視 */ }
-        currentStream = null;
-      }
-      if (video) video.srcObject = null;
-      if (canvasCtx) canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
-      if (startModal) {
-        startModal.classList.remove("hidden");
-        window.dispatchEvent(new Event("resize"));
-        startMenuPreview(selectedStartSongId, 250);
-      }
+      returnToSongMenu();
       console.log("[SONG COMPLETE] 最初の選択画面へ戻りました");
     });
   } else {

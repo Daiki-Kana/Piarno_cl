@@ -227,6 +227,31 @@ button, input, select, textarea {
 /* ==========================================================================
    右上固定：コントロール群（トラッキングライン切替ボタン ＆ 楽曲選択ボタン）
    ========================================================================== */
+.top-left-controls {
+  position: absolute;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  z-index: 450;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.back-menu-btn {
+  display: none;
+  pointer-events: auto;
+}
+
+body.play-mode .back-menu-btn {
+  display: flex;
+}
+
+.back-menu-btn .btn-icon {
+  width: 26px;
+  height: 26px;
+  margin-right: 2px;
+}
+
 .top-right-controls {
   position: absolute;
   top: calc(16px + env(safe-area-inset-top, 0px));
