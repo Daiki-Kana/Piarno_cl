@@ -1691,7 +1691,7 @@ function computeAllFingerFeatures(width, height) {
 }
 
 /**
- * 完走時の白黒ミニマルクリア通知のフェード表示（約1.5秒間）
+ * 完走時の白黒ミニマルクリア通知のフェード表示（約4秒間）
  * @param {Function} onComplete フェードアウト完了後のコールバック
  */
 export function showClearNotification(onComplete) {
@@ -1710,7 +1710,7 @@ export function showClearNotification(onComplete) {
 
   if (clearTimerId) clearTimeout(clearTimerId);
 
-  // 約1.5秒間シンプルにフェード表示した後、フェードアウトしてループ復帰
+  // 約4秒間シンプルにフェード表示した後、フェードアウトしてループ復帰
   clearTimerId = setTimeout(() => {
     overlay.classList.remove("show");
     setTimeout(() => {
@@ -1718,7 +1718,7 @@ export function showClearNotification(onComplete) {
       isClearing = false;
       if (onComplete) onComplete();
     }, 300); // CSSのtransition 0.3s完了後にhidden化
-  }, 1500);
+  }, 4000);
 }
 
 /**
@@ -4620,7 +4620,7 @@ function songHit(source, detail = "") {
   const isLastStep = currentSongStep === currentSequence.length - 1;
 
   if (isLastStep) {
-    // 完走時：白黒ミニマルクリア通知（約1.5秒間）を表示後、最初の曲選択画面へ戻る
+    // 完走時：白黒ミニマルクリア通知（約4秒間）を表示後、最初の曲選択画面へ戻る
     console.log(`[SONG COMPLETE] 全${currentSequence.length}音を完走！クリア通知を表示します`);
     showClearNotification(() => {
       currentSongStep = 0;
