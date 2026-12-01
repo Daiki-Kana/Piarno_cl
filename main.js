@@ -1700,8 +1700,125 @@ function computeAllFingerFeatures(width, height) {
   return { ry, vy, distPx };
 }
 
+let clearConfettiRafId = 0;
+
+function stopClearConfetti() {
+  if (clearConfettiRafId) {
+    cancelAnimationFrame(clearConfettiRafId);
+    clearConfettiRafId = 0;
+  }
+  const canvasEl = document.getElementById("clear-confetti-canvas");
+  if (canvasEl) {
+    const ctx = canvasEl.getContext("2d");
+    if (ctx) ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+  }
+}
+
+function startClearConfetti() {
+  stopClearConfetti();
+  const canvasEl = document.getElementById("clear-confetti-canvas");
+  if (!canvasEl) return;
+  const ctx = canvasEl.getContext("2d");
+  if (!ctx) return;
+
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = canvasEl.clientWidth || window.innerWidth;
+  const h = canvasEl.clientHeight || window.innerHeight;
+  canvasEl.width = Math.round(w * dpr);
+  canvasEl.height = Math.round(h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const palette = ["#ffe28a", "#f5b841", "#ffffff", "#ff8fab", "#7bdff2", "#b8f2e6"];
+  const particles = [];
+  // 中央からの祝福バースト（50個）＋上部から舞い落ちる紙吹雪（45個）
+  for (let i = 0; i < 95; i++) {
+    const isBurst = i < 50;
+    const angle = isBurst ? (-Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.4) : Math.PI / 2;
+    const speed = isBurst ? (220 + Math.random() * 340) : (60 + Math.random() * 110);
+    particles.push({
+      x: isBurst ? w * 0.5 + (Math.random() - 0.5) * 40 : Math.random() * w,
+      y: isBurst ? h * 0.45 + (Math.random() - 0.5) * 30 : -20 - Math.random() * h * 0.45,
+      vx: isBurst ? Math.cos(angle) * speed : (Math.random() - 0.5) * 70,
+      vy: isBurst ? Math.sin(angle) * speed : speed,
+      size: 6 + Math.random() * 7,
+      aspect: 0.45 + Math.random() * 0.4,
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 7,
+      tilt: Math.random() * Math.PI * 2,
+      vTilt: 3 + Math.random() * 5,
+      color: palette[i % palette.length],
+      isSpark: i % 5 === 0
+    });
+  }
+
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    particles.slice(0, 36).forEach((p) => {
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = 0.7;
+      ctx.beginPath();
+      ctx.arc(Math.random() * w, Math.random() * h, p.size * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    return;
+  }
+
+  let lastAt = performance.now();
+  const startAt = lastAt;
+  const tick = (now) => {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastAt) / 1000));
+    lastAt = now;
+    const age = (now - startAt) / 1000;
+    ctx.clearRect(0, 0, w, h);
+
+    const fadeOut = age > 3.2 ? Math.max(0, 1 - (age - 3.2) / 0.8) : 1;
+    for (const p of particles) {
+      p.vy += 260 * dt;
+      p.vx *= 1 - 0.85 * dt;
+      p.vy *= 1 - 0.45 * dt;
+      p.x += p.vx * dt + Math.sin(age * 3 + p.tilt) * 18 * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vRot * dt;
+      p.tilt += p.vTilt * dt;
+
+      if (p.y > h + 30) {
+        if (age < 2.6) {
+          p.y = -14;
+          p.x = Math.random() * w;
+          p.vy = 70 + Math.random() * 90;
+          p.vx = (Math.random() - 0.5) * 60;
+        } else {
+          continue;
+        }
+      }
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = 0.9 * fadeOut;
+      ctx.fillStyle = p.color;
+      if (p.isSpark) {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const sy = Math.cos(p.tilt);
+        ctx.fillRect(-p.size / 2, (-p.size * p.aspect * sy) / 2, p.size, p.size * p.aspect * sy);
+      }
+      ctx.restore();
+    }
+
+    if (age < 4.3 && isClearing) {
+      clearConfettiRafId = requestAnimationFrame(tick);
+    } else {
+      clearConfettiRafId = 0;
+    }
+  };
+  clearConfettiRafId = requestAnimationFrame(tick);
+}
+
 /**
- * 完走時の白黒ミニマルクリア通知のフェード表示（約4秒間）
+ * 完走時の達成祝福カード＋紙吹雪演出のフェード表示（約4秒間）
  * @param {Function} onComplete フェードアウト完了後のコールバック
  */
 export function showClearNotification(onComplete) {
@@ -1711,8 +1828,14 @@ export function showClearNotification(onComplete) {
     return;
   }
 
+  const songNameEl = document.getElementById("clear-song-name");
+  if (songNameEl) songNameEl.textContent = SONGS[currentSongId]?.title || "";
+  const noteCountEl = document.getElementById("clear-note-count");
+  if (noteCountEl) noteCountEl.textContent = `${currentSequence?.length || 0}音 完走`;
+
   isClearing = true;
   overlay.classList.remove("hidden");
+  startClearConfetti();
   // 強制リフローまたは微小ディレイでCSS opacity トランジションを確実に開始
   requestAnimationFrame(() => {
     overlay.classList.add("show");
@@ -1724,10 +1847,11 @@ export function showClearNotification(onComplete) {
   clearTimerId = setTimeout(() => {
     overlay.classList.remove("show");
     setTimeout(() => {
+      stopClearConfetti();
       overlay.classList.add("hidden");
       isClearing = false;
       if (onComplete) onComplete();
-    }, 300); // CSSのtransition 0.3s完了後にhidden化
+    }, 350); // CSSのtransition 0.35s完了後にhidden化
   }, 4000);
 }
 
@@ -1747,6 +1871,7 @@ export function selectSong(songId, withCountdown = true) {
     clearTimerId = null;
   }
   isClearing = false;
+  stopClearConfetti();
   const clearOverlay = document.getElementById("clear-overlay");
   if (clearOverlay) {
     clearOverlay.classList.remove("show");
@@ -4816,6 +4941,7 @@ function returnToSongMenu({ fromPopState = false } = {}) {
     clearTimerId = null;
   }
   isClearing = false;
+  stopClearConfetti();
   const clearOverlay = document.getElementById("clear-overlay");
   if (clearOverlay) {
     clearOverlay.classList.remove("show");

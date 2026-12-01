@@ -259,7 +259,26 @@
 
       <!-- 完走時クリア通知オーバーレイ -->
       <div id="clear-overlay" class="clear-overlay hidden">
-        <div class="clear-title">最後までひけました！</div>
+        <canvas id="clear-confetti-canvas" class="clear-confetti-canvas" aria-hidden="true"></canvas>
+        <div class="clear-glow" aria-hidden="true"></div>
+        <div class="clear-card">
+          <div class="clear-emblem" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="28" fill="url(#clearMedalGrad)" />
+              <path d="M32 14l4.8 9.8 10.8 1.6-7.8 7.6 1.8 10.8L32 38.7l-9.6 5.1 1.8-10.8-7.8-7.6 10.8-1.6L32 14z" fill="#ffffff" />
+              <defs>
+                <linearGradient id="clearMedalGrad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#ffe28a" />
+                  <stop offset="50%" stop-color="#f5b841" />
+                  <stop offset="100%" stop-color="#d4841c" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div id="clear-song-name" class="clear-song-name"></div>
+          <div class="clear-title">最後までひけました！</div>
+          <div id="clear-note-count" class="clear-note-count"></div>
+        </div>
       </div>
 
       <!-- カメラエラー・ガイダンス通知オーバーレイ（白黒ミニマル） -->
