@@ -237,6 +237,11 @@ button, input, select, textarea {
   pointer-events: none;
 }
 
+body:not(.play-mode) .top-left-controls,
+body:not(.play-mode) .back-menu-btn {
+  display: none;
+}
+
 .back-menu-btn {
   display: none;
   pointer-events: auto;
