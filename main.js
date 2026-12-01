@@ -278,10 +278,42 @@ export async function releaseWakeLock() {
   }
 }
 
+// iOS マナーモード（サイレントスイッチON）でも Web Audio API の音を鳴らすための無音 WAV 保持要素
+const SILENT_WAV_DATA_URI = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQQAAAAAAAAA";
+let silentPlaybackAudio = null;
+let silentAudioStarted = false;
+
+function enableSilentModeAudio() {
+  try {
+    if ("audioSession" in navigator && navigator.audioSession) {
+      navigator.audioSession.type = "playback";
+    }
+  } catch { /* 非対応ブラウザは無視 */ }
+
+  if (silentAudioStarted) return;
+  try {
+    if (!silentPlaybackAudio) {
+      silentPlaybackAudio = new Audio(SILENT_WAV_DATA_URI);
+      silentPlaybackAudio.loop = true;
+      silentPlaybackAudio.playsInline = true;
+      silentPlaybackAudio.setAttribute("playsinline", "");
+      silentPlaybackAudio.setAttribute("webkit-playsinline", "");
+      silentPlaybackAudio.volume = 0.01;
+    }
+    const p = silentPlaybackAudio.play();
+    if (p && typeof p.then === "function") {
+      p.then(() => { silentAudioStarted = true; }).catch(() => {});
+    } else {
+      silentAudioStarted = true;
+    }
+  } catch { /* 無視 */ }
+}
+
 /**
  * AudioContextの初期化・再開（ブラウザのAutoplay PolicyおよびiOS Safariのサスペンド・interrupted対応）
  */
 export function ensureAudioContext() {
+  enableSilentModeAudio();
   if (Tone.context.state !== "running") {
     Tone.start().catch((err) => {
       console.warn("[AUDIO] Tone.start エラー:", err);
