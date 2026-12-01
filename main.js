@@ -2571,8 +2571,10 @@ function startSongIntro(song) {
   if (!song || !Array.isArray(song.intro) || song.intro.length === 0 || !song.introDuration) return;
   if (currentSongStep !== 0) return;
 
-  const baseSecPerEighth = 60 / (song.bpm || 90) / 2 / PLAYBACK_TEMPO_SCALE;
-  const totalSec = (song.introDurationSec > 0 ? (song.introDurationSec / PLAYBACK_TEMPO_SCALE) : (song.introDuration * baseSecPerEighth));
+  // 前奏は 1.25 倍速を掛けず、速い曲（BPM160超）は 0.8 倍に抑えて落ち着いて構えられるテンポにする
+  const introScale = (song.bpm || 90) > 160 ? 0.8 : 1.0;
+  const baseSecPerEighth = 60 / (song.bpm || 90) / 2 / introScale;
+  const totalSec = (song.introDurationSec > 0 ? (song.introDurationSec / introScale) : (song.introDuration * baseSecPerEighth));
   if (totalSec <= 0) return;
 
   activeIntroPlayback = {
@@ -2585,8 +2587,8 @@ function startSongIntro(song) {
 
   const ins = song.instruments || {};
   song.intro.forEach((a) => {
-    const offsetSec = a.offsetSec != null ? (a.offsetSec / PLAYBACK_TEMPO_SCALE) : (a.offset * baseSecPerEighth);
-    const sec = Math.min(8, Math.max(0.08, (a.durSec != null ? (a.durSec / PLAYBACK_TEMPO_SCALE) : (a.dur * baseSecPerEighth))));
+    const offsetSec = a.offsetSec != null ? (a.offsetSec / introScale) : (a.offset * baseSecPerEighth);
+    const sec = Math.min(8, Math.max(0.08, (a.durSec != null ? (a.durSec / introScale) : (a.dur * baseSecPerEighth))));
     const instName = a.inst || ins.chord || "piano";
     const id = setTimeout(() => {
       if (!activeIntroPlayback) return;
