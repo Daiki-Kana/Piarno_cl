@@ -2402,7 +2402,8 @@ function applyPipZoom(refBox, options = {}) {
   }
 }
 // ノーツの表示位置（曲頭からの8分音符の数）と、打鍵後の実時間再生アニメーション状態
-const NOTE_PX_PER_SEC = 320; // 1秒あたりの縦スケール（短い音も等比で伸ばし、軽快なスピード感を確保）
+const PLAYBACK_TEMPO_SCALE = 1.25; // 演奏テンポ倍率（1.25倍速）
+const NOTE_PX_PER_SEC = 360; // 1秒あたりの縦スケール（短い音も等比で伸ばし、軽快なスピード感を確保）
 let viewOnset = 0;
 let activeStepPlayback = null;
 let activeStepTimerId = null;
@@ -2596,7 +2597,7 @@ function drawRhythmHighway(now) {
   const activeSong = SONGS[currentSongId];
   const meter = (activeSong && activeSong.meter) || { barEighths: 8, beatEighths: 2, firstBarStart: 0 };
   // 秒数に完全比例させるため、1秒あたり NOTE_PX_PER_SEC px になるよう 8分音符あたりのピクセル数を算出
-  const secPerEighth = 60 / ((activeSong && activeSong.bpm) || 90) / 2;
+  const secPerEighth = 60 / ((activeSong && activeSong.bpm) || 90) / 2 / PLAYBACK_TEMPO_SCALE;
   const ppe = NOTE_PX_PER_SEC * secPerEighth;
 
   if (activeStepPlayback) {
@@ -2669,7 +2670,7 @@ function drawRhythmHighway(now) {
     for (let j = i + 1; j < seq.length && seq[j].onset - n.onset < 64; j++) {
       if (seq[j].fingerKey === n.fingerKey) { nextSameLane = seq[j].onset - n.onset; break; }
     }
-    const noteDurSec = Math.max(0.05, n.durSec ?? ((n.dur || 2) * secPerEighth));
+    const noteDurSec = Math.max(0.05, n.durSec != null ? (n.durSec / PLAYBACK_TEMPO_SCALE) : ((n.dur || 2) * secPerEighth));
     const room = nextSameLane * ppe - 4;
     const h = Math.max(4, Math.min(noteDurSec * NOTE_PX_PER_SEC, room));
     let alpha = 1;
@@ -4707,17 +4708,20 @@ function playScoreStep(target, song) {
   if (tapCountVal) tapCountVal.textContent = `${tapCount}`;
 
   const ins = song.instruments;
-  const secPerEighth = 60 / (song.bpm || 90) / 2;
+  const secPerEighth = 60 / (song.bpm || 90) / 2 / PLAYBACK_TEMPO_SCALE;
   const now = Tone.now();
   const melodyNote = target.rightNote;
-  const melodySec = Math.min(8, Math.max(0.08, target.durSec ?? ((target.dur || 2) * secPerEighth)));
+  const rawMelodySec = target.durSec != null ? (target.durSec / PLAYBACK_TEMPO_SCALE) : ((target.dur || 2) * secPerEighth);
+  const melodySec = Math.min(8, Math.max(0.08, rawMelodySec));
   (ins.melody || ["piano"]).forEach((name) => playOn(name, melodyNote, melodySec, now, MELODY_VELOCITY));
 
   if (!target.accomp || !target.accomp.length) return;
   const bassBelow = ins.bass && ins.bassBelow ? noteNameToMidi(ins.bassBelow) : null;
   target.accomp.forEach((a) => {
-    const time = now + (a.offsetSec ?? (a.offset * secPerEighth));
-    const sec = Math.min(8, Math.max(0.08, a.durSec ?? (a.dur * secPerEighth)));
+    const offsetSec = a.offsetSec != null ? (a.offsetSec / PLAYBACK_TEMPO_SCALE) : (a.offset * secPerEighth);
+    const time = now + offsetSec;
+    const rawAccSec = a.durSec != null ? (a.durSec / PLAYBACK_TEMPO_SCALE) : (a.dur * secPerEighth);
+    const sec = Math.min(8, Math.max(0.08, rawAccSec));
     const isBass = bassBelow !== null && a.midi < bassBelow;
     playOn(isBass ? ins.bass : ins.chord, a.note, sec, time, isBass ? BASS_VELOCITY : CHORD_VELOCITY);
   });
@@ -4832,8 +4836,9 @@ function songHit(source, detail = "") {
   );
 
   const isLastStep = currentSongStep === currentSequence.length - 1;
-  const secPerEighth = 60 / ((hitSong && hitSong.bpm) || 90) / 2;
-  const durSec = Math.max(0.08, currentTarget.durSec ?? ((currentTarget.dur || 2) * secPerEighth));
+  const secPerEighth = 60 / ((hitSong && hitSong.bpm) || 90) / 2 / PLAYBACK_TEMPO_SCALE;
+  const rawDurSec = currentTarget.durSec != null ? (currentTarget.durSec / PLAYBACK_TEMPO_SCALE) : ((currentTarget.dur || 2) * secPerEighth);
+  const durSec = Math.max(0.08, rawDurSec);
   const ioiSec = Math.max(durSec, (currentTarget.ioi || currentTarget.dur || 2) * secPerEighth);
   const startOnset = typeof currentTarget.onset === "number" ? currentTarget.onset : 0;
   const nextTarget = currentSequence[currentSongStep + 1];
