@@ -3558,11 +3558,25 @@ async function startMenuPreview(songId, delayMs = 700) {
     stopMenuPreview(true);
     return;
   }
-  if (Tone.context.state !== "running") return;
   if (menuPreviewSongId === songId && menuPreviewTimers.length > 0) return;
 
   stopMenuPreview(true);
   const token = ++menuPreviewToken;
+
+  if (Tone.context.state !== "running") {
+    try {
+      await Tone.start();
+      const rawCtx = Tone.getContext().rawContext;
+      if (rawCtx && (rawCtx.state === "suspended" || rawCtx.state === "interrupted")) {
+        await rawCtx.resume();
+      }
+    } catch {
+      /* ユーザー操作前の自動再生ブロック時は後続の操作または statechange で再開する */
+    }
+  }
+  if (token !== menuPreviewToken || Tone.context.state !== "running") return;
+  if (!startModal || startModal.classList.contains("hidden") || playMode || isStartingPlay) return;
+
   menuPreviewSongId = songId;
 
   // 曲で使う楽器を読み込んでから再生を開始する
@@ -3760,22 +3774,31 @@ function setupStartModal() {
     }
   });
 
+  // 音声コンテキストが running になった瞬間にプレビューを自動開始する
+  Tone.getContext().on("statechange", (state) => {
+    if (state === "running" && startModal && !startModal.classList.contains("hidden") && !playMode && !isStartingPlay && !menuPreviewSongId) {
+      startMenuPreview(selectedStartSongId);
+    }
+  });
+
   // 初回のユーザー操作で音声コンテキストを有効化し、プレビュー再生を開始する
-  const unlockAndPreview = (e) => {
+  const unlockAndPreview = async (e) => {
     if (!startModal || startModal.classList.contains("hidden") || isStartingPlay) return;
     if (e && e.target && e.target.closest && e.target.closest("#start-play-btn")) return;
+    ensureAudioContext();
     if (Tone.context.state !== "running") {
-      Promise.resolve(ensureAudioContext()).then(() => {
-        if (Tone.context.state === "running") {
-          startMenuPreview(selectedStartSongId);
-        }
-      });
-    } else if (!menuPreviewSongId) {
+      try {
+        await Tone.start();
+      } catch {
+        return;
+      }
+    }
+    if (Tone.context.state === "running" && !menuPreviewSongId) {
       startMenuPreview(selectedStartSongId);
     }
   };
   startModal.addEventListener("pointerdown", unlockAndPreview);
-  startModal.addEventListener("wheel", unlockAndPreview, { passive: true });
+  startModal.addEventListener("click", unlockAndPreview);
   window.addEventListener("keydown", unlockAndPreview);
 
   window.addEventListener("resize", renderSlots);
