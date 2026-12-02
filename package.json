@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^0.10.14",
+    "spessasynth_lib": "^4.4.11",
     "tone": "^15.1.22"
   },
   "devDependencies": {

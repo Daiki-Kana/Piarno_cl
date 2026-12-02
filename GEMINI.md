@@ -11,3 +11,4 @@
      ```bash
      npx --no-install wrangler pages deploy dist --project-name=vertical-v1
      ```
+

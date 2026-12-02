@@ -20,10 +20,13 @@ function fileToNote(name) {
   return name.replace(/^([A-G])s(\d)$/, "$1#$2");
 }
 function urlsOf(files) {
-  return Object.fromEntries(files.split(" ").map((f) => [fileToNote(f), `${f}.mp3`]));
+  return Object.fromEntries(
+    files.split(" ").map((f) => [fileToNote(f), `${f}.mp3`]),
+  );
 }
 
-const FLUID_SET = "A2 A3 A4 A5 A6 A7 C2 C3 C4 C5 C6 C7 Eb2 Eb3 Eb4 Eb5 Eb6 Eb7 Gb2 Gb3 Gb4 Gb5 Gb6 Gb7";
+const FLUID_SET =
+  "A2 A3 A4 A5 A6 A7 C2 C3 C4 C5 C6 C7 Eb2 Eb3 Eb4 Eb5 Eb6 Eb7 Gb2 Gb3 Gb4 Gb5 Gb6 Gb7";
 
 // 新宝島の音につける響き（リバーブ）：1.8 秒で消える響きを 3 割ほど混ぜる
 const SHIN_REVERB = { decay: 1.8, preDelay: 0.01, wet: 0.3 };
@@ -33,32 +36,39 @@ export const INSTRUMENTS = {
   violin: {
     label: "ヴァイオリン",
     files: "A3 A4 A5 A6 C4 C5 C6 C7 E4 E5 E6 G3 G4 G5 G6",
-    release: 0.6, volume: -4
+    release: 0.6,
+    volume: -4,
   },
   cello: {
     label: "チェロ",
-    files: "A2 A3 A4 As2 As3 B2 B3 B4 C2 C3 C4 C5 Cs3 Cs4 D2 D3 D4 Ds2 Ds3 Ds4 E2 E3 E4 F2 F3 F4 Fs3 Fs4 G2 G3 G4 Gs2 Gs3 Gs4",
-    release: 0.8, volume: -8
+    files:
+      "A2 A3 A4 As2 As3 B2 B3 B4 C2 C3 C4 C5 Cs3 Cs4 D2 D3 D4 Ds2 Ds3 Ds4 E2 E3 E4 F2 F3 F4 Fs3 Fs4 G2 G3 G4 Gs2 Gs3 Gs4",
+    release: 0.8,
+    volume: -8,
   },
   trumpet: {
     label: "トランペット",
     files: "A3 A5 As4 C4 C6 D5 Ds4 F3 F4 F5 G4",
-    release: 0.3, volume: -4
+    release: 0.3,
+    volume: -4,
   },
   tuba: {
     label: "チューバ",
     files: "As1 As2 As3 D3 D4 Ds2 F1 F2 F3",
-    release: 0.3, volume: -6
+    release: 0.3,
+    volume: -6,
   },
   music_box: {
     label: "オルゴール",
     files: FLUID_SET,
-    release: 2.5, volume: -2
+    release: 2.5,
+    volume: -2,
   },
   harpsichord: {
     label: "チェンバロ",
     files: FLUID_SET,
-    release: 1.2, volume: -12
+    release: 1.2,
+    volume: -12,
   },
   // 新宝島で選べる電子ピアノ（鳴らした瞬間が強く、自然に消えていく録音）。どちらも響き（リバーブ）付き
   //  FluidR3_GM の Electric Piano 1（ローズ風・やわらかい）と Electric Piano 2（FM 風・きらきら）
@@ -67,15 +77,17 @@ export const INSTRUMENTS = {
     label: "電子ピアノ（やわらかい）",
     folder: "electric_piano_1",
     files: FLUID_SET,
-    release: 1, volume: 6,
-    reverb: SHIN_REVERB
+    release: 1,
+    volume: 6,
+    reverb: SHIN_REVERB,
   },
   shin_ep2: {
     label: "電子ピアノ（きらきら）",
     folder: "electric_piano_2",
     files: FLUID_SET,
-    release: 1, volume: 8,
-    reverb: SHIN_REVERB
+    release: 1,
+    volume: 8,
+    reverb: SHIN_REVERB,
   },
   // 新宝島の鍵盤（シンセ）の音色
   // 1 回目（2026-11-20）：原曲を Demucs で分けた「other」の Aメロのリフに倍音を合わせた → 利用者から「キンキンして耳が痛い」
@@ -93,23 +105,53 @@ export const INSTRUMENTS = {
     volume: -12,
     reverb: SHIN_REVERB,
     synth: {
-      partials: [0.3, 1, 0.6, 0.5, 0.35, 0.25, 0.18, 0.13, 0.09, 0.06, 0.045, 0.03],
+      partials: [
+        0.3, 1, 0.6, 0.5, 0.35, 0.25, 0.18, 0.13, 0.09, 0.06, 0.045, 0.03,
+      ],
       // 鳴らした瞬間がいちばん強く、約 3 秒かけて消えていく（ピアノのような形。伸ばしている間ずっと同じ音量だと「べたー」と聞こえる）
       // Tone.js の exponential（指数）だと最初の 1 秒で消えすぎたので linear（直線）にした
-      envelope: { attack: 0.003, decay: 3, sustain: 0, release: 1.2, decayCurve: "linear" },
+      envelope: {
+        attack: 0.003,
+        decay: 3,
+        sustain: 0,
+        release: 1.2,
+        decayCurve: "linear",
+      },
       filter: { type: "lowpass", Q: 1, rolloff: -12 },
       // 鳴らした瞬間は明るく（約 4kHz まで）、0.6 秒ほどで落ち着いた明るさ（約 1.5kHz）になる
-      filterEnvelope: { attack: 0.002, decay: 0.6, sustain: 0.35, release: 1, baseFrequency: 900, octaves: 2.2 },
+      filterEnvelope: {
+        attack: 0.002,
+        decay: 0.6,
+        sustain: 0.35,
+        release: 1,
+        baseFrequency: 900,
+        octaves: 2.2,
+      },
       detune: 5,
       pan: 0.6,
-      chorus: { frequency: 0.8, delayTime: 4, depth: 0.5, spread: 180, wet: 0.35 },
+      chorus: {
+        frequency: 0.8,
+        delayTime: 4,
+        depth: 0.5,
+        spread: 180,
+        wet: 0.35,
+      },
       // 1 オクターブ下の声：倍音が 1/k^0.9 でなだらかに減る波形（のこぎり波より少し柔らかい）
       sub: {
         gain: -2,
-        voice: { oscillator: { type: "custom", partials: [1, 0.536, 0.372, 0.287, 0.235, 0.199, 0.174, 0.154, 0.138, 0.126, 0.116, 0.107, 0.099, 0.093, 0.087, 0.082, 0.078, 0.074, 0.071, 0.067] } }
-      }
-    }
-  }
+        voice: {
+          oscillator: {
+            type: "custom",
+            partials: [
+              1, 0.536, 0.372, 0.287, 0.235, 0.199, 0.174, 0.154, 0.138, 0.126,
+              0.116, 0.107, 0.099, 0.093, 0.087, 0.082, 0.078, 0.074, 0.071,
+              0.067,
+            ],
+          },
+        },
+      },
+    },
+  },
 };
 
 const samplers = {}; // name → { sampler, loaded, promise }
@@ -173,12 +215,16 @@ function createSynthVoices(def, dest, context) {
     oscillator: { type: "custom", partials: sy.partials },
     envelope: sy.envelope,
     filter: sy.filter,
-    filterEnvelope: sy.filterEnvelope
+    filterEnvelope: sy.filterEnvelope,
   };
   // デチューンした2つの声を重ねて、厚みと左右の広がりを出す
   const layers = [-1, 1].map((sign) => {
     // PolySynth の音の場（context）は、声の設定（options）ではなく PolySynth 自身に渡す
-    const ps = new Tone.PolySynth({ ...ctxOpt, voice: Tone.MonoSynth, options: { ...voice, detune: sign * (sy.detune || 0) } });
+    const ps = new Tone.PolySynth({
+      ...ctxOpt,
+      voice: Tone.MonoSynth,
+      options: { ...voice, detune: sign * (sy.detune || 0) },
+    });
     ps.maxPolyphony = 8;
     ps.volume.value = (def.volume ?? 0) - 3;
     if (sy.pan) {
@@ -194,7 +240,11 @@ function createSynthVoices(def, dest, context) {
   // 1 オクターブ下の声（sub）：低い音を足して、細くて鋭い音を太く柔らかくする
   let sub = null;
   if (sy.sub) {
-    sub = new Tone.PolySynth({ ...ctxOpt, voice: Tone.MonoSynth, options: { ...voice, ...(sy.sub.voice || {}) } });
+    sub = new Tone.PolySynth({
+      ...ctxOpt,
+      voice: Tone.MonoSynth,
+      options: { ...voice, ...(sy.sub.voice || {}) },
+    });
     sub.maxPolyphony = 8;
     sub.volume.value = (def.volume ?? 0) - 3 + (sy.sub.gain ?? -6);
     sub.connect(dest);
@@ -203,13 +253,30 @@ function createSynthVoices(def, dest, context) {
   return {
     triggerAttackRelease(notes, dur, time, velocity) {
       layers.forEach((l) => l.triggerAttackRelease(notes, dur, time, velocity));
-      if (sub) sub.triggerAttackRelease(Array.isArray(notes) ? notes.map(down) : down(notes), dur, time, velocity);
-    }
+      if (sub)
+        sub.triggerAttackRelease(
+          Array.isArray(notes) ? notes.map(down) : down(notes),
+          dur,
+          time,
+          velocity,
+        );
+    },
   };
 }
 
 // 前もって録音しておく高さ（3 半音ごと。間の高さは Tone.Sampler が近い音を少しずらして鳴らす）
-const PRERENDER_NOTES = ["A3", "C4", "Eb4", "Gb4", "A4", "C5", "Eb5", "Gb5", "A5", "C6"];
+const PRERENDER_NOTES = [
+  "A3",
+  "C4",
+  "Eb4",
+  "Gb4",
+  "A4",
+  "C5",
+  "Eb5",
+  "Gb5",
+  "A5",
+  "C6",
+];
 
 /**
  * シンセの音を前もって 1 音ずつ書き出し（オフラインで録音し）、演奏中は録音を鳴らす楽器を作る
@@ -225,14 +292,22 @@ export async function createPrerenderedSynth(def) {
   for (const note of PRERENDER_NOTES) {
     // Tone.Offline は書き出しの間 Tone.js 全体の音の場を切り替えてしまい、その間に打鍵するとエラーになる。
     // そのため、書き出し専用の音の場を作って、そこにだけ声を作る
-    const off = new Tone.OfflineContext(2, hold + 0.05, Tone.getContext().sampleRate);
+    const off = new Tone.OfflineContext(
+      2,
+      hold + 0.05,
+      Tone.getContext().sampleRate,
+    );
     const v = createSynthVoices(def, off.destination, off);
     v.triggerAttackRelease(note, hold, 0, 1);
     urls[note] = await off.render();
     off.dispose();
   }
   const fx = makeSynthEffects(def);
-  const sampler = new Tone.Sampler({ urls, release: env.release ?? 0.5, attack: 0 });
+  const sampler = new Tone.Sampler({
+    urls,
+    release: env.release ?? 0.5,
+    attack: 0,
+  });
   sampler.connect(fx.input);
   await Promise.all([fx.ready, Tone.loaded()]);
   return sampler;
@@ -247,15 +322,22 @@ export function loadInstrument(name) {
     // シンセは読み込むファイルが無いので、すぐ使える
     const entry = { sampler: null, loaded: false, promise: null };
     // 音の書き出しと響き（リバーブ）の準備が終わるまで（1 秒ほど）は、ピアノで代わりに鳴らす
-    entry.promise = createPrerenderedSynth(def).then((sampler) => {
-      entry.sampler = sampler;
-      entry.loaded = true;
-      console.log(`[AUDIO] ${def.label}（シンセ）を用意しました（${PRERENDER_NOTES.length} 音を書き出し）`);
-      return true;
-    }).catch((e) => {
-      console.warn(`[AUDIO] ${def.label} を用意できません（ピアノで代用します）`, e);
-      return false;
-    });
+    entry.promise = createPrerenderedSynth(def)
+      .then((sampler) => {
+        entry.sampler = sampler;
+        entry.loaded = true;
+        console.log(
+          `[AUDIO] ${def.label}（シンセ）を用意しました（${PRERENDER_NOTES.length} 音を書き出し）`,
+        );
+        return true;
+      })
+      .catch((e) => {
+        console.warn(
+          `[AUDIO] ${def.label} を用意できません（ピアノで代用します）`,
+          e,
+        );
+        return false;
+      });
     samplers[name] = entry;
     return entry.promise;
   }
@@ -276,9 +358,12 @@ export function loadInstrument(name) {
           });
         },
         onerror: (e) => {
-          console.warn(`[AUDIO] ${def.label} の音源を読み込めません（ピアノで代用します）`, e);
+          console.warn(
+            `[AUDIO] ${def.label} の音源を読み込めません（ピアノで代用します）`,
+            e,
+          );
           resolve(false);
-        }
+        },
       });
       reverbReady = makeOutput(def, entry.sampler);
     } catch (e) {
