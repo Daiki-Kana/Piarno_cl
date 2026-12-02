@@ -2882,7 +2882,7 @@ function drawRhythmHighway(now) {
     const pressColor = getLaneColor(currentFingerKey);
     setActiveLane(
       currentFingerKey,
-      `linear-gradient(180deg, ${hexToRgba(pressColor, 0.08)} 0%, ${hexToRgba(pressColor, 0.34)} 100%)`
+      `linear-gradient(180deg, ${hexToRgba(pressColor, 0.18)} 0%, ${hexToRgba(pressColor, 0.52)} 100%)`
     );
   } else {
     setActiveLane(currentFingerKey, "rgba(255,255,255,0.06)");
@@ -2955,17 +2955,22 @@ function drawRhythmHighway(now) {
 
     if (isLead) {
       // 光の縁取り（ぼかし効果 shadowBlur は重いので、半透明の一回り大きい枠で代用）。
-      // 上下は3pxだけにして、上のノーツとの隙間に収める
+      // 発音中（isPlayingStep）はさらに強く光らせる
       ctx.beginPath();
-      ctx.roundRect(x - 5, top - 3, w + 10, h + 6, 11);
-      ctx.fillStyle = hexToRgba(color, 0.36);
+      ctx.roundRect(x - 6, top - 4, w + 12, h + 8, 12);
+      ctx.fillStyle = hexToRgba(color, isPlayingStep ? 0.56 : 0.36);
       ctx.fill();
     }
     ctx.beginPath();
     ctx.roundRect(x, top, w, h, Math.min(8, h / 2));
     ctx.fillStyle = isLead || played ? color : hexToRgba(color, 0.92);
     ctx.fill();
-    ctx.lineWidth = isLead ? 3.5 : 1.6;
+    if (isPlayingStep) {
+      // 発音中のノーツ本体を白い光で明るく浮かび上がらせる
+      ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+      ctx.fill();
+    }
+    ctx.lineWidth = isPlayingStep ? 4.5 : (isLead ? 3.5 : 1.6);
     ctx.strokeStyle = isLead ? "#ffffff" : "rgba(255, 255, 255, 0.45)";
     ctx.stroke();
 
@@ -3008,22 +3013,27 @@ function drawRhythmHighway(now) {
     const pressCx = playLayout.lanes[currentFingerKey];
     if (pressCx !== undefined) {
       const lampColor = getLaneColor(currentFingerKey);
-      const lampW = laneW - 8;
+      const lampW = laneW - 4;
       const lampX = pressCx - lampW / 2;
-      // 外側の柔らかな光彩（スペースを取らないスリムなバー）
+
+      // 上下に広がる柔らかな光の帯（ノーツの背景や左右からも光が溢れて見える）
+      const haloGrad = ctx.createLinearGradient(0, hitY - 28, 0, hitY + 28);
+      haloGrad.addColorStop(0, hexToRgba(lampColor, 0));
+      haloGrad.addColorStop(0.5, hexToRgba(lampColor, 0.65));
+      haloGrad.addColorStop(1, hexToRgba(lampColor, 0));
+      ctx.fillStyle = haloGrad;
+      ctx.fillRect(lampX - 4, hitY - 28, lampW + 8, 56);
+
+      // くっきり点灯するランプ本体（幅いっぱい・高さ10px）
       ctx.beginPath();
-      ctx.roundRect(lampX - 4, hitY - 7, lampW + 8, 14, 7);
-      ctx.fillStyle = hexToRgba(lampColor, 0.35);
-      ctx.fill();
-      // くっきり点灯するランプ本体
-      ctx.beginPath();
-      ctx.roundRect(lampX, hitY - 3, lampW, 6, 3);
+      ctx.roundRect(lampX, hitY - 5, lampW, 10, 5);
       ctx.fillStyle = lampColor;
       ctx.fill();
-      // 中央の明るい芯
+
+      // 中央の純白な発光コア（ノーツの色と同化せずライン位置がくっきり光る）
       ctx.beginPath();
-      ctx.roundRect(lampX + 4, hitY - 1.5, Math.max(8, lampW - 8), 3, 1.5);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.roundRect(lampX + 2, hitY - 2.5, Math.max(10, lampW - 4), 5, 2.5);
+      ctx.fillStyle = "#ffffff";
       ctx.fill();
     }
   }
