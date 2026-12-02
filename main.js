@@ -2589,6 +2589,11 @@ function clearActiveIntroPlayback() {
   activeIntroPlayback = null;
 }
 
+function setHandGuidePressing(pressing) {
+  const widget = document.getElementById("hand-guide-widget");
+  if (widget) widget.classList.toggle("is-pressing", Boolean(pressing));
+}
+
 function clearActiveStepPlayback() {
   clearActiveIntroPlayback();
   if (activeStepTimerId) {
@@ -2596,6 +2601,7 @@ function clearActiveStepPlayback() {
     activeStepTimerId = null;
   }
   activeStepPlayback = null;
+  setHandGuidePressing(false);
 }
 
 function startSongIntro(song) {
@@ -2871,8 +2877,16 @@ function drawRhythmHighway(now) {
   }
   const yOf = (onset) => hitY - (onset - viewOnset) * ppe;
 
-  // レーンの背景は CSS（#lane-bg）。次に弾く指のレーンだけ明るくする
-  setActiveLane(currentFingerKey, "rgba(255,255,255,0.08)");
+  // レーンの背景は CSS（#lane-bg）。待機中は控えめなガイド、打鍵中（発音中）は該当レーンをランプのように点灯
+  if (activeStepPlayback) {
+    const pressColor = getLaneColor(currentFingerKey);
+    setActiveLane(
+      currentFingerKey,
+      `linear-gradient(180deg, ${hexToRgba(pressColor, 0.08)} 0%, ${hexToRgba(pressColor, 0.34)} 100%)`
+    );
+  } else {
+    setActiveLane(currentFingerKey, "rgba(255,255,255,0.06)");
+  }
 
   // 小節線（4拍ごと）と拍の線
   const firstE = Math.ceil(viewOnset - 1);
@@ -2985,10 +2999,34 @@ function drawRhythmHighway(now) {
   ctx.restore();
   ctx.globalAlpha = 1;
 
-  // 判定ライン（白い線1本）。指番号ガイド表示ON時は判定ライン下にレーン番号（1〜5）を表示する
-  ctx.strokeStyle = "rgba(255,255,255,0.85)";
+  // 判定ライン（白い線1本）。打鍵中（発音中）は該当レーン上にスリムなランプバーを点灯させる
+  ctx.strokeStyle = activeStepPlayback ? "rgba(255,255,255,0.92)" : "rgba(255,255,255,0.72)";
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(left, hitY); ctx.lineTo(left + width, hitY); ctx.stroke();
+
+  if (activeStepPlayback) {
+    const pressCx = playLayout.lanes[currentFingerKey];
+    if (pressCx !== undefined) {
+      const lampColor = getLaneColor(currentFingerKey);
+      const lampW = laneW - 8;
+      const lampX = pressCx - lampW / 2;
+      // 外側の柔らかな光彩（スペースを取らないスリムなバー）
+      ctx.beginPath();
+      ctx.roundRect(lampX - 4, hitY - 7, lampW + 8, 14, 7);
+      ctx.fillStyle = hexToRgba(lampColor, 0.35);
+      ctx.fill();
+      // くっきり点灯するランプ本体
+      ctx.beginPath();
+      ctx.roundRect(lampX, hitY - 3, lampW, 6, 3);
+      ctx.fillStyle = lampColor;
+      ctx.fill();
+      // 中央の明るい芯
+      ctx.beginPath();
+      ctx.roundRect(lampX + 4, hitY - 1.5, Math.max(8, lampW - 8), 3, 1.5);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.fill();
+    }
+  }
 
   if (fingerNumberMode) {
     LANE_ORDER.forEach((k) => {
@@ -3165,6 +3203,8 @@ const noteHitParticles = [];
  * @param {number} stepIndex
  */
 export function triggerNoteHitEffect(stepIndex) {
+  // 演奏画面では細かい飛び散りパーティクルを出さず、落ち着いたランプ点灯で表現する
+  if (playMode) return;
   const item = currentSequence[stepIndex];
   if (!item) return;
   const targetPos = playMode ? laneHitPos(item.fingerKey) : getGuideFingerScreenPos(item.fingerKey);
@@ -5185,17 +5225,8 @@ function songHit(source, detail = "") {
   if (activeStepPlayback || activeIntroPlayback) return;
   onRecordHit(currentSongStep);
 
-  // 該当指先でノーツHIT弾けエフェクトを発火
+  // 該当指先でノーツHIT弾けエフェクトを発火（非演奏モード時のみ）
   triggerNoteHitEffect(currentSongStep);
-
-  // 右手運指ガイドウィジェットの打鍵フィードバック（一瞬ポップ）
-  const handGuideWidget = document.getElementById("hand-guide-widget");
-  if (handGuideWidget) {
-    handGuideWidget.classList.add("hit-pop");
-    setTimeout(() => {
-      handGuideWidget.classList.remove("hit-pop");
-    }, 160);
-  }
 
   // 現在の音符を取得
   const currentTarget = currentSequence[currentSongStep];
@@ -5246,6 +5277,7 @@ function songHit(source, detail = "") {
     ioiSec,
     isLastStep
   };
+  setHandGuidePressing(true);
   const totalSec = isLastStep ? durSec : ioiSec;
   activeStepTimerId = setTimeout(() => {
     completeActiveStepPlayback();
