@@ -2712,23 +2712,23 @@ function layoutPlayView() {
   if (portrait) {
     // 縦画面：画面上部に横長（高さ約25%）カメラプレビュー、その下にノーツレーン、下部に手のイラスト
     pipTop = 58;
-    pipH = Math.round(Math.max(100, H * 0.25));
+    pipH = Math.round(Math.max(96, H * 0.23));
     pipW = Math.max(200, W - 16);
     pipLeft = 8;
 
     width = Math.min(W - 24, 520);
     left = (W - width) / 2;
-    topY = pipTop + pipH + 10;
-    const minLaneH = Math.max(130, Math.round(H * 0.2));
-    playedZone = Math.round(Math.max(44, Math.min(72, H * 0.08)));
-    const maxHandH = Math.max(120, H - 4 - (topY + minLaneH + playedZone + 4));
-    S = Math.round(Math.min(W * 0.88, maxHandH / HAND_ASPECT, 420));
+    topY = pipTop + pipH + 8;
+    const minLaneH = Math.max(105, Math.round(H * 0.17));
+    playedZone = Math.round(Math.max(40, Math.min(68, H * 0.075)));
+    const maxHandH = Math.max(120, H - 2 - (topY + minLaneH + playedZone + 2));
+    S = Math.round(Math.min(W * 0.92, maxHandH / HAND_ASPECT, 460));
     const handH = Math.round(S * HAND_ASPECT);
     handLeft = Math.round((W - S) / 2);
-    handTop = Math.round(H - 4 - handH);
-    hitY = Math.max(topY + minLaneH, handTop - 4 - playedZone);
+    handTop = Math.round(H - 2 - handH);
+    hitY = Math.max(topY + minLaneH, handTop - 2 - playedZone);
   } else {
-    // 横画面：左下にカメラ小窓、中央に上から大きく伸びるノーツレーン＆下部に手のイラスト
+    // 横画面：左下にカメラ小窓、中央に上から大きく伸びるノーツレーン＆下部に手のイラストをラインギリギリまで大きく配置
     const aspect = rawAspect || (4 / 3);
     pipW = Math.round(Math.min(W * 0.34, 340, H * 0.38 * aspect));
     pipH = Math.round(pipW / aspect);
@@ -2736,10 +2736,10 @@ function layoutPlayView() {
     pipTop = H - pipH - 12;
 
     topY = 58;
-    const minLaneH = Math.max(110, Math.round(H * 0.34));
+    const minLaneH = Math.max(84, Math.round(H * 0.24));
     // 判定ラインの下に「弾いた音」を残して見せる帯をとる（弾いた直後にノーツが消えないように）
-    playedZone = Math.round(Math.max(36, Math.min(64, H * 0.10)));
-    const maxHandH = Math.max(100, H - 4 - (topY + minLaneH + playedZone + 4));
+    playedZone = Math.round(Math.max(32, Math.min(58, H * 0.09)));
+    const maxHandH = Math.max(110, H - 2 - (topY + minLaneH + playedZone + 2));
 
     const availRightW = W - (pipLeft + pipW + 16) - 12;
     width = Math.min(W - 24, 540, Math.max(240, availRightW));
@@ -2750,11 +2750,11 @@ function layoutPlayView() {
       : Math.min(W - 12 - width / 2, safeMinCenterX);
     left = Math.round(centerX - width / 2);
 
-    S = Math.round(Math.min(width * 0.85, maxHandH / HAND_ASPECT, 380));
+    S = Math.round(Math.min(width * 0.96, maxHandH / HAND_ASPECT, 460));
     const handH = Math.round(S * HAND_ASPECT);
     handLeft = Math.round(centerX - S / 2);
-    handTop = Math.round(H - 4 - handH);
-    hitY = Math.max(topY + minLaneH, handTop - 4 - playedZone);
+    handTop = Math.round(H - 2 - handH);
+    hitY = Math.max(topY + minLaneH, handTop - 2 - playedZone);
   }
 
   pipBoxMetrics.pipW = pipW;
@@ -3922,30 +3922,52 @@ function setupStartModal() {
   let currentIndex = Math.max(0, startSongItems.findIndex((b) => b.dataset.song === selectedStartSongId));
 
   const renderSlots = () => {
-    const centerH = startCenterCard ? startCenterCard.offsetHeight || 148 : 148;
-    const stageH = startSongStage ? startSongStage.clientHeight || window.innerHeight * 0.75 : window.innerHeight * 0.75;
-    const itemH = (startSongItems[0] && startSongItems[0].offsetHeight) || 68;
-    const gapToCenter = 14;
-    const itemStep = itemH + 12;
-    const firstOffset = centerH / 2 + gapToCenter + itemH / 2;
-    const maxVisibleSlots = Math.max(3, Math.ceil((stageH / 2 - firstOffset + itemH) / itemStep) + 1);
+    const portrait = isPortraitScreen();
+    document.body.classList.toggle("portrait-mode", portrait);
+    const listEl = document.getElementById("start-song-list");
+    const stageH = ((portrait ? startSongStage?.clientHeight : listEl?.clientHeight) || window.innerHeight * 0.75);
+    const itemH = (startSongItems[0] && startSongItems[0].offsetHeight) || (portrait ? 68 : 54);
+    const itemStep = itemH + (portrait ? 12 : 10);
 
-    startSongItems.forEach((item, idx) => {
-      const offset = idx - currentIndex;
-      const absOff = Math.abs(offset);
-      let y = 0;
-      if (offset > 0) y = firstOffset + (offset - 1) * itemStep;
-      else if (offset < 0) y = -(firstOffset + (-offset - 1) * itemStep);
+    if (portrait) {
+      const centerH = startCenterCard ? startCenterCard.offsetHeight || 148 : 148;
+      const gapToCenter = 14;
+      const firstOffset = centerH / 2 + gapToCenter + itemH / 2;
+      const maxVisibleSlots = Math.max(3, Math.ceil((stageH / 2 - firstOffset + itemH) / itemStep) + 1);
 
-      const scale = 1;
-      const opacity = absOff === 0 ? 0 : absOff <= 2 ? 1 : Math.max(0.78, 1 - (absOff - 2) * 0.08);
+      startSongItems.forEach((item, idx) => {
+        const offset = idx - currentIndex;
+        const absOff = Math.abs(offset);
+        let y = 0;
+        if (offset > 0) y = firstOffset + (offset - 1) * itemStep;
+        else if (offset < 0) y = -(firstOffset + (-offset - 1) * itemStep);
 
-      item.style.setProperty("--slot-y", `${y.toFixed(1)}px`);
-      item.style.setProperty("--slot-scale", scale.toFixed(3));
-      item.style.setProperty("--slot-opacity", opacity.toFixed(2));
-      item.classList.toggle("selected", offset === 0);
-      item.classList.toggle("is-hidden-slot", absOff > maxVisibleSlots);
-    });
+        const scale = 1;
+        const opacity = absOff === 0 ? 0 : absOff <= 2 ? 1 : Math.max(0.78, 1 - (absOff - 2) * 0.08);
+
+        item.style.setProperty("--slot-y", `${y.toFixed(1)}px`);
+        item.style.setProperty("--slot-scale", scale.toFixed(3));
+        item.style.setProperty("--slot-opacity", opacity.toFixed(2));
+        item.classList.toggle("selected", offset === 0);
+        item.classList.toggle("is-hidden-slot", absOff > maxVisibleSlots);
+      });
+    } else {
+      // 横画面（2カラム）：右リスト中央に選択中の曲を置き、上下に前後の曲を隙間なく並べる
+      const maxVisibleSlots = Math.max(3, Math.ceil((stageH / 2 + itemH) / itemStep) + 1);
+      startSongItems.forEach((item, idx) => {
+        const offset = idx - currentIndex;
+        const absOff = Math.abs(offset);
+        const y = offset * itemStep;
+        const scale = absOff === 0 ? 1.02 : 0.96;
+        const opacity = absOff === 0 ? 1 : absOff <= 2 ? 0.88 : Math.max(0.55, 1 - absOff * 0.14);
+
+        item.style.setProperty("--slot-y", `${y.toFixed(1)}px`);
+        item.style.setProperty("--slot-scale", scale.toFixed(3));
+        item.style.setProperty("--slot-opacity", opacity.toFixed(2));
+        item.classList.toggle("selected", offset === 0);
+        item.classList.toggle("is-hidden-slot", absOff > maxVisibleSlots);
+      });
+    }
   };
 
   const setSelectedIndex = (nextIdx) => {
