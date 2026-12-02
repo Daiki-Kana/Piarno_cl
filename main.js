@@ -2704,22 +2704,18 @@ function layoutPlayView() {
     return;
   }
 
-  // 画面上部に横幅いっぱいの横長（高さ約25%）カメラプレビューを配置
-  const pipTop = 58;
-  const pipH = Math.round(Math.max(100, H * 0.25));
-  const pipW = Math.max(200, W - 16);
-  const pipLeft = 8;
-
-  pipBoxMetrics.pipW = pipW;
-  pipBoxMetrics.pipH = pipH;
-  pipBoxMetrics.rawAspect = rawAspect;
-
   const HAND_ASPECT = 612 / 436;
+  let pipTop, pipH, pipW, pipLeft;
   let S, handLeft, handTop;
   let width, left, topY, playedZone, hitY;
 
   if (portrait) {
-    // 縦画面：上部プレビューの下にノーツレーン、下部に手のイラストをノーツ通過ラインギリギリまで大きく配置
+    // 縦画面：画面上部に横長（高さ約25%）カメラプレビュー、その下にノーツレーン、下部に手のイラスト
+    pipTop = 58;
+    pipH = Math.round(Math.max(100, H * 0.25));
+    pipW = Math.max(200, W - 16);
+    pipLeft = 8;
+
     width = Math.min(W - 24, 520);
     left = (W - width) / 2;
     topY = pipTop + pipH + 10;
@@ -2732,20 +2728,38 @@ function layoutPlayView() {
     handTop = Math.round(H - 4 - handH);
     hitY = Math.max(topY + minLaneH, handTop - 4 - playedZone);
   } else {
-    // 横画面：上部プレビューの下にノーツレーン、下部中央に手のイラストをノーツ通過ラインギリギリまで大きく配置
-    width = Math.min(W - 24, 560);
-    left = (W - width) / 2;
-    topY = pipTop + pipH + 10;
-    const minLaneH = Math.max(120, Math.round(H * 0.22));
+    // 横画面：左下にカメラ小窓、中央に上から大きく伸びるノーツレーン＆下部に手のイラスト
+    const aspect = rawAspect || (4 / 3);
+    pipW = Math.round(Math.min(W * 0.34, 340, H * 0.38 * aspect));
+    pipH = Math.round(pipW / aspect);
+    pipLeft = 12;
+    pipTop = H - pipH - 12;
+
+    topY = 58;
+    const minLaneH = Math.max(110, Math.round(H * 0.34));
     // 判定ラインの下に「弾いた音」を残して見せる帯をとる（弾いた直後にノーツが消えないように）
-    playedZone = Math.round(Math.max(44, Math.min(76, H * 0.09)));
-    const maxHandH = Math.max(110, H - 4 - (topY + minLaneH + playedZone + 4));
-    S = Math.round(Math.min(W * 0.72, maxHandH / HAND_ASPECT, 420));
+    playedZone = Math.round(Math.max(36, Math.min(64, H * 0.10)));
+    const maxHandH = Math.max(100, H - 4 - (topY + minLaneH + playedZone + 4));
+
+    const availRightW = W - (pipLeft + pipW + 16) - 12;
+    width = Math.min(W - 24, 540, Math.max(240, availRightW));
+    const idealCenterX = W / 2;
+    const safeMinCenterX = pipLeft + pipW + 14 + width / 2;
+    const centerX = (idealCenterX - width / 2 >= pipLeft + pipW + 12)
+      ? idealCenterX
+      : Math.min(W - 12 - width / 2, safeMinCenterX);
+    left = Math.round(centerX - width / 2);
+
+    S = Math.round(Math.min(width * 0.85, maxHandH / HAND_ASPECT, 380));
     const handH = Math.round(S * HAND_ASPECT);
-    handLeft = Math.round((W - S) / 2);
+    handLeft = Math.round(centerX - S / 2);
     handTop = Math.round(H - 4 - handH);
     hitY = Math.max(topY + minLaneH, handTop - 4 - playedZone);
   }
+
+  pipBoxMetrics.pipW = pipW;
+  pipBoxMetrics.pipH = pipH;
+  pipBoxMetrics.rawAspect = rawAspect;
 
   if (vc) {
     vc.style.setProperty("--pip-w", `${pipW}px`);

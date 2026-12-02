@@ -2373,6 +2373,22 @@ body.positioning .song-progress-bar {
   .start-song-list {
     gap: 10px;
   }
+  .start-header {
+    min-height: 40px;
+    padding: 4px 48px 4px 6px;
+  }
+  .start-title {
+    font-size: clamp(22px, 4.5vw, 30px);
+  }
+  .start-center-card {
+    padding: 12px 16px;
+    gap: 8px;
+  }
+  .start-mode-seg button {
+    min-height: 40px;
+    padding: 6px 10px;
+    font-size: 15px;
+  }
 }
 
 /* ==========================================================================
