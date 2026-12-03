@@ -2390,9 +2390,9 @@ const pipBoxMetrics = { pipW: 0, pipH: 0, rawAspect: 4 / 3 };
 let lastPipRef = null;
 let lastPipZoomKey = "";
 
-// ズームの滑らかさ設定：連続的に目標を追従しつつ、光学ズームのようにゆっくり滑らかに収束させる
-const PIP_ZOOM_REL_THRESHOLD = 0.004; // 0.4%以上の変化で連続更新
-const PIP_PAN_PX_THRESHOLD = 0.8;     // 0.8px以上の変化で連続更新
+// ズームの滑らかさ設定：微細な手ブレでは再描画ループを起動せず、一定以上の移動時のみ滑らかに追従する
+const PIP_ZOOM_REL_THRESHOLD = 0.025; // 2.5%以上の変化で連続更新
+const PIP_PAN_PX_THRESHOLD = 4.0;     // 4.0px以上の変化で連続更新
 const PIP_ZOOM_SMOOTH_TIME_S = 0.55;  // 臨界減衰スプリングの平滑時間（約1.3秒で滑らかに収束）
 let pipZoomTarget = null;
 let pipZoomCurrent = null;
@@ -2403,15 +2403,15 @@ let pipZoomRafId = 0;
  * 計算済みのズーム・位置をCSSカスタムプロパティへ書き込む
  */
 function writePipZoomStyles(vc, state) {
-  const key = `${state.stageW.toFixed(1)}|${state.stageH.toFixed(1)}|${state.zoom.toFixed(5)}|${state.tx.toFixed(3)}|${state.ty.toFixed(3)}`;
+  const key = `${state.stageW.toFixed(1)}|${state.stageH.toFixed(1)}|${state.zoom.toFixed(4)}|${state.tx.toFixed(1)}|${state.ty.toFixed(1)}`;
   if (key === lastPipZoomKey) return;
   lastPipZoomKey = key;
 
   vc.style.setProperty("--pip-stage-w", `${state.stageW.toFixed(1)}px`);
   vc.style.setProperty("--pip-stage-h", `${state.stageH.toFixed(1)}px`);
-  vc.style.setProperty("--pip-zoom", state.zoom.toFixed(5));
-  vc.style.setProperty("--pip-tx", `${state.tx.toFixed(3)}px`);
-  vc.style.setProperty("--pip-ty", `${state.ty.toFixed(3)}px`);
+  vc.style.setProperty("--pip-zoom", state.zoom.toFixed(4));
+  vc.style.setProperty("--pip-tx", `${state.tx.toFixed(1)}px`);
+  vc.style.setProperty("--pip-ty", `${state.ty.toFixed(1)}px`);
 }
 
 /**
@@ -2464,12 +2464,12 @@ function ensurePipZoomLoop() {
     [cur.tx, cur.vTx] = dampSpring(cur.tx, cur.vTx, tgt.tx, dtSec, PIP_ZOOM_SMOOTH_TIME_S);
     [cur.ty, cur.vTy] = dampSpring(cur.ty, cur.vTy, tgt.ty, dtSec, PIP_ZOOM_SMOOTH_TIME_S);
 
-    const settled = Math.abs(tgt.zoom - cur.zoom) < 0.0004
-      && Math.abs(tgt.tx - cur.tx) < 0.12
-      && Math.abs(tgt.ty - cur.ty) < 0.12
-      && Math.abs(cur.vZoom) < 0.002
-      && Math.abs(cur.vTx) < 1
-      && Math.abs(cur.vTy) < 1;
+    const settled = Math.abs(tgt.zoom - cur.zoom) < 0.001
+      && Math.abs(tgt.tx - cur.tx) < 0.25
+      && Math.abs(tgt.ty - cur.ty) < 0.25
+      && Math.abs(cur.vZoom) < 0.004
+      && Math.abs(cur.vTx) < 2
+      && Math.abs(cur.vTy) < 2;
 
     if (settled) {
       cur.zoom = tgt.zoom;
