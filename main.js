@@ -3889,7 +3889,7 @@ function playPreviewStep(target, song) {
 }
 
 async function startMenuPreview(songId, delayMs = 700) {
-  if (!startModal || startModal.classList.contains("hidden") || playMode || isStartingPlay) return;
+  if (document.hidden || !startModal || startModal.classList.contains("hidden") || playMode || isStartingPlay) return;
   const song = SONGS[songId];
   if (!song || song.free || !Array.isArray(song.sequence) || song.sequence.length === 0) {
     stopMenuPreview(true);
@@ -6199,17 +6199,52 @@ async function handleResumeAudioAndWakeLock() {
     console.warn("[AUDIO] 復帰時のAudioContext再開エラー:", err);
   }
 
+  // スタート画面が表示中であればプレビューを自然に再開
+  if (
+    !document.hidden
+    && Tone.context.state === "running"
+    && startModal
+    && !startModal.classList.contains("hidden")
+    && !playMode
+    && !isStartingPlay
+    && !menuPreviewSongId
+  ) {
+    startMenuPreview(selectedStartSongId, 300);
+  }
+
   // カメラ推論・演奏中であれば画面スリープ防止（Wake Lock）を安全に再要求
   if (isPredicting) {
     await requestWakeLock();
   }
 }
 
-// タブ表示切り替えイベント（戻ってきた時に再開）
+// バックグラウンド移行時（最小化・タブ切り替え・ページ非表示）：プレビュー音とAudioContextを確実に停止
+async function handleBackgroundPause() {
+  stopMenuPreview(true);
+  clearActiveIntroPlayback();
+  try {
+    const rawCtx = Tone && Tone.getContext ? Tone.getContext().rawContext : null;
+    if (rawCtx && rawCtx.state === "running") {
+      await rawCtx.suspend();
+      console.log("[AUDIO] 非表示ハンドラ: raw AudioContext を一時停止しました");
+    }
+  } catch (err) {
+    console.warn("[AUDIO] 非表示時のAudioContext一時停止エラー:", err);
+  }
+}
+
+// タブ表示切り替えイベント（非表示時に停止、戻ってきた時に再開）
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") {
+  if (document.hidden || document.visibilityState === "hidden") {
+    handleBackgroundPause();
+  } else if (document.visibilityState === "visible") {
     handleResumeAudioAndWakeLock();
   }
+});
+
+// ページ非表示・遷移イベント（iOS Safari / PWAのアプリ切り替え・最小化対策）
+window.addEventListener("pagehide", () => {
+  handleBackgroundPause();
 });
 
 // ページ復元イベント（bfcache復元時等）
