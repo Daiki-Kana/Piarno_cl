@@ -6252,5 +6252,16 @@ window.addEventListener("pageshow", () => {
   handleResumeAudioAndWakeLock();
 });
 
+// ウィンドウ最小化・別アプリ切り替え対策（アクティブタブのまま最小化すると visibilitychange が発火しない環境向け）
+window.addEventListener("blur", () => {
+  if (startModal && !startModal.classList.contains("hidden") && !playMode && !isStartingPlay) {
+    handleBackgroundPause();
+  }
+});
+
+window.addEventListener("focus", () => {
+  handleResumeAudioAndWakeLock();
+});
+
 
 
