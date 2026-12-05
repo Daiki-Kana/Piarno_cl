@@ -1866,8 +1866,6 @@ export function showClearNotification(onComplete) {
 
   const songNameEl = document.getElementById("clear-song-name");
   if (songNameEl) songNameEl.textContent = SONGS[currentSongId]?.title || "";
-  const noteCountEl = document.getElementById("clear-note-count");
-  if (noteCountEl) noteCountEl.textContent = `${currentSequence?.length || 0}音 完走`;
 
   isClearing = true;
   overlay.classList.remove("hidden");
