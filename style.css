@@ -699,9 +699,7 @@ body.finger-number-mode .finger-num-label {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 45%, rgba(255, 240, 200, 0.14) 0%, rgba(0, 0, 0, 0.34) 75%);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: transparent;
   z-index: 350;
   pointer-events: none;
   opacity: 0;
@@ -745,13 +743,13 @@ body.finger-number-mode .finger-num-label {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  max-width: min(92vw, 480px);
-  padding: 34px 32px;
-  border-radius: 24px;
+  gap: 14px;
+  max-width: 94vw;
+  padding: 16px;
+  border-radius: 0;
   border: none;
-  background: linear-gradient(155deg, rgba(28, 28, 32, 0.78) 0%, rgba(18, 18, 22, 0.84) 100%);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 48px rgba(255, 206, 92, 0.25);
+  background: transparent;
+  box-shadow: none;
   text-align: center;
   transform: translateY(20px) scale(0.9);
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
@@ -762,8 +760,8 @@ body.finger-number-mode .finger-num-label {
 }
 
 .clear-emblem {
-  width: 68px;
-  height: 68px;
+  width: clamp(80px, 18vw, 120px);
+  height: clamp(80px, 18vw, 120px);
   margin-bottom: 4px;
   filter: drop-shadow(0 6px 18px rgba(245, 184, 65, 0.5));
   transform: scale(0.5) rotate(-18deg);
@@ -780,22 +778,24 @@ body.finger-number-mode .finger-num-label {
 }
 
 .clear-song-name {
-  font-size: clamp(16px, 3.8vw, 22px);
+  font-size: clamp(22px, 5.2vw, 34px);
   font-weight: 800;
-  letter-spacing: 1.4px;
+  letter-spacing: 1.6px;
   color: #f6cd6d;
-  opacity: 0.98;
+  opacity: 1;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 20px rgba(0, 0, 0, 0.65);
   user-select: none;
 }
 
 .clear-title {
-  font-size: clamp(32px, 8vw, 48px);
+  font-size: clamp(44px, 11vw, 76px);
   font-weight: 900;
   color: #ffffff;
-  letter-spacing: 1.4px;
-  line-height: 1.25;
+  letter-spacing: 1.6px;
+  line-height: 1.2;
   text-align: center;
   padding: 0 4px;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.9), 0 0 28px rgba(0, 0, 0, 0.7);
   font-family: "Hiragino Sans", "Noto Sans JP", -apple-system, BlinkMacSystemFont, sans-serif;
   user-select: none;
 }
