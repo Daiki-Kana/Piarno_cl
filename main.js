@@ -3322,9 +3322,14 @@ function renderNotesFrame() {
   // 画面に変化がないフレームは描き直さない（ノーツが止まって打鍵を待っている間など）。
   // 描画が手の認識と同じ処理の上で動くため、空いた時間を認識に回す
   const lead = currentSequence && currentSequence[Math.min(currentSongStep, currentSequence.length - 1)];
-  const scrolling = playMode && lead && typeof lead.onset === "number" && Math.abs(lead.onset - viewOnset) > 0.01;
+  // ステップ再生中や前奏再生中は viewOnset が連続更新されるため、毎フレーム再描画対象にする
+  const scrolling = playMode && (
+    Boolean(activeStepPlayback || activeIntroPlayback)
+    || (lead && typeof lead.onset === "number" && Math.abs(lead.onset - viewOnset) > 0.01)
+  );
   const animating = noteHitParticles.length > 0 || freeHitMarks.length > 0 || scrolling;
   const signature = [playMode, isPositioning(), isClearing, currentSongId, currentSongStep, currentFingerKey,
+    Boolean(activeStepPlayback), Boolean(activeIntroPlayback),
     fingerNumberMode, colorCodingEnabled, viewOnset.toFixed(3), w, h, playLayout.hitY].join("|");
   const nowMs = performance.now();
   if (!animating && signature === lastNotesSignature && nowMs - lastNotesFullDraw < NOTES_FORCE_REDRAW_MS) {
