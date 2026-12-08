@@ -2297,7 +2297,7 @@ export function getTargetFingerColor(stepIndex) {
 // 運指誘導ノーツシステム（画面上部から右下の各指先へ向かって降る光る音符）
 // ==========================================================================
 
-// 手のイラストSVG内における各指先の中央ピクセル座標（436x612 viewBox基準）
+// 手のイラストSVG内における各指先の中央ピクセル座標（436x480 viewBox基準）
 const GUIDE_FINGER_SVG_COORDS = {
   THUMB:  { x: 24,  y: 266 },
   INDEX:  { x: 125, y: 42  },
@@ -2708,7 +2708,9 @@ function layoutPlayView() {
     return;
   }
 
-  const HAND_ASPECT = 612 / 436;
+  const HAND_ASPECT = 480 / 436;
+  // 手首トリミング前の高さ基準（612/436）で横幅上限を算出し、手首を削った分だけノーツ表示枠を下に伸ばす
+  const LEGACY_HAND_ASPECT = 612 / 436;
   let pipTop, pipH, pipW, pipLeft;
   let S, handLeft, handTop;
   let width, left, topY, playedZone, hitY;
@@ -2726,7 +2728,7 @@ function layoutPlayView() {
     const minLaneH = Math.max(105, Math.round(H * 0.17));
     playedZone = Math.round(Math.max(40, Math.min(68, H * 0.075)));
     const maxHandH = Math.max(120, H - 2 - (topY + minLaneH + playedZone + 2));
-    S = Math.round(Math.min(W * 0.92, maxHandH / HAND_ASPECT, 460));
+    S = Math.round(Math.min(W * 0.92, maxHandH / LEGACY_HAND_ASPECT, 460));
     const handH = Math.round(S * HAND_ASPECT);
     handLeft = Math.round((W - S) / 2);
     handTop = Math.round(H - 2 - handH);
@@ -2754,7 +2756,7 @@ function layoutPlayView() {
       : Math.min(W - 12 - width / 2, safeMinCenterX);
     left = Math.round(centerX - width / 2);
 
-    S = Math.round(Math.min(width * 0.96, maxHandH / HAND_ASPECT, 460));
+    S = Math.round(Math.min(width * 0.96, maxHandH / LEGACY_HAND_ASPECT, 460));
     const handH = Math.round(S * HAND_ASPECT);
     handLeft = Math.round(centerX - S / 2);
     handTop = Math.round(H - 2 - handH);

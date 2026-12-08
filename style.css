@@ -340,7 +340,7 @@ body.play-mode .ctrl-circle-btn {
   top: auto;
   left: auto;
   width: var(--hand-guide-size, 200px);
-  height: calc(var(--hand-guide-size, 200px) * 612 / 436);
+  height: calc(var(--hand-guide-size, 200px) * 480 / 436);
   background: transparent;
   border: none;
   box-shadow: none;
