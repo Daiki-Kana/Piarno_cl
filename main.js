@@ -1599,8 +1599,9 @@ let shinSound = "synth";             // 設定パネルの「新宝島の音」�
 // 「新宝島の音」の選択肢 → 鳴らす楽器（instruments.js）。piano は前と同じピアノ
 const SHIN_SOUND_INSTRUMENT = { synth: "shin_keys", ep1: "shin_ep1", ep2: "shin_ep2" };
 let driftWarningsEnabled = true;    // 設定パネルの「手のずれの警告」
-const DRIFT_SHOW_MS = 1000;          // 演奏中に手が画角外へ出てこの時間続いたら知らせる
-const LOST_SHOW_MS = 1000;           // 演奏中に手を見失ってこの時間たったら知らせる
+const DRIFT_SHOW_MS = 2200;          // 演奏中に手が画角外へ出てこの時間続いたら知らせる
+const LOST_SHOW_MS = 2200;           // 演奏中に手を見失ってこの時間たったら知らせる
+const COUNTDOWN_DRIFT_SHOW_MS = 600; // カウントダウン中の瞬間的な検出ブレを無視する猶予(ms)
 const HAND_PULL_DURATION_MS = 4200;  // 後退アニメーション1周の長さ(ms)
 let handPullShouldShow = false;      // 現在、後退アニメーションを表示すべき条件を満たしているか
 let handPullStartedAt = 0;           // 現在の周のアニメーション開始時刻
@@ -1610,7 +1611,7 @@ const HAND_PULL_GRAPHIC = `
     <img class="hand-pull-arm" src="./images/hand_pull_arm.png" alt="" />
   </div>
 `;
-const RECENT_HIT_SUPPRESS_MS = 2000; // 直近にこの時間以内に音が鳴っていれば、弾けているので知らせない
+const RECENT_HIT_SUPPRESS_MS = 3000; // 直近にこの時間以内に音が鳴っていれば、弾けているので知らせない
 const PIP_SILHOUETTE = `<rect x="14" y="6" width="74" height="16" rx="8"/><rect x="8" y="18" width="12" height="30" rx="6" transform="rotate(-18 14 18)"/><rect x="27" y="16" width="12" height="40" rx="6"/><rect x="42" y="14" width="12" height="44" rx="6"/><rect x="57" y="16" width="12" height="41" rx="6"/><rect x="72" y="18" width="11" height="34" rx="5.5"/>`;
 
 /**
@@ -1674,9 +1675,12 @@ function updatePipStatus(landmarks) {
   else if (pipBadSince === null) pipBadSince = now;
   const lastHit = Math.max(lastHitTime, freeLastAnyHit);
   const playingWell = now - lastHit < RECENT_HIT_SUPPRESS_MS;
-  // 演奏する指が見えなくなったとき・カウントダウン中は即座に再生し、それ以外の画角外(65%以上)は1秒後に再生
-  const waitMs = (isCountingDown || targetFingerHidden) ? 0 : (r.code === "nohand" ? LOST_SHOW_MS : DRIFT_SHOW_MS);
-  const suppressedByHit = !targetFingerHidden && r.code !== "nohand" && playingWell;
+  // 演奏中・カウントダウン中ともに瞬間的な検出飛びでは発動させず、一定時間継続して外れた場合のみ表示する
+  const waitMs = isCountingDown
+    ? COUNTDOWN_DRIFT_SHOW_MS
+    : (r.code === "nohand" ? LOST_SHOW_MS : DRIFT_SHOW_MS);
+  // 手が完全に消えていない限り、直近で打鍵できていれば警告を出さない
+  const suppressedByHit = r.code !== "nohand" && playingWell;
   const bad = driftWarningsEnabled && pipBadSince !== null && now - pipBadSince >= waitMs && !suppressedByHit && driftDismissedSong !== currentSongId;
   vc.style.setProperty("--pip-border", (r.ok && !targetFingerHidden) ? "rgba(61,220,132,0.9)" : bad ? "rgba(240,98,108,0.95)" : "rgba(255,255,255,0.4)");
 
@@ -1708,7 +1712,7 @@ function updatePipStatus(landmarks) {
   label.textContent = bad ? r.message : "";
   label.hidden = !bad;
 
-  // 画面中央に後退アニメーション（再生中に手が戻っても、現在の周は最後まで再生してから非表示にする）
+  // 画面中央に後退アニメーション（手が正常位置に戻ったらノーツの視界を塞がないよう即座に非表示にする）
   let big = document.getElementById("drift-badge");
   if (!big) {
     big = document.createElement("div");
@@ -1726,16 +1730,6 @@ function updatePipStatus(landmarks) {
       big.classList.remove("is-hand-pull");
       big.innerHTML = "";
     });
-    big.addEventListener("animationiteration", (e) => {
-      if (!e.target || !e.target.classList || !e.target.classList.contains("hand-pull-arm")) return;
-      handPullStartedAt = performance.now();
-      if (!handPullShouldShow) {
-        big.hidden = true;
-        big.dataset.dir = "";
-        big.classList.remove("is-hand-pull");
-        big.innerHTML = "";
-      }
-    });
     document.body.appendChild(big);
   }
   const dir = bad ? (r.dir || "nohand") : null;
@@ -1749,14 +1743,10 @@ function updatePipStatus(landmarks) {
       handPullStartedAt = now;
     }
   } else if (!big.hidden) {
-    // 視差効果軽減時やタイマーフォールバック：1周分を過ぎても残っていれば非表示にする
-    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduceMotion || now - handPullStartedAt >= HAND_PULL_DURATION_MS + 150) {
-      big.hidden = true;
-      big.dataset.dir = "";
-      big.classList.remove("is-hand-pull");
-      big.innerHTML = "";
-    }
+    big.hidden = true;
+    big.dataset.dir = "";
+    big.classList.remove("is-hand-pull");
+    big.innerHTML = "";
   }
 }
 
