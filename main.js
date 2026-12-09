@@ -1124,6 +1124,68 @@ const STEP_SCORE_SONGS = [
 ];
 
 // ---- リズム（8分音符=1）。落ちてくるノーツの間隔と長さに使う ----
+// キラキラ星：ドドソソララソ─ ファファミミレレド─ × (A-B-A の全42音)
+export const TWINKLE_STAR_SEQUENCE = [
+  // 第1節（フレーズ1）: ド ド ソ ソ ｜ ラ ラ ソ ─ ｜ ファ ファ ミ ミ ｜ レ レ ド ─
+  { step: 1,  phrase: 1, fingerNum: 1, fingerKey: "THUMB",  note: "ド",   rightNote: "C5", freq: 523.25, beats: 1, autoChord: ["C3", "E4", "G4"], autoOffbeat: [] },
+  { step: 2,  phrase: 1, fingerNum: 1, fingerKey: "THUMB",  note: "ド",   rightNote: "C5", freq: 523.25, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 3,  phrase: 1, fingerNum: 4, fingerKey: "RING",   note: "ソ",   rightNote: "G5", freq: 783.99, beats: 1, autoChord: ["C3", "E4", "G4"], autoOffbeat: [] },
+  { step: 4,  phrase: 1, fingerNum: 4, fingerKey: "RING",   note: "ソ",   rightNote: "G5", freq: 783.99, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 5,  phrase: 1, fingerNum: 5, fingerKey: "PINKY",  note: "ラ",   rightNote: "A5", freq: 880.00, beats: 1, autoChord: ["F3", "C4", "A4"], autoOffbeat: [] },
+  { step: 6,  phrase: 1, fingerNum: 5, fingerKey: "PINKY",  note: "ラ",   rightNote: "A5", freq: 880.00, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 7,  phrase: 1, fingerNum: 4, fingerKey: "RING",   note: "ソ",   rightNote: "G5", freq: 783.99, beats: 2, autoChord: ["C3", "E4", "G4"], autoOffbeat: [] },
+
+  { step: 8,  phrase: 1, fingerNum: 4, fingerKey: "RING",   note: "ファ", rightNote: "F5", freq: 698.46, beats: 1, autoChord: ["F3", "A3", "C4"], autoOffbeat: [] },
+  { step: 9,  phrase: 1, fingerNum: 4, fingerKey: "RING",   note: "ファ", rightNote: "F5", freq: 698.46, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 10, phrase: 1, fingerNum: 3, fingerKey: "MIDDLE", note: "ミ",   rightNote: "E5", freq: 659.25, beats: 1, autoChord: ["C3", "G3", "C4"], autoOffbeat: [] },
+  { step: 11, phrase: 1, fingerNum: 3, fingerKey: "MIDDLE", note: "ミ",   rightNote: "E5", freq: 659.25, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 12, phrase: 1, fingerNum: 2, fingerKey: "INDEX",  note: "レ",   rightNote: "D5", freq: 587.33, beats: 1, autoChord: ["G3", "B3", "F4"], autoOffbeat: [] },
+  { step: 13, phrase: 1, fingerNum: 2, fingerKey: "INDEX",  note: "レ",   rightNote: "D5", freq: 587.33, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 14, phrase: 1, fingerNum: 1, fingerKey: "THUMB",  note: "ド",   rightNote: "C5", freq: 523.25, beats: 2, autoChord: ["C3", "E4", "G4"], autoOffbeat: [] },
+
+  // 第2節（フレーズ2）: ソ ソ ファ ファ ｜ ミ ミ レ ─ ｜ ソ ソ ファ ファ ｜ ミ ミ レ ─
+  { step: 15, phrase: 2, fingerNum: 5, fingerKey: "PINKY",  note: "ソ",   rightNote: "G5", freq: 783.99, beats: 1, autoChord: ["C3", "E4", "G4"], autoOffbeat: [] },
+  { step: 16, phrase: 2, fingerNum: 5, fingerKey: "PINKY",  note: "ソ",   rightNote: "G5", freq: 783.99, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 17, phrase: 2, fingerNum: 4, fingerKey: "RING",   note: "ファ", rightNote: "F5", freq: 698.46, beats: 1, autoChord: ["F3", "A3", "C4"], autoOffbeat: [] },
+  { step: 18, phrase: 2, fingerNum: 4, fingerKey: "RING",   note: "ファ", rightNote: "F5", freq: 698.46, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 19, phrase: 2, fingerNum: 3, fingerKey: "MIDDLE", note: "ミ",   rightNote: "E5", freq: 659.25, beats: 1, autoChord: ["C3", "G3", "C4"], autoOffbeat: [] },
+  { step: 20, phrase: 2, fingerNum: 3, fingerKey: "MIDDLE", note: "ミ",   rightNote: "E5", freq: 659.25, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 21, phrase: 2, fingerNum: 2, fingerKey: "INDEX",  note: "レ",   rightNote: "D5", freq: 587.33, beats: 2, autoChord: ["G3", "B3", "D4"], autoOffbeat: [] },
+
+  { step: 22, phrase: 2, fingerNum: 5, fingerKey: "PINKY",  note: "ソ",   rightNote: "G5", freq: 783.99, beats: 1, autoChord: ["C3", "E4", "G4"], autoOffbeat: [] },
+  { step: 23, phrase: 2, fingerNum: 5, fingerKey: "PINKY",  note: "ソ",   rightNote: "G5", freq: 783.99, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 24, phrase: 2, fingerNum: 4, fingerKey: "RING",   note: "ファ", rightNote: "F5", freq: 698.46, beats: 1, autoChord: ["F3", "A3", "C4"], autoOffbeat: [] },
+  { step: 25, phrase: 2, fingerNum: 4, fingerKey: "RING",   note: "ファ", rightNote: "F5", freq: 698.46, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 26, phrase: 2, fingerNum: 3, fingerKey: "MIDDLE", note: "ミ",   rightNote: "E5", freq: 659.25, beats: 1, autoChord: ["C3", "G3", "C4"], autoOffbeat: [] },
+  { step: 27, phrase: 2, fingerNum: 3, fingerKey: "MIDDLE", note: "ミ",   rightNote: "E5", freq: 659.25, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 28, phrase: 2, fingerNum: 2, fingerKey: "INDEX",  note: "レ",   rightNote: "D5", freq: 587.33, beats: 2, autoChord: ["G3", "B3", "D4"], autoOffbeat: [] },
+
+  // 第3節（フレーズ3）: ド ド ソ ソ ｜ ラ ラ ソ ─ ｜ ファ ファ ミ ミ ｜ レ レ ド ─
+  { step: 29, phrase: 3, fingerNum: 1, fingerKey: "THUMB",  note: "ド",   rightNote: "C5", freq: 523.25, beats: 1, autoChord: ["C3", "E4", "G4"], autoOffbeat: [] },
+  { step: 30, phrase: 3, fingerNum: 1, fingerKey: "THUMB",  note: "ド",   rightNote: "C5", freq: 523.25, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 31, phrase: 3, fingerNum: 4, fingerKey: "RING",   note: "ソ",   rightNote: "G5", freq: 783.99, beats: 1, autoChord: ["C3", "E4", "G4"], autoOffbeat: [] },
+  { step: 32, phrase: 3, fingerNum: 4, fingerKey: "RING",   note: "ソ",   rightNote: "G5", freq: 783.99, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 33, phrase: 3, fingerNum: 5, fingerKey: "PINKY",  note: "ラ",   rightNote: "A5", freq: 880.00, beats: 1, autoChord: ["F3", "C4", "A4"], autoOffbeat: [] },
+  { step: 34, phrase: 3, fingerNum: 5, fingerKey: "PINKY",  note: "ラ",   rightNote: "A5", freq: 880.00, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 35, phrase: 3, fingerNum: 4, fingerKey: "RING",   note: "ソ",   rightNote: "G5", freq: 783.99, beats: 2, autoChord: ["C3", "E4", "G4"], autoOffbeat: [] },
+
+  { step: 36, phrase: 3, fingerNum: 4, fingerKey: "RING",   note: "ファ", rightNote: "F5", freq: 698.46, beats: 1, autoChord: ["F3", "A3", "C4"], autoOffbeat: [] },
+  { step: 37, phrase: 3, fingerNum: 4, fingerKey: "RING",   note: "ファ", rightNote: "F5", freq: 698.46, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 38, phrase: 3, fingerNum: 3, fingerKey: "MIDDLE", note: "ミ",   rightNote: "E5", freq: 659.25, beats: 1, autoChord: ["C3", "G3", "C4"], autoOffbeat: [] },
+  { step: 39, phrase: 3, fingerNum: 3, fingerKey: "MIDDLE", note: "ミ",   rightNote: "E5", freq: 659.25, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 40, phrase: 3, fingerNum: 2, fingerKey: "INDEX",  note: "レ",   rightNote: "D5", freq: 587.33, beats: 1, autoChord: ["G3", "B3", "F4"], autoOffbeat: [] },
+  { step: 41, phrase: 3, fingerNum: 2, fingerKey: "INDEX",  note: "レ",   rightNote: "D5", freq: 587.33, beats: 1, autoChord: [], autoOffbeat: [] },
+  { step: 42, phrase: 3, fingerNum: 1, fingerKey: "THUMB",  note: "ド",   rightNote: "C5", freq: 523.25, beats: 2, autoChord: ["C3", "E4", "G4", "C5"], autoOffbeat: [] }
+];
+
+const TWINKLE_STAR_RHYTHM = [
+  2, 2, 2, 2,  2, 2, 4,
+  2, 2, 2, 2,  2, 2, 4,
+  2, 2, 2, 2,  2, 2, 4,
+  2, 2, 2, 2,  2, 2, 4,
+  2, 2, 2, 2,  2, 2, 4,
+  2, 2, 2, 2,  2, 2, 4
+];
 // よろこびのうた：4分音符=2。4・8・16小節目は「付点4分・8分・2分」、10・11小節目に8分音符2つ
 const ODE_TO_JOY_RHYTHM = [
   2, 2, 2, 2,  2, 2, 2, 2,  2, 2, 2, 2,  3, 1, 4,
@@ -1159,7 +1221,8 @@ function annotateOnsets(seq) {
 
 applyRhythm(ODE_TO_JOY_SEQUENCE, ODE_TO_JOY_RHYTHM);
 applyRhythm(MARY_HAD_A_LITTLE_LAMB_SEQUENCE, MARY_RHYTHM);
-[ODE_TO_JOY_SEQUENCE, MARY_HAD_A_LITTLE_LAMB_SEQUENCE, SHIN_TAKARAJIMA_SEQUENCE].forEach(annotateOnsets);
+applyRhythm(TWINKLE_STAR_SEQUENCE, TWINKLE_STAR_RHYTHM);
+[ODE_TO_JOY_SEQUENCE, MARY_HAD_A_LITTLE_LAMB_SEQUENCE, TWINKLE_STAR_SEQUENCE, SHIN_TAKARAJIMA_SEQUENCE].forEach(annotateOnsets);
 SCORE_SONGS.forEach((def) => annotateOnsets(def.sequence));
 // 聖者の行進（ピアノ伴奏）は beats（4分音符=1）でリズムを持っているので、8分音符=1 に直す
 SAINTS_SEQUENCE.forEach((n) => { n.ioi = n.dur = Math.max(1, Math.round((n.beats || 1) * 2)); });
@@ -1222,6 +1285,12 @@ export const SONGS = {
     title: "よろこびのうた",
     bpm: 100, // カウントインと伴奏の基準テンポ（演奏中は打鍵ペースに追従）
     sequence: ODE_TO_JOY_SEQUENCE
+  },
+  twinkle_star: {
+    id: "twinkle_star",
+    title: "キラキラ星",
+    bpm: 100,
+    sequence: TWINKLE_STAR_SEQUENCE
   },
   mary_had_a_little_lamb: {
     id: "mary_had_a_little_lamb",

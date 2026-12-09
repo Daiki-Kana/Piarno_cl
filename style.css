@@ -2566,3 +2566,18 @@ body:not(.portrait-mode) .start-song-item.selected .start-song-name {
   --seg-active-bg: #fff6ee;
   --seg-active-fg: #2b1812;
 }
+
+.start-card[data-song-theme="twinkle_star"],
+.start-center-card[data-song-theme="twinkle_star"] {
+  --menu-bg: radial-gradient(circle at 50% 42%, rgba(98, 128, 224, 0.3) 0%, rgba(12, 16, 36, 0.58) 55%, transparent 82%);
+  --card-bg: linear-gradient(135deg, #101630 0%, #1c2954 58%, #2a3a72 100%);
+  --card-fg: #f8faff;
+  --card-sub: #b8c8f2;
+  --card-ring: rgba(148, 182, 255, 0.42);
+  --card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 180' preserveAspectRatio='xMaxYMid slice'%3E%3Cdefs%3E%3CradialGradient id='g9' cx='78%25' cy='40%25' r='48%25'%3E%3Cstop offset='0%25' stop-color='%23ffe38a' stop-opacity='0.48'/%3E%3Cstop offset='100%25' stop-color='%23ffe38a' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='330' cy='72' r='88' fill='url(%23g9)'/%3E%3Cg fill='%23ffe799'%3E%3Cpath d='M330 28 L337 52 L362 59 L337 66 L330 90 L323 66 L298 59 L323 52 Z' fill-opacity='0.94'/%3E%3Cpath d='M264 40 L268 52 L280 56 L268 60 L264 72 L260 60 L248 56 L260 52 Z' fill-opacity='0.78'/%3E%3Cpath d='M376 92 L380 104 L392 108 L380 112 L376 124 L372 112 L360 108 L372 104 Z' fill-opacity='0.85'/%3E%3Cpath d='M292 104 L295 113 L304 116 L295 119 L292 128 L289 119 L280 116 L289 113 Z' fill-opacity='0.65'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='0.72'%3E%3Ccircle cx='234' cy='92' r='2'/%3E%3Ccircle cx='306' cy='28' r='2.2'/%3E%3Ccircle cx='388' cy='46' r='2.5'/%3E%3Ccircle cx='342' cy='138' r='1.8'/%3E%3C/g%3E%3C/svg%3E");
+  --card-art-opacity: 0.62;
+  --seg-bg: rgba(255, 255, 255, 0.16);
+  --seg-fg: #e2ebff;
+  --seg-active-bg: #f8faff;
+  --seg-active-fg: #141d3d;
+}
