@@ -1457,6 +1457,20 @@ body.finger-number-mode .finger-num-label {
   background: var(--seg-bg, #d9d9d9);
 }
 
+.start-center-card .start-part-seg {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.start-center-card .start-part-seg button {
+  font-size: 14px;
+  min-height: 40px;
+  padding: 6px 8px;
+}
+
+.start-center-card .start-part-seg.hidden {
+  display: none;
+}
+
 .start-center-card .start-mode-seg button {
   color: var(--seg-fg, #1a1a1a);
 }

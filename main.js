@@ -1255,6 +1255,44 @@ const LEFT_FREE_NOTE_BY_FINGER = Object.fromEntries(
 );
 
 let activeHandSide = "right"; // "right" | "left"（スタート画面・設定パネルから選択）
+let activeDuetPart = "solo";  // "solo" | "melody" | "accomp"（現在はふるさとで対応）
+
+const DUET_FINGER_BY_NUM = { 1: "THUMB", 2: "INDEX", 3: "MIDDLE", 4: "RING", 5: "PINKY" };
+const DUET_NOTE_JP = { C: "ド", D: "レ", E: "ミ", F: "ファ", G: "ソ", A: "ラ", B: "シ" };
+
+function buildFurusatoAccompSequence(melodyNotes) {
+  let curChord = [{ note: "C3", midi: 48, inst: "piano" }, { note: "E3", midi: 52, inst: "piano" }, { note: "G3", midi: 55, inst: "piano" }];
+  let subBeat = 0;
+
+  return melodyNotes.map((n) => {
+    const hasNewChord = Array.isArray(n.accomp) && n.accomp.length > 0;
+    if (hasNewChord) {
+      curChord = [...n.accomp].sort((a, b) => a.midi - b.midi);
+      subBeat = 0;
+    } else {
+      subBeat += 1;
+    }
+
+    // 1拍目（和音頭）は和音全体、2・3拍目は上声の和音構成音で3拍子伴奏を作る
+    const upper = curChord.length > 1 ? curChord.slice(1) : curChord;
+    const playGroup = subBeat === 0 ? curChord : upper;
+    const notes = playGroup.map((e) => e.note);
+    const rep = playGroup[0] || curChord[0];
+    const fingerNum = subBeat === 0 ? 1 : (subBeat % 2 === 1 ? 3 : 5);
+    const baseLetter = (rep.note || "C3").replace(/[0-9#b]/g, "").charAt(0);
+
+    return {
+      ...n,
+      fingerNum,
+      fingerKey: DUET_FINGER_BY_NUM[fingerNum],
+      note: DUET_NOTE_JP[baseLetter] || "伴",
+      rightNote: notes[0] || "C3",
+      duetAccompNotes: notes,
+      duetAccompInst: rep.inst || "piano",
+      accomp: []
+    };
+  });
+}
 
 function getFreeNoteByFinger(fingerKey) {
   return (activeHandSide === "left" ? LEFT_FREE_NOTE_BY_FINGER : FREE_NOTE_BY_FINGER)[fingerKey];
@@ -1271,6 +1309,14 @@ function createLeftHandSequence(seq) {
 
 function getSongSequence(song, side = activeHandSide) {
   if (!song) return [];
+  if (song.id === "furusato" && activeDuetPart === "accomp") {
+    if (!song.accompSequence) song.accompSequence = buildFurusatoAccompSequence(song.sequence);
+    if (side === "left") {
+      if (!song.leftAccompSequence) song.leftAccompSequence = createLeftHandSequence(song.accompSequence);
+      return song.leftAccompSequence;
+    }
+    return song.accompSequence;
+  }
   if (side === "left") {
     if (!song.leftSequence) song.leftSequence = createLeftHandSequence(song.sequence);
     return song.leftSequence;
@@ -4149,6 +4195,8 @@ function setupStartModal() {
           const metaEl = targetItem.querySelector(".start-song-meta");
           startCenterMeta.innerHTML = metaEl ? metaEl.innerHTML : "";
         }
+        const partSeg = document.getElementById("start-part-seg");
+        if (partSeg) partSeg.classList.toggle("hidden", songId !== "furusato");
         startMenuPreview(songId);
       }
     }
@@ -4203,7 +4251,7 @@ function setupStartModal() {
     const STEP_PX = 46;
 
     startSongStage.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("#start-mode-seg")) return;
+      if (e.target.closest("#start-mode-seg, #start-part-seg")) return;
       dragging = true;
       dragJustMoved = false;
       steppedInDrag = false;
@@ -5201,11 +5249,22 @@ function playScoreStep(target, song) {
   const tempoRatio = baseSecPerEighth > 0 ? (adaptiveSecPerEighth / baseSecPerEighth) : 1;
 
   const now = Tone.now();
+  const isFurusatoDuet = song && song.id === "furusato";
+
+  // ふるさとの連弾：伴奏パートは伴奏音のみを鳴らし、メロディパートはメロディ音のみを鳴らす
+  if (isFurusatoDuet && Array.isArray(target.duetAccompNotes)) {
+    const rawAccSec = target.durSec != null ? (target.durSec / PLAYBACK_TEMPO_SCALE) : ((target.dur || 2) * baseSecPerEighth);
+    const accSec = Math.min(8, Math.max(0.12, rawAccSec));
+    playOn(target.duetAccompInst || ins.chord || "piano", target.duetAccompNotes, accSec, now, MELODY_VELOCITY);
+    return;
+  }
+
   const melodyNote = target.rightNote;
   const rawMelodySec = target.durSec != null ? (target.durSec / PLAYBACK_TEMPO_SCALE) : ((target.dur || 2) * baseSecPerEighth);
   const melodySec = Math.min(8, Math.max(0.08, rawMelodySec));
   (ins.melody || ["piano"]).forEach((name) => playOn(name, melodyNote, melodySec, now, MELODY_VELOCITY));
 
+  if (isFurusatoDuet && activeDuetPart === "melody") return;
   if (!target.accomp || !target.accomp.length) return;
   const bassBelow = ins.bass && ins.bassBelow ? noteNameToMidi(ins.bassBelow) : null;
   target.accomp.forEach((a) => {
@@ -6172,6 +6231,22 @@ if (handSideBtns.length) {
     setActiveHandSide(next);
     updateHandSideUI();
     try { localStorage.setItem(HAND_SIDE_STORAGE_KEY, next); } catch { /* 保存できない環境 */ }
+  }));
+}
+
+// 連弾パートの切り替え（ひとり / メロディ / 伴奏）※現在はふるさとで対応
+const duetPartBtns = document.querySelectorAll("[data-duet-part]");
+if (duetPartBtns.length) {
+  const updateDuetPartUI = () => {
+    duetPartBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.duetPart === activeDuetPart)));
+  };
+  updateDuetPartUI();
+  duetPartBtns.forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const next = b.dataset.duetPart;
+    if (next !== "solo" && next !== "melody" && next !== "accomp") return;
+    activeDuetPart = next;
+    updateDuetPartUI();
   }));
 }
 
