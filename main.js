@@ -1555,6 +1555,7 @@ export function startCountdown(callback) {
       if (i === labels.length - 1) {
         // START! の時点で打鍵を受け付け開始（次の拍で弾き始められるように）
         isCountingDown = false;
+        markStepReady();
         updateStateHud("IDLE", false);
       }
       countdownTimerId = setTimeout(() => tick(i + 1), beatMs);
@@ -1565,6 +1566,7 @@ export function startCountdown(callback) {
       updateStateHud("IDLE", false);
       if (!isFreePlay()) onPlayStart(buildRecordMeta());
       startSongIntro(SONGS[currentSongId]);
+      if (!activeIntroPlayback && stepReadyAtMs === 0) markStepReady();
       if (callback) callback();
     }
   };
@@ -1575,6 +1577,40 @@ export function startCountdown(callback) {
 export let isClearing = false;
 let clearTimerId = null;
 
+// スコア計算（判定ライン到着後 150ms 以内で 100 点、45秒遅れで 0 点）
+const SCORE_PERFECT_DELAY_MS = 150;
+const SCORE_ZERO_DELAY_MS = 45000;
+let stepReadyAtMs = 0;
+let songScoreSum = 0;
+let songScoreCount = 0;
+
+function resetSongScore() {
+  stepReadyAtMs = 0;
+  songScoreSum = 0;
+  songScoreCount = 0;
+}
+
+function markStepReady(now = performance.now()) {
+  stepReadyAtMs = now;
+}
+
+function recordStepScore(now = performance.now()) {
+  const delayMs = stepReadyAtMs > 0 ? Math.max(0, now - stepReadyAtMs) : 0;
+  let pts = 100;
+  if (delayMs > SCORE_PERFECT_DELAY_MS) {
+    const ratio = (delayMs - SCORE_PERFECT_DELAY_MS) / (SCORE_ZERO_DELAY_MS - SCORE_PERFECT_DELAY_MS);
+    pts = Math.max(0, 100 * (1 - ratio));
+  }
+  songScoreSum += pts;
+  songScoreCount += 1;
+  stepReadyAtMs = 0;
+  return { delayMs, pts };
+}
+
+function getFinalSongScore() {
+  return songScoreCount > 0 ? Math.round(songScoreSum / songScoreCount) : 100;
+}
+
 /**
  * 位置合わせ画面をスキップし、即座に演奏画面に切り替えてカウントダウンを始める
  */
@@ -1583,6 +1619,7 @@ export function startPlaySession(onStart) {
   tapState = "IDLE";
   tapDetector.resetTapStates();
   resetNoteView();
+  resetSongScore();
   startCountdown(onStart);
 }
 
@@ -1925,6 +1962,8 @@ export function showClearNotification(onComplete) {
 
   const songNameEl = document.getElementById("clear-song-name");
   if (songNameEl) songNameEl.textContent = SONGS[currentSongId]?.title || "";
+  const scoreValEl = document.getElementById("clear-score-value");
+  if (scoreValEl) scoreValEl.textContent = String(getFinalSongScore());
 
   isClearing = true;
   overlay.classList.remove("hidden");
@@ -1943,6 +1982,7 @@ export function showClearNotification(onComplete) {
       stopClearConfetti();
       overlay.classList.add("hidden");
       isClearing = false;
+  resetSongScore();
       if (onComplete) onComplete();
     }, 350); // CSSのtransition 0.35s完了後にhidden化
   }, 4000);
@@ -1964,6 +2004,7 @@ export function selectSong(songId, withCountdown = true) {
     clearTimerId = null;
   }
   isClearing = false;
+  resetSongScore();
   stopClearConfetti();
   const clearOverlay = document.getElementById("clear-overlay");
   if (clearOverlay) {
@@ -2918,6 +2959,7 @@ function drawRhythmHighway(now) {
     if (elapsedSec >= pb.durSec) {
       viewOnset = pb.endOnset;
       clearActiveIntroPlayback();
+      markStepReady(now);
     }
   } else if (activeStepPlayback) {
     const pb = activeStepPlayback;
@@ -5217,6 +5259,7 @@ function returnToSongMenu({ fromPopState = false } = {}) {
     clearTimerId = null;
   }
   isClearing = false;
+  resetSongScore();
   stopClearConfetti();
   const clearOverlay = document.getElementById("clear-overlay");
   if (clearOverlay) {
@@ -5285,6 +5328,7 @@ function completeActiveStepPlayback() {
     currentSongStep = pb.stepIndex + 1;
     const nextTarget = currentSequence[currentSongStep];
     if (nextTarget) setTargetFinger(nextTarget.fingerKey);
+    markStepReady();
     renderSongGuideUI();
   }
 }
@@ -5297,6 +5341,7 @@ function songHit(source, detail = "") {
   if (!currentSequence || !currentSequence.length) return;
   // 前奏再生中、または前の音が流れ終わるまでは次の指へ進まず、打鍵も受け付けない
   if (activeStepPlayback || activeIntroPlayback) return;
+  recordStepScore();
   onRecordHit(currentSongStep);
 
   // 該当指先でノーツHIT弾けエフェクトを発火（非演奏モード時のみ）

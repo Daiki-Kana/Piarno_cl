@@ -800,6 +800,35 @@ body.finger-number-mode .finger-num-label {
   user-select: none;
 }
 
+.clear-score {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 8px 24px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  user-select: none;
+}
+
+.clear-score-value {
+  font-size: clamp(44px, 10vw, 68px);
+  font-weight: 900;
+  color: #ffe28a;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
+}
+
+.clear-score-unit {
+  font-size: clamp(20px, 4.5vw, 28px);
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.78);
+}
+
 /* ==========================================================================
    カメラエラー・ガイダンス通知オーバーレイ（白黒ミニマル）
    ========================================================================== */
