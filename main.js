@@ -1590,6 +1590,13 @@ export function startPlaySession(onStart) {
   tapState = "IDLE";
   tapDetector.resetTapStates();
   resetNoteView();
+  // 曲をスタートしたタイミングで生カメラ録画＋同期CSV記録を自動開始
+  if (!isDatasetCapturing()) {
+    const stream = currentStream || (video && video.srcObject) || null;
+    startDatasetCapture(stream, {
+      labelKind: isFreePlay() ? "free" : "play"
+    });
+  }
   startCountdown(onStart);
 }
 
@@ -6066,28 +6073,18 @@ if (recordSlot) {
   });
 }
 
-// データ収集用録画＋同期CSV記録（dataset-capture.js）
-const datasetCaptureBtn = document.getElementById("dataset-capture-btn");
-if (datasetCaptureBtn) {
-  const syncCaptureUI = ({ active }) => {
-    datasetCaptureBtn.setAttribute("aria-pressed", String(active));
-    document.body.classList.toggle("is-recording", active);
-  };
-  setDatasetCaptureListener(syncCaptureUI);
-  datasetCaptureBtn.addEventListener("click", () => {
-    if (isDatasetCapturing()) {
-      stopDatasetCapture();
-      return;
-    }
-    const stream = currentStream || (video && video.srcObject) || null;
-    const res = startDatasetCapture(stream, {
-      labelKind: isFreePlay() ? "free" : "play"
-    });
-    if (!res.ok) {
-      alert(res.reason || "録画を開始できませんでした");
-      return;
-    }
-    setSettingsOpen(false);
+// データ収集用録画＋同期CSV記録（曲スタートで自動開始し、録画中バッジで状態表示・停止可能）
+const recStatusBadge = document.getElementById("rec-status-badge");
+setDatasetCaptureListener(({ active }) => {
+  document.body.classList.toggle("is-recording", active);
+  if (recStatusBadge) {
+    recStatusBadge.classList.toggle("hidden", !active);
+  }
+});
+if (recStatusBadge) {
+  recStatusBadge.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (isDatasetCapturing()) stopDatasetCapture();
   });
 }
 
