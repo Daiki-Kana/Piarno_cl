@@ -28,6 +28,13 @@ import { setupLatencyButton, isLatencyMode, onLatencyTap } from "./latency.js";
 import { notifySoundPlayed } from "./mic.js";
 import { setupDataLogButton, isDataLogging, logFrame, logFire } from "./datalog.js";
 import { TapDetector } from "./tap-detector.js";
+import {
+  startDatasetCapture,
+  stopDatasetCapture,
+  isDatasetCapturing,
+  captureDatasetFrame,
+  setDatasetCaptureListener
+} from "./dataset-capture.js";
 
 const TAP_SENSITIVITY_PRESETS = {
   high:   { strokeOnsetRy: 0.14, strokeMinVelocity: 1.0, tipStrokeMin: 0.10, tipSpeedMin: 2.0 },
@@ -5250,6 +5257,7 @@ function returnToSongMenu({ fromPopState = false } = {}) {
   releaseWakeLock();
 
   // 選択画面へ戻った際に裏でカメラと推論が動き続けないよう停止する
+  if (isDatasetCapturing()) stopDatasetCapture();
   isPredicting = false;
   if (currentStream) {
     try { currentStream.getTracks().forEach((t) => t.stop()); } catch { /* 無視 */ }
@@ -5420,6 +5428,19 @@ function drawRawHandLandmarks(results) {
     if (isRecording()) {
       recordFrame(video, { lost: true, step: currentSongStep, target: currentFingerKey, state: tapState, hit: false });
     }
+    if (isDatasetCapturing()) {
+      captureDatasetFrame({
+        now,
+        width,
+        height,
+        landmarks: null,
+        targetFinger: currentFingerKey,
+        ry: 0,
+        vel: 0,
+        stroke: 0,
+        appHit: false
+      });
+    }
     return;
   }
 
@@ -5448,11 +5469,27 @@ function drawRawHandLandmarks(results) {
 
   // フリー演奏：5本すべての指から最も強く叩いた指を鳴らす
   if (isFreePlay()) {
+    let freeHitKey = null;
     if (!isCountingDown && !isClearing && !res.isReacquired && !isPositioning()) {
       const hitKey = tapDetector.detectFreeHit(now);
       if (hitKey && now - freeLastAnyHit >= 60) {
+        freeHitKey = hitKey;
         freePlayHit(hitKey, now, "camera");
       }
+    }
+    if (isDatasetCapturing()) {
+      const f = freeHitKey ? tapDetector.fingers[freeHitKey] : null;
+      captureDatasetFrame({
+        now,
+        width,
+        height,
+        landmarks: selectedRightHand,
+        targetFinger: freeHitKey || currentFingerKey,
+        ry: f && Number.isFinite(f.ry) ? f.ry : currentRy,
+        vel: f ? f.vel : tipVy,
+        stroke: f ? f.stroke : (Number.isFinite(res.stroke) ? res.stroke : 0),
+        appHit: Boolean(freeHitKey)
+      });
     }
     updateDebugMetrics(smoothTip.x, smoothTip.y, currentRy, tipVy);
     return;
@@ -5495,6 +5532,20 @@ function drawRawHandLandmarks(results) {
       pts: smoothedLandmarks.map((p) => [Math.round(p.x), Math.round(p.y)]),
       w: width,
       h: height
+    });
+  }
+
+  if (isDatasetCapturing()) {
+    captureDatasetFrame({
+      now,
+      width,
+      height,
+      landmarks: selectedRightHand,
+      targetFinger: frameTarget,
+      ry: currentRy,
+      vel: tipVy,
+      stroke: Number.isFinite(res.stroke) ? res.stroke : 0,
+      appHit: frameHit
     });
   }
 
@@ -6012,6 +6063,31 @@ if (recordSlot) {
     setSettingsOpen(false);
     // カメラ起動済みなら、今の曲を最初からカウントダウン付きで始め直す（起動前ならスタート時に記録開始）
     if (isPredicting) selectSong(currentSongId, true);
+  });
+}
+
+// データ収集用録画＋同期CSV記録（dataset-capture.js）
+const datasetCaptureBtn = document.getElementById("dataset-capture-btn");
+if (datasetCaptureBtn) {
+  const syncCaptureUI = ({ active }) => {
+    datasetCaptureBtn.setAttribute("aria-pressed", String(active));
+    document.body.classList.toggle("is-recording", active);
+  };
+  setDatasetCaptureListener(syncCaptureUI);
+  datasetCaptureBtn.addEventListener("click", () => {
+    if (isDatasetCapturing()) {
+      stopDatasetCapture();
+      return;
+    }
+    const stream = currentStream || (video && video.srcObject) || null;
+    const res = startDatasetCapture(stream, {
+      labelKind: isFreePlay() ? "free" : "play"
+    });
+    if (!res.ok) {
+      alert(res.reason || "録画を開始できませんでした");
+      return;
+    }
+    setSettingsOpen(false);
   });
 }
 

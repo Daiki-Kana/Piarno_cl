@@ -103,10 +103,11 @@ function loadRecording(text) {
     kind = c[idx.label_kind] || kind;
     labelFinger = c[idx.label_finger] || labelFinger;
     const micRaw = c[idx.mic_peak];
+    const manualHit = idx.is_hit !== undefined && c[idx.is_hit] === "1";
     const frame = {
       t: parseFloat(c[idx.t_ms]),
       hand: null,
-      isHit: false,
+      isHit: manualHit,
       width: parseFloat(c[idx.width]),
       height: parseFloat(c[idx.height]),
       targetFinger: labelFinger !== "ALL" ? labelFinger : c[idx.target_finger],
@@ -120,10 +121,11 @@ function loadRecording(text) {
     }
     frames.push(frame);
   }
-  // マイク音量の立ち上がりを打鍵の目印にする（判定ロジックとは独立した正解）
+  // 手動マーカー（is_hit === "1"）が1つ以上ある場合はそれを正解ラベルとして優先し、なければマイク音量を使う
+  const hasManualHits = frames.some((f) => f.isHit);
   const mics = frames.map((f) => f.mic).filter((v) => v !== null);
-  let labelSource = "none";
-  if (mics.length > frames.length / 2) {
+  let labelSource = hasManualHits ? "manual" : "none";
+  if (!hasManualHits && mics.length > frames.length / 2) {
     const sorted = [...mics].sort((a, b) => a - b);
     const threshold = Math.max(MIC_MIN_PEAK, sorted[sorted.length >> 1] * MIC_MEDIAN_FACTOR);
     let prevAbove = false;
