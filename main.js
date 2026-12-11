@@ -1577,9 +1577,10 @@ export function startCountdown(callback) {
 export let isClearing = false;
 let clearTimerId = null;
 
-// スコア計算（判定ライン到着後 150ms 以内で 100 点、45秒遅れで 0 点）
+// スコア計算（判定ライン到着後 150ms 以内で 100 点、45秒遅れで 0 点となる指数減衰カーブ）
 const SCORE_PERFECT_DELAY_MS = 150;
 const SCORE_ZERO_DELAY_MS = 45000;
+const SCORE_DECAY_K = 0.27;
 let stepReadyAtMs = 0;
 let songScoreSum = 0;
 let songScoreCount = 0;
@@ -1597,9 +1598,13 @@ function markStepReady(now = performance.now()) {
 function recordStepScore(now = performance.now()) {
   const delayMs = stepReadyAtMs > 0 ? Math.max(0, now - stepReadyAtMs) : 0;
   let pts = 100;
-  if (delayMs > SCORE_PERFECT_DELAY_MS) {
-    const ratio = (delayMs - SCORE_PERFECT_DELAY_MS) / (SCORE_ZERO_DELAY_MS - SCORE_PERFECT_DELAY_MS);
-    pts = Math.max(0, 100 * (1 - ratio));
+  if (delayMs >= SCORE_ZERO_DELAY_MS) {
+    pts = 0;
+  } else if (delayMs > SCORE_PERFECT_DELAY_MS) {
+    const overSec = (delayMs - SCORE_PERFECT_DELAY_MS) / 1000;
+    const maxOverSec = (SCORE_ZERO_DELAY_MS - SCORE_PERFECT_DELAY_MS) / 1000;
+    const tail = Math.exp(-SCORE_DECAY_K * maxOverSec);
+    pts = Math.max(0, 100 * ((Math.exp(-SCORE_DECAY_K * overSec) - tail) / (1 - tail)));
   }
   songScoreSum += pts;
   songScoreCount += 1;
