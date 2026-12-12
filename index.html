@@ -282,24 +282,53 @@
       <div id="clear-overlay" class="clear-overlay hidden">
         <canvas id="clear-confetti-canvas" class="clear-confetti-canvas" aria-hidden="true"></canvas>
         <div class="clear-glow" aria-hidden="true"></div>
+        <button id="clear-close-btn" class="clear-close-btn" type="button" aria-label="メニューへ戻る">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </button>
         <div class="clear-card">
-          <div class="clear-emblem" aria-hidden="true">
-            <svg viewBox="0 0 64 64" fill="none">
-              <circle cx="32" cy="32" r="28" fill="url(#clearMedalGrad)" />
-              <path d="M32 14l4.8 9.8 10.8 1.6-7.8 7.6 1.8 10.8L32 38.7l-9.6 5.1 1.8-10.8-7.8-7.6 10.8-1.6L32 14z" fill="#ffffff" />
+          <div class="clear-header">
+            <div id="clear-song-name" class="clear-song-name"></div>
+            <div class="clear-title">最後までひけました！</div>
+          </div>
+
+          <div class="clear-ring-wrap">
+            <svg class="clear-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
               <defs>
-                <linearGradient id="clearMedalGrad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#ffe28a" />
-                  <stop offset="50%" stop-color="#f5b841" />
-                  <stop offset="100%" stop-color="#d4841c" />
+                <linearGradient id="clearRingGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#ffe587" />
+                  <stop offset="55%" stop-color="#ffb82e" />
+                  <stop offset="100%" stop-color="#ff8c00" />
                 </linearGradient>
               </defs>
+              <circle class="clear-ring-track" cx="110" cy="110" r="92" />
+              <circle id="clear-ring-progress" class="clear-ring-progress" cx="110" cy="110" r="92" />
             </svg>
+            <div id="clear-score" class="clear-score">
+              <span id="clear-score-value" class="clear-score-value">100</span><span class="clear-score-unit">/ 100</span>
+            </div>
           </div>
-          <div id="clear-song-name" class="clear-song-name"></div>
-          <div class="clear-title">最後までひけました！</div>
-          <div id="clear-score" class="clear-score">
-            <span id="clear-score-value" class="clear-score-value">100</span><span class="clear-score-unit"> / 100</span>
+
+          <div id="clear-stars" class="clear-stars" aria-label="評価">
+            <svg class="clear-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 16.96l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93L12 2.4z" /></svg>
+            <svg class="clear-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 16.96l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93L12 2.4z" /></svg>
+            <svg class="clear-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 16.96l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93L12 2.4z" /></svg>
+          </div>
+
+          <div class="clear-actions">
+            <button id="clear-next-btn" class="clear-btn clear-btn-primary" type="button">
+              <span>つぎの曲へ</span>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <button id="clear-retry-btn" class="clear-btn clear-btn-secondary" type="button">
+              <svg class="clear-retry-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>もういちどひく</span>
+            </button>
           </div>
         </div>
       </div>

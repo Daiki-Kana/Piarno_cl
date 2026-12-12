@@ -1954,9 +1954,81 @@ function startClearConfetti() {
   clearConfettiRafId = requestAnimationFrame(tick);
 }
 
+const CLEAR_RING_CIRCUMFERENCE = 578.05;
+let clearOnComplete = null;
+let clearActionsBound = false;
+
+function dismissClearOverlay(afterDismiss) {
+  const overlay = document.getElementById("clear-overlay");
+  if (clearTimerId) {
+    clearTimeout(clearTimerId);
+    clearTimerId = null;
+  }
+  if (!overlay) {
+    isClearing = false;
+    resetSongScore();
+    if (afterDismiss) afterDismiss();
+    return;
+  }
+  overlay.classList.remove("show");
+  setTimeout(() => {
+    stopClearConfetti();
+    overlay.classList.add("hidden");
+    isClearing = false;
+    resetSongScore();
+    if (afterDismiss) afterDismiss();
+  }, 260);
+}
+
+function getNextVisibleSongId(curId) {
+  const items = Array.from(document.querySelectorAll("#start-song-list .start-song-item"))
+    .filter((el) => !el.hidden && el.dataset.song && SONGS[el.dataset.song] && !SONGS[el.dataset.song].free);
+  if (!items.length) return curId;
+  const idx = items.findIndex((el) => el.dataset.song === curId);
+  const nextItem = items[(idx >= 0 ? idx + 1 : 0) % items.length];
+  return nextItem ? nextItem.dataset.song : curId;
+}
+
+function bindClearOverlayActions() {
+  if (clearActionsBound) return;
+  clearActionsBound = true;
+  const closeBtn = document.getElementById("clear-close-btn");
+  const nextBtn = document.getElementById("clear-next-btn");
+  const retryBtn = document.getElementById("clear-retry-btn");
+
+  if (closeBtn) {
+    closeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const cb = clearOnComplete;
+      clearOnComplete = null;
+      dismissClearOverlay(cb);
+    });
+  }
+  if (retryBtn) {
+    retryBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      clearOnComplete = null;
+      dismissClearOverlay(() => {
+        selectSong(currentSongId, true);
+      });
+    });
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      clearOnComplete = null;
+      const nextId = getNextVisibleSongId(currentSongId);
+      selectedStartSongId = nextId;
+      dismissClearOverlay(() => {
+        selectSong(nextId, true);
+      });
+    });
+  }
+}
+
 /**
- * 完走時の達成祝福カード＋紙吹雪演出のフェード表示（約4秒間）
- * @param {Function} onComplete フェードアウト完了後のコールバック
+ * 完走時のリザルト画面（スコアリング・3つ星・つぎの曲/リトライボタン）を表示
+ * @param {Function} onComplete 閉じるボタン押下時のコールバック
  */
 export function showClearNotification(onComplete) {
   const overlay = document.getElementById("clear-overlay");
@@ -1964,33 +2036,45 @@ export function showClearNotification(onComplete) {
     if (onComplete) onComplete();
     return;
   }
+  bindClearOverlayActions();
+  clearOnComplete = onComplete || null;
 
+  const finalScore = getFinalSongScore();
   const songNameEl = document.getElementById("clear-song-name");
   if (songNameEl) songNameEl.textContent = SONGS[currentSongId]?.title || "";
   const scoreValEl = document.getElementById("clear-score-value");
-  if (scoreValEl) scoreValEl.textContent = String(getFinalSongScore());
+  if (scoreValEl) scoreValEl.textContent = String(finalScore);
+
+  const ringEl = document.getElementById("clear-ring-progress");
+  if (ringEl) {
+    ringEl.style.transition = "none";
+    ringEl.style.strokeDashoffset = String(CLEAR_RING_CIRCUMFERENCE);
+  }
+
+  const litCount = finalScore >= 80 ? 3 : (finalScore >= 50 ? 2 : 1);
+  const stars = document.querySelectorAll("#clear-stars .clear-star");
+  stars.forEach((star, i) => {
+    star.classList.toggle("is-lit", i < litCount);
+  });
 
   isClearing = true;
   overlay.classList.remove("hidden");
   startClearConfetti();
-  // 強制リフローまたは微小ディレイでCSS opacity トランジションを確実に開始
   requestAnimationFrame(() => {
     overlay.classList.add("show");
+    if (ringEl) {
+      ringEl.style.transition = "";
+      const targetOffset = CLEAR_RING_CIRCUMFERENCE * (1 - Math.max(0, Math.min(100, finalScore)) / 100);
+      requestAnimationFrame(() => {
+        ringEl.style.strokeDashoffset = targetOffset.toFixed(2);
+      });
+    }
   });
 
-  if (clearTimerId) clearTimeout(clearTimerId);
-
-  // 約4秒間シンプルにフェード表示した後、フェードアウトしてループ復帰
-  clearTimerId = setTimeout(() => {
-    overlay.classList.remove("show");
-    setTimeout(() => {
-      stopClearConfetti();
-      overlay.classList.add("hidden");
-      isClearing = false;
-  resetSongScore();
-      if (onComplete) onComplete();
-    }, 350); // CSSのtransition 0.35s完了後にhidden化
-  }, 4000);
+  if (clearTimerId) {
+    clearTimeout(clearTimerId);
+    clearTimerId = null;
+  }
 }
 
 /**
