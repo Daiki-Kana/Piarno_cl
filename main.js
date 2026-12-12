@@ -1623,6 +1623,8 @@ export function startPlaySession(onStart) {
   setPlayMode(true);
   tapState = "IDLE";
   tapDetector.resetTapStates();
+  lastTrackedWrist = null;
+  homeHandAnchor = null;
   resetNoteView();
   resetSongScore();
   startCountdown(onStart);
@@ -2160,6 +2162,8 @@ let lastRawLandmarks = null;
 
 // 右手トラッキングロック用：追従中の右手手首（Landmark 0）の正規化座標
 let lastTrackedWrist = null;
+// 演奏者の手の普段の位置と大きさ（背景の別の手に奪われないための長期アンカー）
+let homeHandAnchor = null; // { wristX, wristY, size, samples }
 // 平滑化対象指の切り替え検知用（指変更時にスナップ初期化）
 let lastFilteredFingerKey = null;
 const ALL_JOINT_INDICES = Array.from({ length: 21 }, (_, i) => i);
@@ -4540,16 +4544,14 @@ async function initHandLandmarker() {
 
   for (const modelPath of modelPaths) {
     try {
-      // 検出は1手に限定（右手のみで演奏する前提）。numHands=2 だと片手しか映っていないとき
-      // MediaPipe が「もう1本の手」を探す手のひら検出を毎フレーム実行し、推論時間が増えてfpsが落ちるため
-      // 水平ローアングルでの打鍵時（机面接触・影）の再検出ループを防ぐため追従閾値を適正化
+      // 背景の別の手が映り込んでも演奏者の手を同時に検出できるよう numHands: 2 に設定
       handLandmarker = await HandLandmarker.createFromOptions(vision, {
         baseOptions: {
           modelAssetPath: modelPath,
           delegate: "GPU"
         },
         runningMode: "VIDEO",
-        numHands: 1,
+        numHands: 2,
         minHandDetectionConfidence: 0.3,
         minHandPresenceConfidence: 0.3,
         minTrackingConfidence: 0.25
@@ -4565,7 +4567,7 @@ async function initHandLandmarker() {
             delegate: "CPU"
           },
           runningMode: "VIDEO",
-          numHands: 1,
+          numHands: 2,
           minHandDetectionConfidence: 0.3,
           minHandPresenceConfidence: 0.3,
           minTrackingConfidence: 0.25
@@ -5093,6 +5095,48 @@ const CROSS_LEFT_THRESHOLD = 0.002;
 
 // 画面左端のセーフティ境界（生カメラ画像で x < 0.02 等の極端な欠損フレームのみ除外）
 const MIN_SAFETY_X = 0.02;
+// 背景に映り込む遠方の小さな手を除外するための最小サイズ（正規化座標）
+const MIN_PLAYER_HAND_SIZE = 0.14;
+// ホームアンカー復帰時に許容する最大距離（画面幅に対する割合）
+const MAX_HOME_REACQUIRE_DISTANCE = 0.42;
+
+/**
+ * 21ランドマークから手の大きさ（幅と手首〜中指付け根長）と中心を計算する
+ */
+function measureHandMetrics(hand) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < hand.length; i++) {
+    const p = hand[i];
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+  const width = maxX - minX;
+  const palmLen = Math.hypot(hand[9].x - hand[0].x, hand[9].y - hand[0].y);
+  const sizeScore = Math.max(width, palmLen * 1.4);
+  return { width, palmLen, sizeScore, cy: (minY + maxY) * 0.5 };
+}
+
+/**
+ * 演奏者の手の長期ホームアンカー（普段の位置と大きさ）をゆっくり更新する
+ */
+function updateHomeHandAnchor(hand) {
+  if (!hand) return;
+  const m = measureHandMetrics(hand);
+  if (m.sizeScore < MIN_PLAYER_HAND_SIZE) return;
+  const wx = hand[0].x;
+  const wy = hand[0].y;
+  if (!homeHandAnchor) {
+    homeHandAnchor = { wristX: wx, wristY: wy, size: m.sizeScore, samples: 1 };
+    return;
+  }
+  const alpha = homeHandAnchor.samples < 15 ? 0.12 : 0.04;
+  homeHandAnchor.wristX += (wx - homeHandAnchor.wristX) * alpha;
+  homeHandAnchor.wristY += (wy - homeHandAnchor.wristY) * alpha;
+  homeHandAnchor.size += (m.sizeScore - homeHandAnchor.size) * alpha;
+  homeHandAnchor.samples += 1;
+}
 
 /**
  * 手のひらナックルの幾何学的向き（2Dベクトル外積）による右手判定（ヒステリシス対応）
@@ -5151,69 +5195,80 @@ function selectRightHandLandmarks(results) {
     return null;
   }
 
-  const hands = results.landmarks;
+  // 遠方に小さく映る背景の手と画面端の欠損を除外したうえで指標を計算
+  const stableHome = homeHandAnchor && homeHandAnchor.samples >= 10 ? homeHandAnchor : null;
+  const candidates = [];
+  for (let i = 0; i < results.landmarks.length; i++) {
+    const hand = results.landmarks[i];
+    if (!hand || hand.length < 21) continue;
+    if (hand[0].x < MIN_SAFETY_X) continue;
+    const metrics = measureHandMetrics(hand);
+    if (metrics.sizeScore < MIN_PLAYER_HAND_SIZE) continue;
+    if (stableHome && metrics.sizeScore < stableHome.size * 0.5) continue;
+    candidates.push({ hand, metrics });
+  }
+  if (candidates.length === 0) {
+    return null;
+  }
 
   // ========================================================
   // 1. 追従中（lastTrackedWrist が存在する場合）：
   // ========================================================
   if (lastTrackedWrist) {
-    // 検出された全手の中から、前回の右手位置に最も近い手を探す
-    let closestHand = hands[0];
+    let closest = null;
     let minDistance = Infinity;
 
-    for (let i = 0; i < hands.length; i++) {
-      const hand = hands[i];
-      const wrist = hand[0];
+    for (let i = 0; i < candidates.length; i++) {
+      const c = candidates[i];
+      const wrist = c.hand[0];
       const dist = Math.hypot(wrist.x - lastTrackedWrist.x, wrist.y - lastTrackedWrist.y);
       if (dist < minDistance) {
         minDistance = dist;
-        closestHand = hand;
+        closest = c;
       }
     }
 
-    // 【要件1: 距離リミッターの無条件適用】
-    // 候補数に関わらず、前回の右手位置から画面幅25%以上離れている手は絶対に採用しない（左手へのワープを100%遮断）
-    if (minDistance > MAX_WRIST_TRACK_DISTANCE) {
+    // 前回の手首位置から画面幅25%以上離れている手は採用しない（別の手への飛び移りを遮断）
+    if (!closest || minDistance > MAX_WRIST_TRACK_DISTANCE) {
       return null;
     }
 
-    // 画面端スレスレの欠損セーフティ
-    if (closestHand[0].x < MIN_SAFETY_X) {
-      return null;
-    }
-
-    return closestHand;
+    return closest.hand;
   }
 
   // ========================================================
-  // 2. 未追従状態（初回出現時または完全ロスト後の初回復帰時）：
+  // 2. 未追従状態（初回出現時またはロスト後の復帰時）：
   // ========================================================
-  // 手の甲を机に向けた構えでは外積の符号が反転するため、外積での除外は行わず位置で選択する
-  const rightCandidates = hands.filter((hand) => hand[0].x >= MIN_SAFETY_X);
-
-  if (rightCandidates.length === 0) {
-    return null;
+  // 長期ホームアンカーがある場合は、ホーム位置・サイズに近い演奏者の手のみ復帰を許可する
+  if (stableHome) {
+    let best = null;
+    let bestScore = Infinity;
+    for (let i = 0; i < candidates.length; i++) {
+      const c = candidates[i];
+      const dist = Math.hypot(c.hand[0].x - stableHome.wristX, c.hand[0].y - stableHome.wristY);
+      if (dist > MAX_HOME_REACQUIRE_DISTANCE) continue;
+      const sizePenalty = Math.abs(c.metrics.sizeScore - stableHome.size) / Math.max(stableHome.size, 0.01);
+      const score = dist + sizePenalty * 0.35;
+      if (score < bestScore) {
+        bestScore = score;
+        best = c;
+      }
+    }
+    return best ? best.hand : null;
   }
 
-  // 右手候補が1つの場合はそれを採用
-  if (rightCandidates.length === 1) {
-    return rightCandidates[0];
-  }
-
-  // 複数候補がある場合は、右手なら生カメラ画像の左側（minX）、左手なら右側（maxX）を選択
-  let bestHand = rightCandidates[0];
-  let bestX = activeHandSide === "left" ? -Infinity : Infinity;
-
-  for (let i = 0; i < rightCandidates.length; i++) {
-    const hand = rightCandidates[i];
-    const wrist = hand[0];
-    if (activeHandSide === "left" ? wrist.x > bestX : wrist.x < bestX) {
-      bestX = wrist.x;
-      bestHand = hand;
+  // 初回出現時は、最も大きく手前にある手（同程度なら画面下側）を選択する
+  let best = candidates[0];
+  let bestPriority = best.metrics.sizeScore + best.metrics.cy * 0.25;
+  for (let i = 1; i < candidates.length; i++) {
+    const c = candidates[i];
+    const priority = c.metrics.sizeScore + c.metrics.cy * 0.25;
+    if (priority > bestPriority) {
+      bestPriority = priority;
+      best = c;
     }
   }
-
-  return bestHand;
+  return best.hand;
 }
 
 /**
@@ -5375,6 +5430,8 @@ function returnToSongMenu({ fromPopState = false } = {}) {
   resetNoteView();
   releaseAllNotes();
   tapDetector.resetTapStates();
+  lastTrackedWrist = null;
+  homeHandAnchor = null;
   const resetTarget = currentSequence && currentSequence[0];
   if (resetTarget) setTargetFinger(resetTarget.fingerKey);
   renderSongGuideUI();
@@ -5565,6 +5622,7 @@ function drawRawHandLandmarks(results) {
 
   if (res.landmarks) {
     lastTrackedWrist = { x: res.landmarks[0].x, y: res.landmarks[0].y };
+    updateHomeHandAnchor(selectedRightHand || res.landmarks);
   }
 
   const smoothedLandmarks = res.smoothed;
