@@ -303,10 +303,19 @@
                 </linearGradient>
               </defs>
               <circle class="clear-ring-track" cx="110" cy="110" r="92" />
-              <circle id="clear-ring-progress" class="clear-ring-progress" cx="110" cy="110" r="92" />
+              <circle
+                id="clear-ring-progress"
+                class="clear-ring-progress"
+                cx="110"
+                cy="110"
+                r="92"
+                transform="rotate(-90 110 110)"
+              />
             </svg>
             <div id="clear-score" class="clear-score">
-              <span id="clear-score-value" class="clear-score-value">100</span><span class="clear-score-unit">/ 100</span>
+              <span class="clear-score-inner">
+                <span id="clear-score-value" class="clear-score-value">100</span><span class="clear-score-unit">/ 100</span>
+              </span>
             </div>
           </div>
 

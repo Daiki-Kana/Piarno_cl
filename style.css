@@ -812,8 +812,8 @@ body.finger-number-mode .finger-num-label {
 
 .clear-ring-wrap {
   position: relative;
-  width: clamp(188px, 48vw, 224px);
-  height: clamp(188px, 48vw, 224px);
+  width: clamp(160px, min(46vw, 32dvh), 220px);
+  height: clamp(160px, min(46vw, 32dvh), 220px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -821,6 +821,7 @@ body.finger-number-mode .finger-num-label {
 }
 
 .clear-ring-svg {
+  display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
@@ -839,8 +840,6 @@ body.finger-number-mode .finger-num-label {
   stroke-linecap: round;
   stroke-dasharray: 578.05;
   stroke-dashoffset: 578.05;
-  transform: rotate(-90deg);
-  transform-origin: 110px 110px;
   filter: drop-shadow(0 0 12px rgba(255, 184, 52, 0.55));
   transition: stroke-dashoffset 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
 }
@@ -848,16 +847,22 @@ body.finger-number-mode .finger-num-label {
 .clear-score {
   position: absolute;
   inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+}
+
+.clear-score-inner {
   display: inline-flex;
   align-items: baseline;
   justify-content: center;
   gap: 4px;
-  padding-top: 6px;
-  user-select: none;
 }
 
 .clear-score-value {
-  font-size: clamp(54px, 14vw, 68px);
+  font-size: clamp(46px, min(13vw, 9.5dvh), 68px);
   font-weight: 900;
   color: #ffffff;
   line-height: 1;
@@ -866,7 +871,7 @@ body.finger-number-mode .finger-num-label {
 }
 
 .clear-score-unit {
-  font-size: clamp(16px, 4vw, 20px);
+  font-size: clamp(14px, min(3.8vw, 2.8dvh), 20px);
   font-weight: 800;
   color: rgba(255, 255, 255, 0.62);
 }
@@ -938,6 +943,70 @@ body.finger-number-mode .finger-num-label {
 
 .clear-retry-icon {
   color: #ffd35c;
+}
+
+/* 横画面（高さが限られるランドスケープ表示）：左にリング＆星、右にタイトル＆ボタンを2カラム配置 */
+@media (orientation: landscape) and (max-height: 640px) {
+  .clear-card {
+    display: grid;
+    grid-template-columns: auto minmax(220px, 320px);
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "ring header"
+      "stars actions";
+    align-items: center;
+    justify-items: center;
+    column-gap: clamp(20px, 4vw, 44px);
+    row-gap: 12px;
+    width: min(680px, 90vw);
+  }
+
+  .clear-header {
+    grid-area: header;
+    align-self: end;
+    gap: 4px;
+  }
+
+  .clear-song-name {
+    font-size: 14px;
+  }
+
+  .clear-title {
+    font-size: clamp(20px, 3.6vw, 28px);
+  }
+
+  .clear-ring-wrap {
+    grid-area: ring;
+    width: clamp(140px, 44dvh, 196px);
+    height: clamp(140px, 44dvh, 196px);
+    margin-top: 0;
+  }
+
+  .clear-score-value {
+    font-size: clamp(40px, 12dvh, 58px);
+  }
+
+  .clear-score-unit {
+    font-size: clamp(13px, 3.4dvh, 18px);
+  }
+
+  .clear-stars {
+    grid-area: stars;
+    align-self: start;
+    margin-top: 0;
+  }
+
+  .clear-actions {
+    grid-area: actions;
+    align-self: start;
+    margin-top: 0;
+    gap: 10px;
+  }
+
+  .clear-btn {
+    height: 46px;
+    font-size: 15px;
+  }
 }
 
 /* ==========================================================================
