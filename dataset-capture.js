@@ -27,6 +27,8 @@ const CSV_HEADER = (() => {
   return cols.join(",");
 })();
 
+const UPLOAD_ENDPOINT = "/api/upload-drive";
+
 const state = {
   active: false,
   startedAtMs: 0,
@@ -37,6 +39,8 @@ const state = {
   rows: [],
   sessionId: "",
   labelKind: "play",
+  uploadState: "idle", // "idle" | "uploading" | "done" | "error"
+  uploadResetTimer: null,
   onStatusChange: null
 };
 
@@ -73,20 +77,54 @@ function buildSessionId() {
 }
 
 /**
- * Blob をファイルとしてダウンロード保存する
+ * Google ドライブ中継 API へ動画と CSV を送信する（失敗時はローカル保存せず破棄）
  */
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.style.display = "none";
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => {
-    a.remove();
-    URL.revokeObjectURL(url);
-  }, 1500);
+async function uploadToGoogleDrive(baseName, videoBlob, csvBlob, ext, hasRows) {
+  if (state.uploadResetTimer) {
+    clearTimeout(state.uploadResetTimer);
+    state.uploadResetTimer = null;
+  }
+  if (videoBlob.size === 0 && !hasRows) {
+    state.uploadState = "idle";
+    notifyStatus();
+    return;
+  }
+
+  state.uploadState = "uploading";
+  notifyStatus();
+
+  const formData = new FormData();
+  if (videoBlob.size > 0) {
+    formData.append("video", videoBlob, `${baseName}.${ext}`);
+  }
+  if (hasRows) {
+    formData.append("csv", csvBlob, `${baseName}.csv`);
+  }
+
+  try {
+    const res = await fetch(UPLOAD_ENDPOINT, {
+      method: "POST",
+      body: formData
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    if (!data || !data.ok) {
+      throw new Error((data && data.error) || "Upload failed");
+    }
+    state.uploadState = "done";
+  } catch (err) {
+    console.warn("[dataset-capture] Google Drive 送信失敗（データは破棄）:", err);
+    state.uploadState = "error";
+  }
+
+  notifyStatus();
+  state.uploadResetTimer = setTimeout(() => {
+    state.uploadState = "idle";
+    state.uploadResetTimer = null;
+    notifyStatus();
+  }, state.uploadState === "done" ? 2800 : 3500);
 }
 
 /**
@@ -109,7 +147,8 @@ function notifyStatus() {
       active: state.active,
       frames: state.rows.length,
       ext: state.ext,
-      sessionId: state.sessionId
+      sessionId: state.sessionId,
+      uploadState: state.uploadState
     });
   }
 }
@@ -161,21 +200,19 @@ export function startDatasetCapture(stream, opt = {}) {
   };
   recorder.onstop = () => {
     const baseName = `piarno_capture_${state.sessionId}`;
+    const ext = state.ext;
+    const hasRows = state.rows.length > 0;
     const videoBlob = new Blob(state.chunks, { type: state.mimeType });
     const csvText = `${CSV_HEADER}\n${state.rows.join("\n")}\n`;
     const csvBlob = new Blob([csvText], { type: "text/csv;charset=utf-8" });
 
-    if (videoBlob.size > 0) {
-      downloadBlob(videoBlob, `${baseName}.${state.ext}`);
-    }
-    if (state.rows.length > 0) {
-      downloadBlob(csvBlob, `${baseName}.csv`);
-    }
-
+    // メモリを即座に解放し、バックグラウンドで Google ドライブへ自動送信する
     state.chunks = [];
     state.rows = [];
     state.recorder = null;
     notifyStatus();
+
+    uploadToGoogleDrive(baseName, videoBlob, csvBlob, ext, hasRows);
   };
 
   recorder.start(1000);

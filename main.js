@@ -6075,10 +6075,23 @@ if (recordSlot) {
 
 // データ収集用録画＋同期CSV記録（曲スタートで自動開始し、録画中バッジで状態表示・停止可能）
 const recStatusBadge = document.getElementById("rec-status-badge");
-setDatasetCaptureListener(({ active }) => {
+const captureUploadToast = document.getElementById("capture-upload-toast");
+const UPLOAD_STATUS_LABEL = {
+  uploading: "Googleドライブへ送信中...",
+  done: "Googleドライブへ送信完了",
+  error: "送信失敗（破棄しました）"
+};
+setDatasetCaptureListener(({ active, uploadState }) => {
   document.body.classList.toggle("is-recording", active);
   if (recStatusBadge) {
     recStatusBadge.classList.toggle("hidden", !active);
+  }
+  if (captureUploadToast) {
+    const label = UPLOAD_STATUS_LABEL[uploadState] || "";
+    captureUploadToast.textContent = label;
+    captureUploadToast.classList.toggle("hidden", !label);
+    captureUploadToast.classList.toggle("is-done", uploadState === "done");
+    captureUploadToast.classList.toggle("is-error", uploadState === "error");
   }
 });
 if (recStatusBadge) {
