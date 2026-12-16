@@ -40,6 +40,7 @@ const state = {
   sessionId: "",
   labelKind: "play",
   uploadState: "idle", // "idle" | "uploading" | "done" | "error"
+  uploadError: "",
   uploadResetTimer: null,
   onStatusChange: null
 };
@@ -91,6 +92,7 @@ async function uploadToGoogleDrive(baseName, videoBlob, csvBlob, ext, hasRows) {
   }
 
   state.uploadState = "uploading";
+  state.uploadError = "";
   notifyStatus();
 
   const formData = new FormData();
@@ -106,25 +108,30 @@ async function uploadToGoogleDrive(baseName, videoBlob, csvBlob, ext, hasRows) {
       method: "POST",
       body: formData
     });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
     }
-    const data = await res.json();
-    if (!data || !data.ok) {
-      throw new Error((data && data.error) || "Upload failed");
+    if (!res.ok || !data || !data.ok) {
+      throw new Error((data && data.error) || `HTTP ${res.status}`);
     }
     state.uploadState = "done";
   } catch (err) {
-    console.warn("[dataset-capture] Google Drive 送信失敗（データは破棄）:", err);
+    const msg = err && err.message ? err.message : String(err);
+    console.warn("[dataset-capture] Google Drive 送信失敗（データは破棄）:", msg);
     state.uploadState = "error";
+    state.uploadError = msg;
   }
 
   notifyStatus();
   state.uploadResetTimer = setTimeout(() => {
     state.uploadState = "idle";
+    state.uploadError = "";
     state.uploadResetTimer = null;
     notifyStatus();
-  }, state.uploadState === "done" ? 2800 : 3500);
+  }, state.uploadState === "done" ? 2800 : 5000);
 }
 
 /**
@@ -148,7 +155,8 @@ function notifyStatus() {
       frames: state.rows.length,
       ext: state.ext,
       sessionId: state.sessionId,
-      uploadState: state.uploadState
+      uploadState: state.uploadState,
+      uploadError: state.uploadError
     });
   }
 }

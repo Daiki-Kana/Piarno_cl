@@ -120,7 +120,7 @@
         </svg>
       </div>
 
-      <!-- 画面左上：メニューへ戻るボタン＆録画中バッジ（演奏中のみ表示） -->
+      <!-- 画面左上：メニューへ戻るボタン（演奏中のみ表示） -->
       <div class="top-left-controls">
         <button
           id="back-to-menu-btn"
@@ -139,20 +139,20 @@
             />
           </svg>
         </button>
+      </div>
+
+      <!-- 画面右上：録画中バッジ＋設定ボタン（⚙） -->
+      <div class="top-right-controls">
         <button
           id="rec-status-badge"
           class="rec-status-badge hidden"
           type="button"
-          title="タップで録画を停止して保存"
+          title="タップで録画を停止して送信"
           aria-label="録画中（タップで停止）"
         >
           <span class="rec-dot" aria-hidden="true"></span>
           <span>録画中</span>
         </button>
-      </div>
-
-      <!-- 画面右上：設定ボタン（⚙）。曲の選択・演奏の記録・位置合わせ・表示の切り替えはパネルにまとめる -->
-      <div class="top-right-controls">
         <button
           id="settings-btn"
           class="ctrl-circle-btn settings-btn"

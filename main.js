@@ -6081,13 +6081,15 @@ const UPLOAD_STATUS_LABEL = {
   done: "Googleドライブへ送信完了",
   error: "送信失敗（破棄しました）"
 };
-setDatasetCaptureListener(({ active, uploadState }) => {
+setDatasetCaptureListener(({ active, uploadState, uploadError }) => {
   document.body.classList.toggle("is-recording", active);
   if (recStatusBadge) {
     recStatusBadge.classList.toggle("hidden", !active);
   }
   if (captureUploadToast) {
-    const label = UPLOAD_STATUS_LABEL[uploadState] || "";
+    const label = uploadState === "error"
+      ? `送信失敗${uploadError ? `: ${uploadError}` : "（破棄しました）"}`
+      : (UPLOAD_STATUS_LABEL[uploadState] || "");
     captureUploadToast.textContent = label;
     captureUploadToast.classList.toggle("hidden", !label);
     captureUploadToast.classList.toggle("is-done", uploadState === "done");

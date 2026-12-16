@@ -244,7 +244,7 @@ button, input, select, textarea {
   align-items: center;
   gap: 6px;
   height: 32px;
-  padding: 0 12px;
+  padding: 0 11px;
   border: none;
   border-radius: 999px;
   background: rgba(20, 20, 24, 0.78);
@@ -252,9 +252,14 @@ button, input, select, textarea {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
+  white-space: nowrap;
   cursor: pointer;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+}
+
+body:not(.play-mode) .rec-status-badge {
+  display: none;
 }
 
 .rec-status-badge .rec-dot {
@@ -272,24 +277,27 @@ button, input, select, textarea {
 
 .capture-upload-toast {
   position: fixed;
-  top: calc(12px + env(safe-area-inset-top, 0px));
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 520;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  height: 32px;
-  padding: 0 14px;
+  max-width: calc(100vw - 32px);
+  min-height: 34px;
+  padding: 6px 16px;
   border-radius: 999px;
-  background: rgba(20, 20, 24, 0.88);
+  background: rgba(20, 20, 24, 0.9);
   color: #f4f4f6;
   font-size: 12px;
   font-weight: 700;
+  text-align: center;
   pointer-events: none;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
 
 .capture-upload-toast.is-done {
@@ -1805,7 +1813,7 @@ body.play-mode.portrait-mode .song-progress-badge {
   left: calc(64px + env(safe-area-inset-left, 0px));
   transform: none;
   top: calc(15px + env(safe-area-inset-top, 0px));
-  max-width: calc(100vw - 128px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  max-width: calc(100vw - 216px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
