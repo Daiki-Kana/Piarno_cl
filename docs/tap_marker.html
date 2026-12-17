@@ -82,6 +82,26 @@
       object-fit: contain;
       transform: scaleX(-1);
     }
+    .overlay-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      transform: scaleX(-1);
+    }
+    .frame-hud {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(13, 13, 16, 0.72);
+      color: #e4e5ec;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      pointer-events: none;
+    }
     .timeline-box {
       position: relative;
       height: 36px;
@@ -218,6 +238,8 @@
 
       <div class="video-box">
         <video id="player" playsinline></video>
+        <canvas id="overlay-canvas" class="overlay-canvas"></canvas>
+        <div id="frame-hud" class="frame-hud">-</div>
       </div>
 
       <div id="timeline" class="timeline-box" title="クリックでシーク">
@@ -246,6 +268,10 @@
         <button id="mark-btn" class="btn primary" type="button" disabled>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
           <span>HIT (M)</span>
+        </button>
+        <button id="skeleton-btn" class="btn is-active" type="button" title="骨格ライン表示切替">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Lines</span>
         </button>
         <button id="export-btn" class="btn save" type="button" disabled>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
@@ -277,7 +303,11 @@
     const prevBtn = document.getElementById("prev-frame-btn");
     const nextBtn = document.getElementById("next-frame-btn");
     const markBtn = document.getElementById("mark-btn");
+    const skeletonBtn = document.getElementById("skeleton-btn");
     const exportBtn = document.getElementById("export-btn");
+    const overlayCanvas = document.getElementById("overlay-canvas");
+    const overlayCtx = overlayCanvas.getContext("2d");
+    const frameHud = document.getElementById("frame-hud");
     const timeline = document.getElementById("timeline");
     const tlProgress = document.getElementById("tl-progress");
     const tlMarks = document.getElementById("tl-marks");
@@ -292,6 +322,118 @@
     let colIdx = {};
     let loadedCsvName = "marked.csv";
     let videoUrl = null;
+    let showSkeleton = true;
+    let rafId = 0;
+
+    const HAND_CONNECTIONS = [
+      [0, 1], [1, 2], [2, 3], [3, 4],
+      [0, 5], [5, 6], [6, 7], [7, 8],
+      [5, 9], [9, 10], [10, 11], [11, 12],
+      [9, 13], [13, 14], [14, 15], [15, 16],
+      [13, 17], [17, 18], [18, 19], [19, 20],
+      [0, 17]
+    ];
+    const FINGER_JOINTS = {
+      THUMB: [0, 1, 2, 3, 4],
+      INDEX: [5, 6, 7, 8],
+      MIDDLE: [9, 10, 11, 12],
+      RING: [13, 14, 15, 16],
+      PINKY: [17, 18, 19, 20]
+    };
+
+    /** object-fit: contain で実際に映像が表示されている矩形（px）を算出 */
+    function getVideoContentRect(boxW, boxH) {
+      const vw = player.videoWidth || (csvRows.length && colIdx.width !== undefined ? parseFloat(csvRows[0][colIdx.width]) : 0) || boxW;
+      const vh = player.videoHeight || (csvRows.length && colIdx.height !== undefined ? parseFloat(csvRows[0][colIdx.height]) : 0) || boxH;
+      const va = vw / Math.max(1, vh);
+      const ba = boxW / Math.max(1, boxH);
+      let rw = boxW, rh = boxH, rx = 0, ry = 0;
+      if (va > ba) {
+        rw = boxW;
+        rh = boxW / va;
+        ry = (boxH - rh) * 0.5;
+      } else {
+        rh = boxH;
+        rw = boxH * va;
+        rx = (boxW - rw) * 0.5;
+      }
+      return { rx, ry, rw, rh };
+    }
+
+    function drawOverlay() {
+      const rect = overlayCanvas.getBoundingClientRect();
+      const boxW = Math.max(1, Math.round(rect.width));
+      const boxH = Math.max(1, Math.round(rect.height));
+      if (overlayCanvas.width !== boxW || overlayCanvas.height !== boxH) {
+        overlayCanvas.width = boxW;
+        overlayCanvas.height = boxH;
+      }
+      overlayCtx.clearRect(0, 0, boxW, boxH);
+
+      if (csvRows.length === 0) {
+        frameHud.textContent = "-";
+        return;
+      }
+      const tMs = (player.currentTime || 0) * 1000;
+      const idx = findNearestRowIndex(tMs);
+      if (idx < 0) return;
+      const row = csvRows[idx];
+      const finger = colIdx.target_finger !== undefined ? row[colIdx.target_finger] : "THUMB";
+      const ryVal = colIdx.ry !== undefined ? parseFloat(row[colIdx.ry]) : NaN;
+      const velVal = colIdx.vel !== undefined ? parseFloat(row[colIdx.vel]) : NaN;
+      const strokeVal = colIdx.stroke !== undefined ? parseFloat(row[colIdx.stroke]) : NaN;
+      const appHit = colIdx.app_hit !== undefined && row[colIdx.app_hit] === "1";
+      const manualHit = colIdx.is_hit !== undefined && row[colIdx.is_hit] === "1";
+      frameHud.textContent = `${finger} | ry:${Number.isFinite(ryVal) ? ryVal.toFixed(2) : "-"} vel:${Number.isFinite(velVal) ? velVal.toFixed(2) : "-"} stroke:${Number.isFinite(strokeVal) ? strokeVal.toFixed(2) : "-"}${appHit ? " [APP_HIT]" : ""}${manualHit ? " [MARKER]" : ""}`;
+
+      if (!showSkeleton) return;
+      if (colIdx.has_hand !== undefined && row[colIdx.has_hand] !== "1") return;
+      if (colIdx.lm0_x === undefined) return;
+
+      const { rx, ry, rw, rh } = getVideoContentRect(boxW, boxH);
+      const pts = [];
+      for (let i = 0; i < 21; i++) {
+        const x = parseFloat(row[colIdx[`lm${i}_x`]]);
+        const y = parseFloat(row[colIdx[`lm${i}_y`]]);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        pts.push({ x: rx + x * rw, y: ry + y * rh });
+      }
+
+      const targetSet = new Set(FINGER_JOINTS[finger] || FINGER_JOINTS.THUMB);
+      const targetColor = manualHit ? "#ffd35c" : (appHit ? "#ff4d67" : "#00e5ff");
+
+      // 非対象骨格線
+      overlayCtx.lineWidth = 2;
+      overlayCtx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+      overlayCtx.beginPath();
+      for (const [a, b] of HAND_CONNECTIONS) {
+        if (targetSet.has(a) && targetSet.has(b)) continue;
+        overlayCtx.moveTo(pts[a].x, pts[a].y);
+        overlayCtx.lineTo(pts[b].x, pts[b].y);
+      }
+      overlayCtx.stroke();
+
+      // 対象指の骨格線を強調
+      overlayCtx.lineWidth = 3.5;
+      overlayCtx.strokeStyle = targetColor;
+      overlayCtx.beginPath();
+      for (const [a, b] of HAND_CONNECTIONS) {
+        if (!(targetSet.has(a) && targetSet.has(b))) continue;
+        overlayCtx.moveTo(pts[a].x, pts[a].y);
+        overlayCtx.lineTo(pts[b].x, pts[b].y);
+      }
+      overlayCtx.stroke();
+
+      // 関節点
+      for (let i = 0; i < 21; i++) {
+        const isTarget = targetSet.has(i);
+        const isTip = i === (FINGER_JOINTS[finger] || FINGER_JOINTS.THUMB).slice(-1)[0];
+        overlayCtx.beginPath();
+        overlayCtx.arc(pts[i].x, pts[i].y, isTip ? 6 : (isTarget ? 3.8 : 2.4), 0, Math.PI * 2);
+        overlayCtx.fillStyle = isTarget ? targetColor : "rgba(255, 255, 255, 0.72)";
+        overlayCtx.fill();
+      }
+    }
 
     function parseCsv(text) {
       const lines = text.trim().split(/\r?\n/);
@@ -397,6 +539,7 @@
       tlProgress.style.width = `${pct}%`;
       tlCursor.style.left = `${pct}%`;
       timeReadout.textContent = `${tMs.toFixed(1)} ms`;
+      drawOverlay();
     }
 
     function togglePlay() {
@@ -446,9 +589,24 @@
     player.addEventListener("timeupdate", updateCursor);
     player.addEventListener("play", () => {
       playBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+      const loop = () => {
+        updateCursor();
+        if (!player.paused && !player.ended) {
+          rafId = requestAnimationFrame(loop);
+        }
+      };
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(loop);
     });
     player.addEventListener("pause", () => {
       playBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 5l12 7-12 7z"/></svg>';
+      cancelAnimationFrame(rafId);
+      updateCursor();
+    });
+    skeletonBtn.addEventListener("click", () => {
+      showSkeleton = !showSkeleton;
+      skeletonBtn.classList.toggle("is-active", showSkeleton);
+      drawOverlay();
     });
 
     playBtn.addEventListener("click", togglePlay);
