@@ -2766,13 +2766,27 @@ function applyPipZoom(refBox, options = {}) {
 // ノーツの表示位置（曲頭からの8分音符の数）と、打鍵後の実時間再生アニメーション状態
 const PLAYBACK_TEMPO_SCALE = 1.25; // 演奏テンポ倍率（1.25倍速）
 const NOTE_PX_PER_SEC = 360; // 1秒あたりの縦スケール（短い音も等比で伸ばし、軽快なスピード感を確保）
-// 判定ライン到着の何ms前から次の打鍵を受け付けるか（早押しの遊び）
-const EARLY_HIT_WINDOW_MS = 50;
+// 先行受付の分割数（64分音符 = 4分音符の 1/16）
+const EARLY_HIT_NOTE_DIV = 16;
 let viewOnset = 0;
 let activeStepPlayback = null;
 let activeStepTimerId = null;
 let activeIntroPlayback = null;
 let activeIntroTimers = [];
+
+/**
+ * 現在の曲の既定テンポにおける64分音符1個分の長さ（ms）を返す（先行受付の幅）
+ * @param {"intro"|"step"} kind
+ * @returns {number}
+ */
+function getEarlyHitWindowMs(kind) {
+  const song = SONGS[currentSongId];
+  const rawBpm = Number(song && song.bpm);
+  const bpm = rawBpm > 0 ? rawBpm : 90;
+  // 前奏は startSongIntro() の再生倍率、通常演奏は PLAYBACK_TEMPO_SCALE に合わせる
+  const tempoScale = kind === "intro" ? (bpm > 160 ? 0.8 : 1.0) : PLAYBACK_TEMPO_SCALE;
+  return 60000 / bpm / EARLY_HIT_NOTE_DIV / tempoScale;
+}
 
 /**
  * 前奏または現在の音符再生が、判定ライン到着の先行受付ウィンドウ内かどうかを返す
@@ -2782,11 +2796,11 @@ let activeIntroTimers = [];
 function getEarlyHitKind(now = performance.now()) {
   if (activeIntroPlayback) {
     const remainMs = activeIntroPlayback.durSec * 1000 - (now - activeIntroPlayback.startAtMs);
-    return remainMs <= EARLY_HIT_WINDOW_MS ? "intro" : null;
+    return remainMs <= getEarlyHitWindowMs("intro") ? "intro" : null;
   }
   if (activeStepPlayback && !activeStepPlayback.isLastStep) {
     const remainMs = activeStepPlayback.ioiSec * 1000 - (now - activeStepPlayback.startAtMs);
-    return remainMs <= EARLY_HIT_WINDOW_MS ? "step" : null;
+    return remainMs <= getEarlyHitWindowMs("step") ? "step" : null;
   }
   return null;
 }
@@ -5505,7 +5519,7 @@ function completeActiveStepPlayback() {
 function songHit(source, detail = "") {
   if (!currentSequence || !currentSequence.length) return;
   const hitNow = performance.now();
-  // 前奏再生中・音符再生中は原則ブロックするが、到着前 EARLY_HIT_WINDOW_MS 以内なら先行して受け付ける
+  // 前奏再生中・音符再生中は原則ブロックするが、到着前（既定テンポの64分音符分）以内なら先行して受け付ける
   if (activeIntroPlayback) {
     if (getEarlyHitKind(hitNow) !== "intro") return;
     viewOnset = activeIntroPlayback.endOnset;
@@ -5619,7 +5633,7 @@ function drawRawHandLandmarks(results) {
   // 検証済み高精度打鍵判定エンジン（TapDetector）で平滑化・特徴量算出・打鍵判定を一括実行
   const isStartModalOpen = Boolean(startModal && !startModal.classList.contains("hidden"));
   const gateOpen = !isStartModalOpen && !isFreePlay() && !isCountingDown && !isClearing && !isPositioning();
-  // 判定ライン到着の直前（EARLY_HIT_WINDOW_MS 以内）は次の音符の指を対象に切り替えて早押しを拾う
+  // 判定ライン到着の直前（既定テンポの64分音符分以内）は次の音符の指を対象に切り替えて早押しを拾う
   const isEarlyStep = getEarlyHitKind(now) === "step";
   const nextStepForDetect = isEarlyStep && currentSequence ? currentSequence[activeStepPlayback.stepIndex + 1] : null;
   const detectFingerKey = (nextStepForDetect && nextStepForDetect.fingerKey) || currentFingerKey;
