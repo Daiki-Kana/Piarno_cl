@@ -2766,11 +2766,30 @@ function applyPipZoom(refBox, options = {}) {
 // ノーツの表示位置（曲頭からの8分音符の数）と、打鍵後の実時間再生アニメーション状態
 const PLAYBACK_TEMPO_SCALE = 1.25; // 演奏テンポ倍率（1.25倍速）
 const NOTE_PX_PER_SEC = 360; // 1秒あたりの縦スケール（短い音も等比で伸ばし、軽快なスピード感を確保）
+// 判定ライン到着の何ms前から次の打鍵を受け付けるか（早押しの遊び）
+const EARLY_HIT_WINDOW_MS = 50;
 let viewOnset = 0;
 let activeStepPlayback = null;
 let activeStepTimerId = null;
 let activeIntroPlayback = null;
 let activeIntroTimers = [];
+
+/**
+ * 前奏または現在の音符再生が、判定ライン到着の先行受付ウィンドウ内かどうかを返す
+ * @param {number} now
+ * @returns {"intro"|"step"|null}
+ */
+function getEarlyHitKind(now = performance.now()) {
+  if (activeIntroPlayback) {
+    const remainMs = activeIntroPlayback.durSec * 1000 - (now - activeIntroPlayback.startAtMs);
+    return remainMs <= EARLY_HIT_WINDOW_MS ? "intro" : null;
+  }
+  if (activeStepPlayback && !activeStepPlayback.isLastStep) {
+    const remainMs = activeStepPlayback.ioiSec * 1000 - (now - activeStepPlayback.startAtMs);
+    return remainMs <= EARLY_HIT_WINDOW_MS ? "step" : null;
+  }
+  return null;
+}
 
 function clearActiveIntroPlayback() {
   if (activeIntroTimers.length) {
@@ -5485,9 +5504,18 @@ function completeActiveStepPlayback() {
  */
 function songHit(source, detail = "") {
   if (!currentSequence || !currentSequence.length) return;
-  // 前奏再生中、または前の音が流れ終わるまでは次の指へ進まず、打鍵も受け付けない
-  if (activeStepPlayback || activeIntroPlayback) return;
-  recordStepScore();
+  const hitNow = performance.now();
+  // 前奏再生中・音符再生中は原則ブロックするが、到着前 EARLY_HIT_WINDOW_MS 以内なら先行して受け付ける
+  if (activeIntroPlayback) {
+    if (getEarlyHitKind(hitNow) !== "intro") return;
+    viewOnset = activeIntroPlayback.endOnset;
+    clearActiveIntroPlayback();
+    markStepReady(hitNow);
+  } else if (activeStepPlayback) {
+    if (getEarlyHitKind(hitNow) !== "step") return;
+    completeActiveStepPlayback();
+  }
+  recordStepScore(hitNow);
   onRecordHit(currentSongStep);
 
   // 該当指先でノーツHIT弾けエフェクトを発火（非演奏モード時のみ）
@@ -5591,11 +5619,15 @@ function drawRawHandLandmarks(results) {
   // 検証済み高精度打鍵判定エンジン（TapDetector）で平滑化・特徴量算出・打鍵判定を一括実行
   const isStartModalOpen = Boolean(startModal && !startModal.classList.contains("hidden"));
   const gateOpen = !isStartModalOpen && !isFreePlay() && !isCountingDown && !isClearing && !isPositioning();
+  // 判定ライン到着の直前（EARLY_HIT_WINDOW_MS 以内）は次の音符の指を対象に切り替えて早押しを拾う
+  const isEarlyStep = getEarlyHitKind(now) === "step";
+  const nextStepForDetect = isEarlyStep && currentSequence ? currentSequence[activeStepPlayback.stepIndex + 1] : null;
+  const detectFingerKey = (nextStepForDetect && nextStepForDetect.fingerKey) || currentFingerKey;
   const res = tapDetector.update(selectedRightHand, {
     now,
     width,
     height,
-    fingerKey: currentFingerKey,
+    fingerKey: detectFingerKey,
     gateOpen,
     palmMode
   });
@@ -5661,7 +5693,7 @@ function drawRawHandLandmarks(results) {
     lastHitTime = now;
     frameHit = true;
     touchedLowestRy = currentRy;
-    touchedFingerKey = currentFingerKey;
+    touchedFingerKey = detectFingerKey;
     songHit("camera", `色:${targetColor.name} ry=${currentRy.toFixed(3)} stroke=${res.stroke.toFixed(3)} vel=${tipVy.toFixed(2)}`);
   } else if (res.event === "LIFT") {
     updateStateHud("IDLE", false);
