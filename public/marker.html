@@ -77,6 +77,8 @@
       justify-content: center;
     }
     video {
+      position: relative;
+      z-index: 0;
       width: 100%;
       height: 100%;
       object-fit: contain;
@@ -85,6 +87,7 @@
     .overlay-canvas {
       position: absolute;
       inset: 0;
+      z-index: 1;
       width: 100%;
       height: 100%;
       pointer-events: none;
@@ -94,6 +97,7 @@
       position: absolute;
       top: 8px;
       left: 10px;
+      z-index: 2;
       padding: 4px 10px;
       border-radius: 8px;
       background: rgba(13, 13, 16, 0.72);
@@ -324,6 +328,7 @@
     let videoUrl = null;
     let showSkeleton = true;
     let rafId = 0;
+    let rvfcId = 0;
 
     const HAND_CONNECTIONS = [
       [0, 1], [1, 2], [2, 3], [3, 4],
@@ -364,10 +369,14 @@
       const rect = overlayCanvas.getBoundingClientRect();
       const boxW = Math.max(1, Math.round(rect.width));
       const boxH = Math.max(1, Math.round(rect.height));
-      if (overlayCanvas.width !== boxW || overlayCanvas.height !== boxH) {
-        overlayCanvas.width = boxW;
-        overlayCanvas.height = boxH;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const canvasW = Math.round(boxW * dpr);
+      const canvasH = Math.round(boxH * dpr);
+      if (overlayCanvas.width !== canvasW || overlayCanvas.height !== canvasH) {
+        overlayCanvas.width = canvasW;
+        overlayCanvas.height = canvasH;
       }
+      overlayCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       overlayCtx.clearRect(0, 0, boxW, boxH);
 
       if (csvRows.length === 0) {
@@ -378,17 +387,19 @@
       const idx = findNearestRowIndex(tMs);
       if (idx < 0) return;
       const row = csvRows[idx];
-      const finger = colIdx.target_finger !== undefined ? row[colIdx.target_finger] : "THUMB";
+      const finger = (colIdx.target_finger !== undefined ? row[colIdx.target_finger] : "THUMB").toUpperCase() || "THUMB";
+      const hasHand = colIdx.has_hand === undefined || row[colIdx.has_hand] === "1";
       const ryVal = colIdx.ry !== undefined ? parseFloat(row[colIdx.ry]) : NaN;
       const velVal = colIdx.vel !== undefined ? parseFloat(row[colIdx.vel]) : NaN;
       const strokeVal = colIdx.stroke !== undefined ? parseFloat(row[colIdx.stroke]) : NaN;
       const appHit = colIdx.app_hit !== undefined && row[colIdx.app_hit] === "1";
       const manualHit = colIdx.is_hit !== undefined && row[colIdx.is_hit] === "1";
-      frameHud.textContent = `${finger} | ry:${Number.isFinite(ryVal) ? ryVal.toFixed(2) : "-"} vel:${Number.isFinite(velVal) ? velVal.toFixed(2) : "-"} stroke:${Number.isFinite(strokeVal) ? strokeVal.toFixed(2) : "-"}${appHit ? " [APP_HIT]" : ""}${manualHit ? " [MARKER]" : ""}`;
+      const handFlag = hasHand ? "" : " [NO_HAND]";
+      frameHud.textContent = `${finger} | ry:${Number.isFinite(ryVal) ? ryVal.toFixed(2) : "-"} vel:${Number.isFinite(velVal) ? velVal.toFixed(2) : "-"} stroke:${Number.isFinite(strokeVal) ? strokeVal.toFixed(2) : "-"}${handFlag}${appHit ? " [APP_HIT]" : ""}${manualHit ? " [MARKER]" : ""}`;
 
       if (!showSkeleton) return;
-      if (colIdx.has_hand !== undefined && row[colIdx.has_hand] !== "1") return;
-      if (colIdx.lm0_x === undefined) return;
+      if (!hasHand) return;
+      if (colIdx.lm0_x === undefined || colIdx.lm0_y === undefined) return;
 
       const { rx, ry, rw, rh } = getVideoContentRect(boxW, boxH);
       const pts = [];
@@ -436,16 +447,21 @@
     }
 
     function parseCsv(text) {
-      const lines = text.trim().split(/\r?\n/);
-      if (lines.length < 2) return;
-      csvHeader = lines[0].split(",");
-      colIdx = Object.fromEntries(csvHeader.map((h, i) => [h.trim(), i]));
+      const lines = text.trim().split(/\r?\n/).filter((l) => l.trim().length > 0);
+      if (lines.length < 2) {
+        csvHeader = [];
+        csvRows = [];
+        colIdx = {};
+        return;
+      }
+      csvHeader = lines[0].split(",").map((h) => h.trim().replace(/^"|"$/g, ""));
+      colIdx = Object.fromEntries(csvHeader.map((h, i) => [h, i]));
       if (colIdx.is_hit === undefined) {
         csvHeader.push("is_hit");
         colIdx.is_hit = csvHeader.length - 1;
       }
       csvRows = lines.slice(1).map((line) => {
-        const cols = line.split(",");
+        const cols = line.split(",").map((v) => v.trim());
         while (cols.length < csvHeader.length) cols.push("0");
         return cols;
       });
@@ -461,10 +477,11 @@
 
     function findNearestRowIndex(targetMs) {
       if (csvRows.length === 0 || colIdx.t_ms === undefined) return -1;
-      let bestIdx = 0;
+      let bestIdx = -1;
       let bestDiff = Infinity;
       for (let i = 0; i < csvRows.length; i++) {
         const t = parseFloat(csvRows[i][colIdx.t_ms]);
+        if (!Number.isFinite(t)) continue;
         const diff = Math.abs(t - targetMs);
         if (diff < bestDiff) {
           bestDiff = diff;
@@ -580,29 +597,59 @@
       csvLabel.classList.add("is-loaded");
       parseCsv(await file.text());
       renderMarkers();
+      // 動画読み込み後にCSVを選んだ場合でも即座にラインを描画する
+      updateCursor();
     });
+
+    const stopPlaybackSync = () => {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+      if (rvfcId && typeof player.cancelVideoFrameCallback === "function") {
+        player.cancelVideoFrameCallback(rvfcId);
+      }
+      rvfcId = 0;
+    };
 
     player.addEventListener("loadedmetadata", () => {
       renderMarkers();
       updateCursor();
     });
+    player.addEventListener("loadeddata", updateCursor);
+    player.addEventListener("canplay", updateCursor);
+    player.addEventListener("seeked", updateCursor);
     player.addEventListener("timeupdate", updateCursor);
     player.addEventListener("play", () => {
       playBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
-      const loop = () => {
-        updateCursor();
-        if (!player.paused && !player.ended) {
-          rafId = requestAnimationFrame(loop);
-        }
-      };
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(loop);
+      stopPlaybackSync();
+      // 動画フレーム到着に同期してラインを更新（非対応環境は requestAnimationFrame）
+      if (typeof player.requestVideoFrameCallback === "function") {
+        const onFrame = () => {
+          updateCursor();
+          if (!player.paused && !player.ended) {
+            rvfcId = player.requestVideoFrameCallback(onFrame);
+          }
+        };
+        rvfcId = player.requestVideoFrameCallback(onFrame);
+      } else {
+        const loop = () => {
+          updateCursor();
+          if (!player.paused && !player.ended) {
+            rafId = requestAnimationFrame(loop);
+          }
+        };
+        rafId = requestAnimationFrame(loop);
+      }
     });
     player.addEventListener("pause", () => {
       playBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 5l12 7-12 7z"/></svg>';
-      cancelAnimationFrame(rafId);
+      stopPlaybackSync();
       updateCursor();
     });
+    player.addEventListener("ended", stopPlaybackSync);
+    window.addEventListener("resize", drawOverlay);
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(() => drawOverlay()).observe(overlayCanvas);
+    }
     skeletonBtn.addEventListener("click", () => {
       showSkeleton = !showSkeleton;
       skeletonBtn.classList.toggle("is-active", showSkeleton);
