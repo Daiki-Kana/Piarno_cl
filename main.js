@@ -1590,10 +1590,11 @@ export function startPlaySession(onStart) {
   tapState = "IDLE";
   tapDetector.resetTapStates();
   resetNoteView();
-  // 曲をスタートしたタイミングで生カメラ録画＋同期CSV記録を自動開始
+  // 曲をスタートしたタイミングでトラッキングライン合成録画＋同期CSV記録を自動開始
   if (!isDatasetCapturing()) {
     const stream = currentStream || (video && video.srcObject) || null;
     startDatasetCapture(stream, {
+      video,
       labelKind: isFreePlay() ? "free" : "play"
     });
   }
@@ -5440,6 +5441,7 @@ function drawRawHandLandmarks(results) {
         now,
         width,
         height,
+        video,
         landmarks: null,
         targetFinger: currentFingerKey,
         ry: 0,
@@ -5490,6 +5492,7 @@ function drawRawHandLandmarks(results) {
         now,
         width,
         height,
+        video,
         landmarks: selectedRightHand,
         targetFinger: freeHitKey || currentFingerKey,
         ry: f && Number.isFinite(f.ry) ? f.ry : currentRy,
@@ -5547,6 +5550,7 @@ function drawRawHandLandmarks(results) {
       now,
       width,
       height,
+      video,
       landmarks: selectedRightHand,
       targetFinger: frameTarget,
       ry: currentRy,
