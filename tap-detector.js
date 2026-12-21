@@ -329,6 +329,24 @@ export class TapDetector {
     return hadTouched;
   }
 
+  /** ステート・平滑化フィルター・特徴量履歴を全初期化する（手切替・解像度変更時用） */
+  reset() {
+    this.resetTapStates();
+    this.landmarkFilters.forEach((f) => f.reset());
+    for (const key of FINGER_KEYS) this.fingers[key].resetFeatures();
+    this.palm.y = null;
+    this.palm.speed = 0;
+    this.palm.prevRawY = null;
+    this.palm.prevTime = null;
+    this.palm.yHistory = [];
+    this.palm.speedHistory = [];
+    this.lostFrames = 0;
+    this.hasValidSmoothed = false;
+    this.lastRawLandmarks = null;
+    this.lastHitAt = -Infinity;
+    this.lastLossAt = -Infinity;
+  }
+
   /** 指定した指の現在の打鍵ステート */
   getTapState(fingerKey) {
     return this.fingers[fingerKey].state;
@@ -576,6 +594,7 @@ export class TapDetector {
       f.peakRy = f.ry;
     }
     this.lastHitAt = now;
+    this._clearHitHistories(now);
     return candidates[0].key;
   }
 }
