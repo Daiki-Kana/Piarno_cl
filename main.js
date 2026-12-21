@@ -978,14 +978,39 @@ const FURUSATO_LYRICS = [
   "わ", "す", "れ", "が", "た", "き", "ふ", "る", "さ", "と"
 ];
 
+// お正月（62音）：末尾13音は冒頭旋律の反復
+const OSHOGATSU_LYRICS = [
+  "も", "う", "い", "く", "つ", "ね", "る", "と", "お", "しょ", "う", "が", "つ",
+  "お", "しょ", "う", "が", "つ", "に", "は", "た", "こ", "あ", "げ", "て",
+  "こ", "ま", "を", "ま", "わ", "し", "て", "あ", "そ", "び", "ま", "しょ",
+  "は", "や", "く", "こ", "い", "こ", "い", "お", "しょ", "う", "が", "つ",
+  "も", "う", "い", "く", "つ", "ね", "る", "と", "お", "しょ", "う", "が", "つ"
+];
+
+// たきび（108音）：前奏12音は空文字（音名表示）＋1番48音＋2番48音
+const TAKIBI_LYRICS = [
+  // 前奏（12音）
+  "", "", "", "", "", "", "", "", "", "", "", "",
+  // 1番（48音）
+  "か", "き", "ね", "の", "か", "き", "ね", "の", "ま", "が", "り", "か", "ど",
+  "た", "き", "び", "だ", "た", "き", "び", "だ", "お", "ち", "ば", "た", "き",
+  "あ", "た", "ろ", "う", "か", "あ", "た", "ろ", "う", "よ",
+  "き", "た", "か", "ぜ", "ぴ", "い", "ぷ", "ふ", "い", "て", "い", "る",
+  // 2番（48音）
+  "さ", "ざ", "ん", "か", "さ", "ざ", "ん", "か", "さ", "い", "た", "み", "ち",
+  "た", "き", "び", "だ", "た", "き", "び", "だ", "お", "ち", "ば", "た", "き",
+  "あ", "た", "ろ", "う", "か", "あ", "た", "ろ", "う", "よ",
+  "し", "も", "や", "け", "お", "て", "て", "が", "も", "う", "か", "ゆい"
+];
+
 const MIDI_SONGS = [
   { id: "the_entertainer", title: "エンターテイナー", midi: entertainerMidi },
   { id: "saints", title: "聖者の行進", midi: saintsMidi },
   { id: "happy_birthday", title: "ハッピーバースデー", midi: happyBirthdayMidi },
   { id: "furusato", title: "ふるさと", midi: furusatoMidi, lyrics: FURUSATO_LYRICS },
   { id: "jinglebells", title: "ジングルベル", midi: jinglebellsMidi },
-  { id: "oshogatsu", title: "お正月", midi: oshogatsuMidi },
-  { id: "takibi", title: "たきび", midi: takibiMidi },
+  { id: "oshogatsu", title: "お正月", midi: oshogatsuMidi, lyrics: OSHOGATSU_LYRICS },
+  { id: "takibi", title: "たきび", midi: takibiMidi, lyrics: TAKIBI_LYRICS },
   { id: "happy_birthday_piano", title: "ハッピーバースデー（ピアノ）", midi: happyBirthdayMidi }
 ].map((def) => {
   const score = parseMidiMelody(def.midi, { title: def.title });
