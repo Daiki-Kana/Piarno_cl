@@ -1593,10 +1593,13 @@ export function startPlaySession(onStart) {
   // 曲をスタートしたタイミングでトラッキングライン合成録画＋同期CSV記録を自動開始
   if (!isDatasetCapturing()) {
     const stream = currentStream || (video && video.srcObject) || null;
-    startDatasetCapture(stream, {
+    const capRes = startDatasetCapture(stream, {
       video,
       labelKind: isFreePlay() ? "free" : "play"
     });
+    if (!capRes.ok) {
+      console.warn("[dataset-capture] 自動録画の開始に失敗:", capRes.reason);
+    }
   }
   startCountdown(onStart);
 }

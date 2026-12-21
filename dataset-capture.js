@@ -48,6 +48,7 @@ const UPLOAD_ENDPOINT = "/api/upload-drive";
 
 const state = {
   active: false,
+  finalized: false,
   startedAtMs: 0,
   recorder: null,
   recordStream: null,
@@ -60,6 +61,8 @@ const state = {
   rows: [],
   sessionId: "",
   labelKind: "play",
+  recorderError: "",
+  stopFallbackTimer: null,
   uploadState: "idle", // "idle" | "uploading" | "done" | "error"
   uploadError: "",
   uploadResetTimer: null,
@@ -138,26 +141,53 @@ function drawCompositeFrame(videoEl, landmarks, targetFinger, appHit) {
 }
 
 /**
- * MediaRecorder で利用可能な録画形式（MP4優先、非対応時はWebM）を選ぶ
+ * MediaRecorder で利用可能な映像専用録画形式（MP4優先、非対応時はWebM）の候補一覧を返す
+ * ※canvas.captureStream() は映像トラックのみのため、音声コーデック（mp4a / opus）を含めない
  */
-function pickRecorderMimeType() {
+function getRecorderMimeCandidates() {
   if (typeof MediaRecorder === "undefined") {
-    return { mimeType: "", ext: "mp4" };
+    return [];
   }
   const candidates = [
-    { mimeType: "video/mp4;codecs=avc1.42E01E,mp4a.40.2", ext: "mp4" },
+    { mimeType: "video/mp4;codecs=avc1.42E01E", ext: "mp4" },
     { mimeType: "video/mp4;codecs=avc1", ext: "mp4" },
     { mimeType: "video/mp4", ext: "mp4" },
-    { mimeType: "video/webm;codecs=vp9,opus", ext: "webm" },
-    { mimeType: "video/webm;codecs=vp8,opus", ext: "webm" },
+    { mimeType: "video/webm;codecs=vp9", ext: "webm" },
+    { mimeType: "video/webm;codecs=vp8", ext: "webm" },
     { mimeType: "video/webm", ext: "webm" }
   ];
+  const supported = [];
   if (typeof MediaRecorder.isTypeSupported === "function") {
     for (const c of candidates) {
-      if (MediaRecorder.isTypeSupported(c.mimeType)) return c;
+      try {
+        if (MediaRecorder.isTypeSupported(c.mimeType)) supported.push(c);
+      } catch {
+        // 判定失敗時は次候補へ
+      }
     }
   }
-  return { mimeType: "", ext: "webm" };
+  // ブラウザ既定コーデックへのフォールバックを末尾に追加
+  supported.push({ mimeType: "", ext: "webm" });
+  return supported;
+}
+
+/**
+ * 送信・録画エラー状態をトースト通知し、一定時間後にリセットする
+ */
+function reportCaptureError(message) {
+  if (state.uploadResetTimer) {
+    clearTimeout(state.uploadResetTimer);
+    state.uploadResetTimer = null;
+  }
+  state.uploadState = "error";
+  state.uploadError = message || "不明なエラー";
+  notifyStatus();
+  state.uploadResetTimer = setTimeout(() => {
+    state.uploadState = "idle";
+    state.uploadError = "";
+    state.uploadResetTimer = null;
+    notifyStatus();
+  }, 5000);
 }
 
 /**
@@ -178,8 +208,7 @@ async function uploadToGoogleDrive(baseName, videoBlob, csvBlob, ext, hasRows) {
     state.uploadResetTimer = null;
   }
   if (videoBlob.size === 0 && !hasRows) {
-    state.uploadState = "idle";
-    notifyStatus();
+    reportCaptureError(state.recorderError || "録画データが空でした");
     return;
   }
 
@@ -254,6 +283,73 @@ function notifyStatus() {
 }
 
 /**
+ * 指定ストリームで MediaRecorder の生成〜start(1000) までを候補順に試行する
+ */
+function tryStartRecorder(targetStream, candidates, handlers) {
+  let lastError = null;
+  for (const c of candidates) {
+    const optionList = c.mimeType
+      ? [{ mimeType: c.mimeType, videoBitsPerSecond: 1500000 }, { mimeType: c.mimeType }]
+      : [{ videoBitsPerSecond: 1500000 }, undefined];
+    for (const options of optionList) {
+      let rec = null;
+      try {
+        rec = options ? new MediaRecorder(targetStream, options) : new MediaRecorder(targetStream);
+        rec.ondataavailable = handlers.ondataavailable;
+        rec.onstop = handlers.onstop;
+        rec.onerror = handlers.onerror;
+        rec.start(1000);
+        return { recorder: rec, picked: c };
+      } catch (err) {
+        lastError = err;
+        if (rec) {
+          rec.ondataavailable = null;
+          rec.onstop = null;
+          rec.onerror = null;
+        }
+      }
+    }
+  }
+  return { recorder: null, picked: null, error: lastError };
+}
+
+/**
+ * 録画リソースを解放し、溜まった動画・CSV を Google ドライブへ送信する（二重実行防止）
+ */
+function finalizeAndUpload() {
+  if (state.finalized) return;
+  state.finalized = true;
+  if (state.stopFallbackTimer) {
+    clearTimeout(state.stopFallbackTimer);
+    state.stopFallbackTimer = null;
+  }
+
+  const baseName = `piarno_capture_${state.sessionId}`;
+  const ext = state.ext;
+  const hasRows = state.rows.length > 0;
+  const videoBlob = new Blob(state.chunks, { type: state.mimeType || "video/webm" });
+  const csvText = `${CSV_HEADER}\n${state.rows.join("\n")}\n`;
+  const csvBlob = new Blob([csvText], { type: "text/csv;charset=utf-8" });
+
+  // captureStream で生成した録画専用トラックのみ停止する（カメラ本体ストリームは維持）
+  if (state.canvas && state.recordStream) {
+    state.recordStream.getTracks().forEach((t) => t.stop());
+  }
+
+  // メモリを即座に解放し、バックグラウンドで Google ドライブへ自動送信する
+  state.chunks = [];
+  state.rows = [];
+  state.recorder = null;
+  state.recordStream = null;
+  state.canvas = null;
+  state.ctx = null;
+  state.video = null;
+  notifyStatus();
+
+  uploadToGoogleDrive(baseName, videoBlob, csvBlob, ext, hasRows);
+}
+
+/**
  * トラッキングライン合成映像の録画と同期CSV記録を開始する
  * @param {MediaStream|null} stream カメラ映像の MediaStream
  * @param {object} [opt]
@@ -264,13 +360,17 @@ function notifyStatus() {
 export function startDatasetCapture(stream, opt = {}) {
   if (state.active) return { ok: true, ext: state.ext };
   if (!stream || !stream.getVideoTracks || stream.getVideoTracks().length === 0) {
-    return { ok: false, reason: "カメラ映像が起動していません" };
+    const reason = "カメラ映像が起動していません";
+    reportCaptureError(reason);
+    return { ok: false, reason };
   }
   if (typeof MediaRecorder === "undefined") {
-    return { ok: false, reason: "このブラウザは録画機能（MediaRecorder）に対応していません" };
+    const reason = "このブラウザは録画機能（MediaRecorder）に対応していません";
+    reportCaptureError(reason);
+    return { ok: false, reason };
   }
 
-  const picked = pickRecorderMimeType();
+  const candidates = getRecorderMimeCandidates();
   const videoEl = opt.video || null;
   let recordStream = null;
   let recordCanvas = null;
@@ -296,25 +396,54 @@ export function startDatasetCapture(stream, opt = {}) {
     recordStream = new MediaStream(stream.getVideoTracks());
   }
 
-  let recorder;
-  try {
-    recorder = picked.mimeType
-      ? new MediaRecorder(recordStream, { mimeType: picked.mimeType, videoBitsPerSecond: 1500000 })
-      : new MediaRecorder(recordStream, { videoBitsPerSecond: 1500000 });
-  } catch {
-    try {
-      recorder = new MediaRecorder(recordStream);
-    } catch (e) {
-      if (recordCanvas && recordStream) {
-        recordStream.getTracks().forEach((t) => t.stop());
-      }
-      return { ok: false, reason: `録画を開始できませんでした: ${e && e.message ? e.message : e}` };
-    }
-  }
-
   state.chunks = [];
   state.rows = [];
-  state.mimeType = recorder.mimeType || picked.mimeType || "video/webm";
+  state.finalized = false;
+  state.recorderError = "";
+  if (state.stopFallbackTimer) {
+    clearTimeout(state.stopFallbackTimer);
+    state.stopFallbackTimer = null;
+  }
+
+  const handlers = {
+    ondataavailable: (ev) => {
+      if (ev.data && ev.data.size > 0) state.chunks.push(ev.data);
+    },
+    onstop: () => {
+      finalizeAndUpload();
+    },
+    onerror: (ev) => {
+      const err = ev && ev.error ? ev.error : null;
+      const msg = err && err.message ? err.message : "録画中にエラーが発生しました";
+      state.recorderError = msg;
+      console.warn("[dataset-capture] MediaRecorder エラー:", msg);
+    }
+  };
+
+  let started = tryStartRecorder(recordStream, candidates, handlers);
+  // 合成キャンバス録画が全候補で失敗した場合、生映像ストリームへフォールバックして再試行
+  if (!started.recorder && recordCanvas) {
+    console.warn("[dataset-capture] 合成キャンバス録画の開始に失敗したため生映像へフォールバックします:", started.error);
+    recordStream.getTracks().forEach((t) => t.stop());
+    recordCanvas = null;
+    recordCtx = null;
+    recordStream = new MediaStream(stream.getVideoTracks());
+    started = tryStartRecorder(recordStream, candidates, handlers);
+  }
+
+  if (!started.recorder) {
+    if (recordCanvas && recordStream) {
+      recordStream.getTracks().forEach((t) => t.stop());
+    }
+    const e = started.error;
+    const reason = `録画を開始できませんでした: ${e && e.message ? e.message : e || "非対応形式"}`;
+    reportCaptureError(reason);
+    return { ok: false, reason };
+  }
+
+  const recorder = started.recorder;
+  const picked = started.picked;
+  state.mimeType = recorder.mimeType || (picked && picked.mimeType) || "video/webm";
   state.ext = state.mimeType.includes("mp4") ? "mp4" : "webm";
   state.sessionId = buildSessionId();
   state.labelKind = opt.labelKind || "play";
@@ -326,36 +455,6 @@ export function startDatasetCapture(stream, opt = {}) {
   state.startedAtMs = performance.now();
   state.active = true;
 
-  recorder.ondataavailable = (ev) => {
-    if (ev.data && ev.data.size > 0) state.chunks.push(ev.data);
-  };
-  recorder.onstop = () => {
-    const baseName = `piarno_capture_${state.sessionId}`;
-    const ext = state.ext;
-    const hasRows = state.rows.length > 0;
-    const videoBlob = new Blob(state.chunks, { type: state.mimeType });
-    const csvText = `${CSV_HEADER}\n${state.rows.join("\n")}\n`;
-    const csvBlob = new Blob([csvText], { type: "text/csv;charset=utf-8" });
-
-    // captureStream で生成した録画専用トラックのみ停止する（カメラ本体ストリームは維持）
-    if (state.canvas && state.recordStream) {
-      state.recordStream.getTracks().forEach((t) => t.stop());
-    }
-
-    // メモリを即座に解放し、バックグラウンドで Google ドライブへ自動送信する
-    state.chunks = [];
-    state.rows = [];
-    state.recorder = null;
-    state.recordStream = null;
-    state.canvas = null;
-    state.ctx = null;
-    state.video = null;
-    notifyStatus();
-
-    uploadToGoogleDrive(baseName, videoBlob, csvBlob, ext, hasRows);
-  };
-
-  recorder.start(1000);
   notifyStatus();
   return { ok: true, ext: state.ext };
 }
@@ -369,10 +468,18 @@ export function stopDatasetCapture() {
   const recorder = state.recorder;
   if (recorder && recorder.state !== "inactive") {
     try {
+      // onstop が発火しない環境への保険として一定時間後に強制送信する
+      state.stopFallbackTimer = setTimeout(() => {
+        if (!state.finalized) finalizeAndUpload();
+      }, 1500);
       recorder.stop();
-    } catch {
-      state.recorder = null;
+    } catch (err) {
+      console.warn("[dataset-capture] recorder.stop() 失敗:", err);
+      finalizeAndUpload();
     }
+  } else {
+    // すでにエラー等で inactive になっていても、取得済みデータがあれば送信する
+    finalizeAndUpload();
   }
   notifyStatus();
 }
