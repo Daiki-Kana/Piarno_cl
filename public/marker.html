@@ -58,6 +58,7 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      min-width: 0;
     }
 
     /* 上部ファイル操作バー */
@@ -180,36 +181,92 @@
 
     .hud-chip.is-hidden { display: none; }
 
-    /* タイムライン（クリック＆ドラッグスクラブ） */
-    .timeline {
-      position: relative;
-      height: 44px;
-      background: var(--surface-2);
+    /* ズーム対応タイムライン領域 */
+    .timeline-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .timeline-scroll {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
       border-radius: 12px;
+      background: var(--surface-2);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+    }
+
+    .timeline-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .timeline-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .timeline-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.24);
+      border-radius: 999px;
+    }
+
+    .timeline-track {
+      position: relative;
+      width: 100%;
+      height: 58px;
       cursor: ew-resize;
-      overflow: hidden;
-      touch-action: none;
+      touch-action: pan-x;
       user-select: none;
+    }
+
+    /* 時間目盛り（上部バー） */
+    .tl-ruler {
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 18px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .tl-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .tl-tick-label {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--fg-dim);
+      white-space: nowrap;
     }
 
     .tl-progress {
       position: absolute;
-      inset: 0 auto 0 0;
-      background: rgba(255, 255, 255, 0.10);
+      inset: 18px auto 0 0;
+      background: rgba(255, 255, 255, 0.09);
       pointer-events: none;
+      z-index: 1;
     }
 
     .tl-hover {
       position: absolute;
-      top: 0;
+      top: 18px;
       bottom: 0;
       width: 1px;
       background: rgba(255, 255, 255, 0.28);
       pointer-events: none;
       opacity: 0;
+      z-index: 2;
     }
 
-    .timeline:hover .tl-hover { opacity: 1; }
+    .timeline-track:hover .tl-hover { opacity: 1; }
 
     .tl-cursor {
       position: absolute;
@@ -218,33 +275,71 @@
       width: 2px;
       background: var(--solid-fg);
       pointer-events: none;
-      z-index: 4;
+      z-index: 5;
     }
 
     .tl-marks {
       position: absolute;
-      inset: 0;
+      inset: 18px 0 0 0;
       pointer-events: none;
+      z-index: 4;
     }
 
-    .tl-mark {
+    /* タイムライン上の手動マーカーピン（クリックで吸着・右クリック/Alt+クリックで削除） */
+    .tl-mark-pin {
       position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 16px;
+      transform: translateX(-50%);
+      pointer-events: auto;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 3px;
+    }
+
+    .tl-mark-pin::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--solid-fg);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    .tl-mark-pin::after {
+      content: "";
+      width: 2px;
+      flex: 1;
+      margin-top: 2px;
+      margin-bottom: 4px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.82);
+      transition: width 0.12s ease, background-color 0.12s ease;
+    }
+
+    .tl-mark-pin:hover::before,
+    .tl-mark-pin.is-near::before {
+      transform: scale(1.38);
+    }
+
+    .tl-mark-pin:hover::after,
+    .tl-mark-pin.is-near::after {
+      width: 3px;
+      background: var(--solid-fg);
+    }
+
+    .tl-mark-app {
+      position: absolute;
+      top: 20px;
+      bottom: 4px;
       width: 3px;
       border-radius: 2px;
       transform: translateX(-50%);
-    }
-
-    .tl-mark.manual {
-      top: 5px;
-      bottom: 5px;
-      background: var(--solid-fg);
-      z-index: 3;
-    }
-
-    .tl-mark.app {
-      top: 24px;
-      bottom: 5px;
-      background: rgba(255, 255, 255, 0.32);
+      background: rgba(255, 255, 255, 0.28);
+      pointer-events: none;
       z-index: 2;
     }
 
@@ -277,7 +372,7 @@
 
     .icon-btn:hover:not(:disabled) { background: var(--surface-3); }
     .icon-btn:active:not(:disabled) { transform: scale(0.95); }
-    .icon-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .icon-btn:disabled { opacity: 0.28; cursor: not-allowed; }
 
     .icon-btn.is-active,
     .icon-btn.solid {
@@ -315,6 +410,45 @@
 
     .seg button:hover { color: var(--fg); }
     .seg button.is-active {
+      background: var(--solid-fg);
+      color: var(--solid-inv);
+    }
+
+    .zoom-seg {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface-2);
+      border-radius: 11px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .zoom-seg button {
+      border: none;
+      background: transparent;
+      color: var(--fg);
+      height: 32px;
+      min-width: 32px;
+      padding: 0 8px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: background-color 0.14s ease, opacity 0.14s ease;
+    }
+
+    .zoom-seg button:hover:not(:disabled) { background: var(--surface-3); }
+    .zoom-seg button:disabled { opacity: 0.3; cursor: not-allowed; }
+    .zoom-seg .zoom-val {
+      min-width: 40px;
+      color: var(--fg-muted);
+    }
+    .zoom-seg .zoom-val.is-zoomed {
       background: var(--solid-fg);
       color: var(--solid-inv);
     }
@@ -357,7 +491,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 460px;
+      max-height: 490px;
       overflow-y: auto;
     }
 
@@ -368,7 +502,7 @@
       gap: 8px;
       background: var(--surface-2);
       border-radius: 12px;
-      padding: 8px 10px 8px 12px;
+      padding: 6px 8px 6px 12px;
       cursor: pointer;
       transition: background-color 0.12s ease, transform 0.1s ease;
     }
@@ -394,10 +528,10 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 22px;
-      height: 22px;
+      min-width: 24px;
+      height: 24px;
       padding: 0 6px;
-      border-radius: 6px;
+      border-radius: 7px;
       background: rgba(255, 255, 255, 0.12);
       color: inherit;
       font-size: 11px;
@@ -408,31 +542,36 @@
       background: rgba(0, 0, 0, 0.14);
     }
 
+    /* 押しやすい削除ボタン */
     .row-del {
-      width: 28px;
-      height: 28px;
+      width: 34px;
+      height: 34px;
       border: none;
-      border-radius: 8px;
-      background: transparent;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
       color: var(--fg-muted);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background-color 0.12s ease, color 0.12s ease;
+      flex-shrink: 0;
+      transition: background-color 0.12s ease, color 0.12s ease, transform 0.1s ease;
     }
 
     .row-del:hover {
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.18);
       color: var(--fg);
     }
 
+    .row-del:active { transform: scale(0.92); }
+
     .marker-row.is-near .row-del {
+      background: rgba(0, 0, 0, 0.10);
       color: var(--solid-inv);
     }
 
     .marker-row.is-near .row-del:hover {
-      background: rgba(0, 0, 0, 0.14);
+      background: rgba(0, 0, 0, 0.22);
     }
 
     .empty-slot {
@@ -449,7 +588,7 @@
 </head>
 <body>
   <div class="layout">
-    <!-- 左：プレーヤー＆タイムライン＆操作 -->
+    <!-- 左：プレーヤー＆ズーム対応タイムライン＆操作 -->
     <div class="panel">
       <div class="top-bar">
         <label id="video-pill" class="file-pill" title="Open MP4 / WebM">
@@ -507,15 +646,20 @@
         <div id="frame-hud" class="hud-chip is-hidden"></div>
       </div>
 
-      <!-- タイムライン -->
-      <div id="timeline" class="timeline" role="slider" aria-label="Timeline">
-        <div id="tl-progress" class="tl-progress"></div>
-        <div id="tl-marks" class="tl-marks"></div>
-        <div id="tl-hover" class="tl-hover"></div>
-        <div id="tl-cursor" class="tl-cursor"></div>
+      <!-- 拡大対応タイムライン -->
+      <div class="timeline-wrap">
+        <div id="timeline-scroll" class="timeline-scroll">
+          <div id="timeline-track" class="timeline-track" role="slider" aria-label="Timeline">
+            <div id="tl-ruler" class="tl-ruler"></div>
+            <div id="tl-progress" class="tl-progress"></div>
+            <div id="tl-marks" class="tl-marks"></div>
+            <div id="tl-hover" class="tl-hover"></div>
+            <div id="tl-cursor" class="tl-cursor"></div>
+          </div>
+        </div>
       </div>
 
-      <!-- 再生・コマ送り・速度・FPS -->
+      <!-- 再生・コマ送り・速度・FPS・ズーム -->
       <div class="ctrl-row">
         <button id="play-btn" class="icon-btn" type="button" aria-label="Play" title="Play / Pause (Space)" disabled>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>
@@ -539,10 +683,21 @@
           <button type="button" class="fps-btn" data-fps="60">60</button>
         </div>
 
+        <!-- シークバー拡大縮小（ホイール／+/- キー対応） -->
+        <div class="zoom-seg" role="group" aria-label="Timeline zoom">
+          <button id="zoom-out-btn" type="button" aria-label="Zoom out" title="Zoom out (-)" disabled>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <button id="zoom-reset-btn" class="zoom-val" type="button" aria-label="Reset zoom" title="Reset zoom (0)">1x</button>
+          <button id="zoom-in-btn" type="button" aria-label="Zoom in" title="Zoom in (+)">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+
         <span id="time-readout" class="time-box">0.0 ms / 0.0 s</span>
       </div>
 
-      <!-- マーカー打刻＆指選択＆前後ジャンプ -->
+      <!-- マーカー打刻・近傍削除・Undo・指選択・前後ジャンプ -->
       <div class="ctrl-row">
         <button id="mark-btn" class="icon-btn solid" type="button" aria-label="Add marker" title="Mark (M)" disabled>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -550,6 +705,23 @@
             <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/>
           </svg>
           <span>M</span>
+        </button>
+
+        <!-- 現在位置付近のマーカーを削除（Backspace / Delete） -->
+        <button id="del-near-btn" class="icon-btn" type="button" aria-label="Delete near marker" title="Delete marker (Backspace / Delete)" disabled>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+            <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+          </svg>
+        </button>
+
+        <!-- 元に戻す（Ctrl+Z / Cmd+Z） -->
+        <button id="undo-btn" class="icon-btn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 14 4 9 9 4"/>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4"/>
+          </svg>
         </button>
 
         <!-- 指番号選択（1〜5キーで即打刻も可能） -->
@@ -626,7 +798,9 @@
     const overlayCanvas = document.getElementById("overlay-canvas");
     const overlayCtx = overlayCanvas.getContext("2d");
     const frameHud = document.getElementById("frame-hud");
-    const timeline = document.getElementById("timeline");
+    const timelineScroll = document.getElementById("timeline-scroll");
+    const timelineTrack = document.getElementById("timeline-track");
+    const tlRuler = document.getElementById("tl-ruler");
     const tlProgress = document.getElementById("tl-progress");
     const tlMarks = document.getElementById("tl-marks");
     const tlHover = document.getElementById("tl-hover");
@@ -637,7 +811,12 @@
     const nextFrameBtn = document.getElementById("next-frame-btn");
     const flipBtn = document.getElementById("flip-btn");
     const skeletonBtn = document.getElementById("skeleton-btn");
+    const zoomOutBtn = document.getElementById("zoom-out-btn");
+    const zoomResetBtn = document.getElementById("zoom-reset-btn");
+    const zoomInBtn = document.getElementById("zoom-in-btn");
     const markBtn = document.getElementById("mark-btn");
+    const delNearBtn = document.getElementById("del-near-btn");
+    const undoBtn = document.getElementById("undo-btn");
     const prevMarkBtn = document.getElementById("prev-mark-btn");
     const nextMarkBtn = document.getElementById("next-mark-btn");
     const clearBtn = document.getElementById("clear-btn");
@@ -648,6 +827,8 @@
 
     const FINGER_KEY_BY_NUM = { "1": "THUMB", "2": "INDEX", "3": "MIDDLE", "4": "RING", "5": "PINKY" };
     const FINGER_SHORT = { ANY: "*", THUMB: "1", INDEX: "2", MIDDLE: "3", RING: "4", PINKY: "5" };
+    const ZOOM_STEPS = [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 20];
+    const MAX_UNDO = 50;
 
     // 骨格オーバーレイ用接続定義（録画CSV併用時）
     const HAND_CONNECTIONS = [
@@ -676,15 +857,17 @@
     let isFrameCsvMode = false; // 録画CSV（フレーム単位）併用モードか
     let standaloneMarkers = []; // MP4単体モード時のマーカー配列: { id, tMs, finger }
     let nextMarkerId = 1;
+    let undoStack = [];
     let selectedFinger = "ANY";
     let stepFps = 30;
+    let timelineZoom = 1;
     let isMirrored = false;
     let showSkeleton = true;
     let isScrubbing = false;
+    let lastAutoScrolledKey = "";
     let rafId = 0;
     let rvfcId = 0;
 
-    // 再生・停止アイコンSVG
     const ICON_PLAY = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>';
     const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
 
@@ -698,6 +881,43 @@
         return Math.max(1, standaloneMarkers[standaloneMarkers.length - 1].tMs);
       }
       return 1;
+    }
+
+    /** Undo用に現在のマーカー状態を保存する */
+    function pushUndoSnapshot() {
+      if (isFrameCsvMode) {
+        const snap = csvRows.map((r) => ({
+          hit: r[colIdx.is_hit],
+          finger: colIdx.label_finger !== undefined ? r[colIdx.label_finger] : null
+        }));
+        undoStack.push({ mode: "csv", snap });
+      } else {
+        undoStack.push({
+          mode: "standalone",
+          snap: standaloneMarkers.map((m) => ({ ...m }))
+        });
+      }
+      if (undoStack.length > MAX_UNDO) undoStack.shift();
+      undoBtn.disabled = undoStack.length === 0;
+    }
+
+    /** 直前のマーカー操作を取り消す */
+    function undoLastAction() {
+      if (undoStack.length === 0) return;
+      const entry = undoStack.pop();
+      if (entry.mode === "csv" && isFrameCsvMode && entry.snap.length === csvRows.length) {
+        entry.snap.forEach((s, i) => {
+          csvRows[i][colIdx.is_hit] = s.hit;
+          if (colIdx.label_finger !== undefined && s.finger !== null) {
+            csvRows[i][colIdx.label_finger] = s.finger;
+          }
+        });
+      } else if (entry.mode === "standalone" && !isFrameCsvMode) {
+        standaloneMarkers = entry.snap;
+      }
+      undoBtn.disabled = undoStack.length === 0;
+      renderMarkers();
+      updateCursor();
     }
 
     /** 録画CSV内で指定時刻に最も近い行インデックスを返す */
@@ -717,7 +937,7 @@
       return bestIdx;
     }
 
-    /** 現在の全マーカーを統一形式 [{ key, tMs, finger, rowIdx }] で昇順に返す */
+    /** 現在の全マーカーを統一形式 [{ key, id, tMs, finger, rowIdx }] で昇順に返す */
     function getAllMarkers() {
       if (isFrameCsvMode) {
         const list = [];
@@ -728,7 +948,7 @@
               (colIdx.label_finger !== undefined && row[colIdx.label_finger] && row[colIdx.label_finger] !== "ALL")
                 ? row[colIdx.label_finger]
                 : (colIdx.target_finger !== undefined ? row[colIdx.target_finger] : "ANY");
-            list.push({ key: `r_${i}`, tMs, finger: (rawFinger || "ANY").toUpperCase(), rowIdx: i });
+            list.push({ key: `r_${i}`, id: -1, tMs, finger: (rawFinger || "ANY").toUpperCase(), rowIdx: i });
           }
         });
         list.sort((a, b) => a.tMs - b.tMs);
@@ -738,6 +958,125 @@
         .slice()
         .sort((a, b) => a.tMs - b.tMs)
         .map((m) => ({ key: `m_${m.id}`, id: m.id, tMs: m.tMs, finger: m.finger, rowIdx: -1 }));
+    }
+
+    /** 現在時刻付近（ズーム連動の許容範囲内）で最も近いマーカーを返す */
+    function findNearMarker(nowMs) {
+      const markers = getAllMarkers();
+      if (markers.length === 0) return null;
+      const durMs = getDurationMs();
+      // 拡大時は細かく、全体表示時は掴みやすい許容幅にする
+      const tolMs = Math.max(90, Math.min(350, (durMs / timelineZoom) * 0.025));
+      let best = null;
+      let bestDiff = Infinity;
+      for (const m of markers) {
+        const d = Math.abs(m.tMs - nowMs);
+        if (d <= tolMs && d < bestDiff) {
+          bestDiff = d;
+          best = m;
+        }
+      }
+      return best;
+    }
+
+    /** タイムラインの拡大倍率を適用し、基準位置が画面上でズレないようスクロール補正する */
+    function setTimelineZoom(nextZoom, anchorClientX = null) {
+      const clamped = Math.max(1, Math.min(20, Math.round(nextZoom * 10) / 10));
+      const viewW = timelineScroll.clientWidth || 1;
+      const oldTrackW = timelineTrack.clientWidth || viewW;
+
+      // アンカー位置（ホイールならマウス位置、ボタンなら再生カーソル位置）の比率を計算
+      let anchorFrac;
+      let anchorViewX;
+      if (anchorClientX !== null) {
+        const rect = timelineScroll.getBoundingClientRect();
+        anchorViewX = Math.max(0, Math.min(viewW, anchorClientX - rect.left));
+        anchorFrac = (timelineScroll.scrollLeft + anchorViewX) / Math.max(1, oldTrackW);
+      } else {
+        const durMs = getDurationMs();
+        anchorFrac = Math.max(0, Math.min(1, ((player.currentTime || 0) * 1000) / durMs));
+        anchorViewX = viewW * 0.5;
+      }
+
+      timelineZoom = clamped;
+      timelineTrack.style.width = `${timelineZoom * 100}%`;
+      const newTrackW = viewW * timelineZoom;
+      const targetScroll = Math.max(0, Math.min(newTrackW - viewW, anchorFrac * newTrackW - anchorViewX));
+      timelineScroll.scrollLeft = targetScroll;
+
+      zoomResetBtn.textContent = Number.isInteger(timelineZoom) ? `${timelineZoom}x` : `${timelineZoom.toFixed(1)}x`;
+      zoomResetBtn.classList.toggle("is-zoomed", timelineZoom > 1);
+      zoomOutBtn.disabled = timelineZoom <= 1;
+      zoomInBtn.disabled = timelineZoom >= 20;
+
+      renderRuler();
+      updateCursor(false);
+    }
+
+    /** 段階ズーム（+1 / -1） */
+    function stepZoom(dir, anchorClientX = null) {
+      if (dir > 0) {
+        const next = ZOOM_STEPS.find((z) => z > timelineZoom + 0.01) || 20;
+        setTimelineZoom(next, anchorClientX);
+      } else {
+        let prev = 1;
+        for (let i = ZOOM_STEPS.length - 1; i >= 0; i--) {
+          if (ZOOM_STEPS[i] < timelineZoom - 0.01) {
+            prev = ZOOM_STEPS[i];
+            break;
+          }
+        }
+        setTimelineZoom(prev, anchorClientX);
+      }
+    }
+
+    /** タイムライン上部の時間目盛りを描画する */
+    function renderRuler() {
+      tlRuler.innerHTML = "";
+      const durSec = getDurationMs() / 1000;
+      if (!Number.isFinite(durSec) || durSec <= 0.01) return;
+      const trackW = timelineTrack.clientWidth || (timelineScroll.clientWidth * timelineZoom) || 600;
+      const pxPerSec = trackW / durSec;
+
+      // 目盛り間隔が約75px以上になる切りの良い秒刻みを選択
+      const niceSteps = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300];
+      const stepSec = niceSteps.find((s) => s * pxPerSec >= 75) || 300;
+      const decimals = stepSec < 0.1 ? 2 : (stepSec < 1 ? 1 : 0);
+
+      const frag = document.createDocumentFragment();
+      for (let t = 0; t <= durSec + 1e-6; t += stepSec) {
+        const pct = Math.min(100, (t / durSec) * 100);
+        const tick = document.createElement("div");
+        tick.className = "tl-tick";
+        tick.style.left = `${pct}%`;
+        const label = document.createElement("span");
+        label.className = "tl-tick-label";
+        label.textContent = `${t.toFixed(decimals)}s`;
+        tick.appendChild(label);
+        frag.appendChild(tick);
+      }
+      tlRuler.appendChild(frag);
+    }
+
+    /** ズーム中に再生カーソルが見切れないようタイムラインを自動スクロールする */
+    function keepCursorVisible(center = false) {
+      if (timelineZoom <= 1 || isScrubbing) return;
+      const viewW = timelineScroll.clientWidth;
+      const trackW = timelineTrack.clientWidth;
+      if (!viewW || trackW <= viewW) return;
+      const durMs = getDurationMs();
+      const frac = Math.max(0, Math.min(1, ((player.currentTime || 0) * 1000) / durMs));
+      const cursorX = frac * trackW;
+      const left = timelineScroll.scrollLeft;
+      const right = left + viewW;
+      const margin = viewW * 0.12;
+      if (center) {
+        timelineScroll.scrollLeft = Math.max(0, Math.min(trackW - viewW, cursorX - viewW * 0.5));
+      } else if (cursorX < left + margin) {
+        timelineScroll.scrollLeft = Math.max(0, cursorX - margin);
+      } else if (cursorX > right - margin) {
+        timelineScroll.scrollLeft = Math.min(trackW - viewW, cursorX - viewW + margin);
+      }
     }
 
     /** object-fit: contain の実映像領域（px）を計算する */
@@ -812,7 +1151,6 @@
       const targetSet = new Set(FINGER_JOINTS[finger] || FINGER_JOINTS.THUMB);
       const tipIdx = (FINGER_JOINTS[finger] || FINGER_JOINTS.THUMB).slice(-1)[0];
 
-      // 非対象の骨格線（控えめな白）
       overlayCtx.lineWidth = 1.8;
       overlayCtx.strokeStyle = "rgba(255, 255, 255, 0.42)";
       overlayCtx.beginPath();
@@ -823,7 +1161,6 @@
       }
       overlayCtx.stroke();
 
-      // 対象指の骨格線（くっきりした白）
       overlayCtx.lineWidth = 3.4;
       overlayCtx.strokeStyle = "#ffffff";
       overlayCtx.beginPath();
@@ -848,7 +1185,6 @@
     function renderMarkers() {
       const durMs = getDurationMs();
       const markers = getAllMarkers();
-      const nowMs = (player.currentTime || 0) * 1000;
       tlMarks.innerHTML = "";
       markerListEl.innerHTML = "";
 
@@ -859,7 +1195,7 @@
             const t = parseFloat(row[colIdx.t_ms]) || 0;
             const pct = Math.max(0, Math.min(100, (t / durMs) * 100));
             const el = document.createElement("div");
-            el.className = "tl-mark app";
+            el.className = "tl-mark-app";
             el.style.left = `${pct}%`;
             tlMarks.appendChild(el);
           }
@@ -869,16 +1205,33 @@
       markers.forEach((m) => {
         const pct = Math.max(0, Math.min(100, (m.tMs / durMs) * 100));
         const pin = document.createElement("div");
-        pin.className = "tl-mark manual";
+        pin.className = "tl-mark-pin";
+        pin.dataset.key = m.key;
         pin.style.left = `${pct}%`;
+        pin.title = `${(m.tMs / 1000).toFixed(3)}s (Click: Seek / Right-Click or Alt+Click: Delete)`;
+        // タイムラインのピン操作：左クリックで吸着ジャンプ、Alt+クリック/右クリックで即削除
+        pin.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          if (e.button === 2) return;
+          if (e.altKey) {
+            deleteMarker(m);
+            return;
+          }
+          player.pause();
+          player.currentTime = m.tMs / 1000;
+          updateCursor(false);
+        });
+        pin.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          deleteMarker(m);
+        });
         tlMarks.appendChild(pin);
 
         const rowEl = document.createElement("div");
         rowEl.className = "marker-row";
+        rowEl.dataset.key = m.key;
         rowEl.dataset.tms = String(m.tMs);
-        if (Math.abs(m.tMs - nowMs) <= 1000 / stepFps) {
-          rowEl.classList.add("is-near");
-        }
         const secStr = (m.tMs / 1000).toFixed(3);
         const badgeLabel = FINGER_SHORT[m.finger] || "*";
         rowEl.innerHTML = `
@@ -887,14 +1240,14 @@
             <span>${secStr}s</span>
             <span style="opacity:0.55">${Math.round(m.tMs)}ms</span>
           </div>
-          <button class="row-del" type="button" aria-label="Delete">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          <button class="row-del" type="button" aria-label="Delete" title="Delete">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
           </button>
         `;
         rowEl.addEventListener("click", () => {
           player.pause();
           player.currentTime = m.tMs / 1000;
-          updateCursor();
+          updateCursor(true);
         });
         rowEl.querySelector(".row-del").addEventListener("click", (e) => {
           e.stopPropagation();
@@ -913,12 +1266,13 @@
       prevMarkBtn.disabled = markers.length === 0;
       nextMarkBtn.disabled = markers.length === 0;
       clearBtn.disabled = markers.length === 0;
+      undoBtn.disabled = undoStack.length === 0;
       exportCsvBtn.disabled = isFrameCsvMode ? csvRows.length === 0 : markers.length === 0;
       exportJsonBtn.disabled = markers.length === 0;
     }
 
-    /** 現在時刻のハイライト状態・カーソル・時刻表示を同期する */
-    function updateCursor() {
+    /** 現在時刻のハイライト・近傍削除ボタン状態・カーソル・スクロールを同期する */
+    function updateCursor(centerTimeline = false) {
       const tMs = (player.currentTime || 0) * 1000;
       const durMs = getDurationMs();
       const pct = Math.max(0, Math.min(100, (tMs / durMs) * 100));
@@ -927,24 +1281,51 @@
       const durSec = Number.isFinite(player.duration) && player.duration > 0 ? player.duration : durMs / 1000;
       timeReadout.textContent = `${tMs.toFixed(1)} ms / ${durSec.toFixed(2)} s`;
 
-      const tol = 1000 / stepFps;
-      markerListEl.querySelectorAll(".marker-row").forEach((el) => {
-        const mMs = parseFloat(el.dataset.tms);
-        el.classList.toggle("is-near", Math.abs(mMs - tMs) <= tol);
+      const near = findNearMarker(tMs);
+      const nearKey = near ? near.key : "";
+
+      // 近傍にマーカーがあるときは削除ボタンを強調点灯させる
+      delNearBtn.disabled = !near;
+      delNearBtn.classList.toggle("solid", Boolean(near));
+
+      tlMarks.querySelectorAll(".tl-mark-pin").forEach((el) => {
+        el.classList.toggle("is-near", el.dataset.key === nearKey);
       });
 
+      let activeRow = null;
+      markerListEl.querySelectorAll(".marker-row").forEach((el) => {
+        const isHit = el.dataset.key === nearKey;
+        el.classList.toggle("is-near", isHit);
+        if (isHit) activeRow = el;
+      });
+      if (activeRow && nearKey !== lastAutoScrolledKey) {
+        lastAutoScrolledKey = nearKey;
+        activeRow.scrollIntoView({ block: "nearest" });
+      } else if (!nearKey) {
+        lastAutoScrolledKey = "";
+      }
+
+      keepCursorVisible(centerTimeline);
       drawOverlay();
     }
 
-    /** マーカーを削除する */
+    /** 指定マーカーを削除する */
     function deleteMarker(m) {
+      if (!m) return;
+      pushUndoSnapshot();
       if (isFrameCsvMode && m.rowIdx >= 0) {
         csvRows[m.rowIdx][colIdx.is_hit] = "0";
       } else {
         standaloneMarkers = standaloneMarkers.filter((x) => x.id !== m.id);
       }
       renderMarkers();
-      updateCursor();
+      updateCursor(false);
+    }
+
+    /** 現在時刻の近傍マーカーを1件削除する */
+    function deleteNearMarker() {
+      const near = findNearMarker((player.currentTime || 0) * 1000);
+      if (near) deleteMarker(near);
     }
 
     /** 現在再生位置にマーカーを打刻（近傍に既存があればトグル削除または指ラベル更新） */
@@ -952,6 +1333,8 @@
       if (!videoUrl && !isFrameCsvMode) return;
       const tMs = Math.max(0, (player.currentTime || 0) * 1000);
       const finger = fingerOverride || selectedFinger;
+
+      pushUndoSnapshot();
 
       if (isFrameCsvMode) {
         const idx = findNearestRowIndex(tMs);
@@ -967,8 +1350,8 @@
           }
         }
       } else {
-        // 1フレーム未満の近傍に既存マーカーがあればトグル削除または指更新
-        const tol = Math.max(15, 500 / stepFps);
+        // 既存マーカーが1.5フレーム以内にある場合はトグル削除または指変更
+        const tol = Math.max(35, 1500 / stepFps);
         const exist = standaloneMarkers.find((m) => Math.abs(m.tMs - tMs) <= tol);
         if (exist) {
           if (fingerOverride && exist.finger !== finger) {
@@ -982,7 +1365,7 @@
       }
 
       renderMarkers();
-      updateCursor();
+      updateCursor(false);
     }
 
     /** 前後のマーカーへジャンプする */
@@ -1006,7 +1389,7 @@
       if (target) {
         player.pause();
         player.currentTime = target.tMs / 1000;
-        updateCursor();
+        updateCursor(true);
       }
     }
 
@@ -1041,8 +1424,8 @@
       loadedCsvName = file.name;
       dataNameEl.textContent = file.name;
       dataPill.classList.add("is-loaded");
+      undoStack = [];
 
-      // JSON形式のマーカー読み込み
       if (file.name.toLowerCase().endsWith(".json") || text.trim().startsWith("{") || text.trim().startsWith("[")) {
         try {
           const parsed = JSON.parse(text);
@@ -1065,21 +1448,20 @@
           } else {
             standaloneMarkers = imported;
           }
+          renderRuler();
           renderMarkers();
-          updateCursor();
+          updateCursor(false);
           return;
         } catch {
           // JSON解析失敗時はCSVとして続行
         }
       }
 
-      // CSV解析
       const lines = text.trim().split(/\r?\n/).filter((l) => l.trim().length > 0);
       if (lines.length < 2) return;
       const header = lines[0].split(",").map((h) => h.trim().replace(/^"|"$/g, ""));
       const idxMap = Object.fromEntries(header.map((h, i) => [h, i]));
 
-      // マーカー専用CSV（t_ms + finger のみの軽量形式）か、録画フレームCSV（lm0_x や is_hit を持つ形式）かを判別
       const looksLikeFrameCsv = idxMap.lm0_x !== undefined || idxMap.has_hand !== undefined || idxMap.is_hit !== undefined;
       if (!looksLikeFrameCsv) {
         const imported = [];
@@ -1095,12 +1477,12 @@
         isFrameCsvMode = false;
         standaloneMarkers = imported;
         skeletonBtn.disabled = true;
+        renderRuler();
         renderMarkers();
-        updateCursor();
+        updateCursor(false);
         return;
       }
 
-      // 録画フレームCSVモードへ移行
       csvHeader = header.slice();
       colIdx = { ...idxMap };
       if (colIdx.is_hit === undefined) {
@@ -1115,7 +1497,6 @@
       isFrameCsvMode = true;
       skeletonBtn.disabled = false;
 
-      // 先にMP4単体で振っていたマーカーがあれば録画CSVの最近傍フレームへマージ
       if (standaloneMarkers.length > 0) {
         standaloneMarkers.forEach((m) => {
           const rIdx = findNearestRowIndex(m.tMs);
@@ -1129,10 +1510,10 @@
         standaloneMarkers = [];
       }
 
-      // 録画CSVはインカメラ生座標基準のため鏡像表示を自動ON
       setMirrored(true);
+      renderRuler();
       renderMarkers();
-      updateCursor();
+      updateCursor(false);
     }
 
     /** 鏡像反転状態を適用する */
@@ -1155,7 +1536,7 @@
       player.pause();
       const dur = Number.isFinite(player.duration) && player.duration > 0 ? player.duration : getDurationMs() / 1000;
       player.currentTime = Math.max(0, Math.min(dur, (player.currentTime || 0) + delta / stepFps));
-      updateCursor();
+      updateCursor(false);
     }
 
     /** ダウンロード共通ヘルパー */
@@ -1170,13 +1551,11 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    /** 書き出し用のベースファイル名を生成する */
     function getExportStem() {
       const src = loadedCsvName || loadedVideoName || "markers";
       return src.replace(/\.[^.]+$/, "");
     }
 
-    // 再生フレーム同期ループ管理
     function stopPlaybackSync() {
       cancelAnimationFrame(rafId);
       rafId = 0;
@@ -1196,7 +1575,6 @@
       e.target.value = "";
     });
 
-    // ステージクリック：未読込ならファイル選択、読込済なら再生トグル
     stage.addEventListener("click", () => {
       if (!videoUrl) videoInput.click();
       else togglePlay();
@@ -1209,9 +1587,7 @@
       dragDepth++;
       document.body.classList.add("is-dragover");
     });
-    window.addEventListener("dragover", (e) => {
-      e.preventDefault();
-    });
+    window.addEventListener("dragover", (e) => e.preventDefault());
     window.addEventListener("dragleave", () => {
       dragDepth = Math.max(0, dragDepth - 1);
       if (dragDepth === 0) document.body.classList.remove("is-dragover");
@@ -1235,19 +1611,20 @@
       if (player.videoWidth && player.videoHeight) {
         stage.style.aspectRatio = `${player.videoWidth} / ${player.videoHeight}`;
       }
+      renderRuler();
       renderMarkers();
-      updateCursor();
+      updateCursor(false);
     });
-    player.addEventListener("loadeddata", updateCursor);
-    player.addEventListener("canplay", updateCursor);
-    player.addEventListener("seeked", updateCursor);
-    player.addEventListener("timeupdate", updateCursor);
+    player.addEventListener("loadeddata", () => updateCursor(false));
+    player.addEventListener("canplay", () => updateCursor(false));
+    player.addEventListener("seeked", () => updateCursor(false));
+    player.addEventListener("timeupdate", () => updateCursor(false));
     player.addEventListener("play", () => {
       playBtn.innerHTML = ICON_PAUSE;
       stopPlaybackSync();
       if (typeof player.requestVideoFrameCallback === "function") {
         const onFrame = () => {
-          updateCursor();
+          updateCursor(false);
           if (!player.paused && !player.ended) {
             rvfcId = player.requestVideoFrameCallback(onFrame);
           }
@@ -1255,7 +1632,7 @@
         rvfcId = player.requestVideoFrameCallback(onFrame);
       } else {
         const loop = () => {
-          updateCursor();
+          updateCursor(false);
           if (!player.paused && !player.ended) rafId = requestAnimationFrame(loop);
         };
         rafId = requestAnimationFrame(loop);
@@ -1264,46 +1641,59 @@
     player.addEventListener("pause", () => {
       playBtn.innerHTML = ICON_PLAY;
       stopPlaybackSync();
-      updateCursor();
+      updateCursor(false);
     });
     player.addEventListener("ended", () => {
       playBtn.innerHTML = ICON_PLAY;
       stopPlaybackSync();
-      updateCursor();
+      updateCursor(false);
     });
 
-    window.addEventListener("resize", drawOverlay);
+    window.addEventListener("resize", () => {
+      drawOverlay();
+      renderRuler();
+    });
     if (typeof ResizeObserver === "function") {
       new ResizeObserver(() => drawOverlay()).observe(overlayCanvas);
+      new ResizeObserver(() => renderRuler()).observe(timelineScroll);
     }
 
-    // タイムラインのクリック＆ドラッグスクラブ
+    // タイムラインのクリック＆ドラッグスクラブ（拡大トラック座標基準）
     function seekByClientX(clientX) {
       if (!videoUrl && !isFrameCsvMode) return;
-      const rect = timeline.getBoundingClientRect();
+      const rect = timelineTrack.getBoundingClientRect();
       const frac = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
       player.currentTime = (getDurationMs() / 1000) * frac;
-      updateCursor();
+      updateCursor(false);
     }
 
-    timeline.addEventListener("pointerdown", (e) => {
+    timelineTrack.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
       if (!videoUrl && !isFrameCsvMode) return;
       isScrubbing = true;
-      timeline.setPointerCapture(e.pointerId);
+      timelineTrack.setPointerCapture(e.pointerId);
       player.pause();
       seekByClientX(e.clientX);
     });
-    timeline.addEventListener("pointermove", (e) => {
-      const rect = timeline.getBoundingClientRect();
+    timelineTrack.addEventListener("pointermove", (e) => {
+      const rect = timelineTrack.getBoundingClientRect();
       const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
       tlHover.style.left = `${frac * 100}%`;
       if (isScrubbing) seekByClientX(e.clientX);
     });
-    timeline.addEventListener("pointerup", (e) => {
+    timelineTrack.addEventListener("pointerup", (e) => {
       if (!isScrubbing) return;
       isScrubbing = false;
-      try { timeline.releasePointerCapture(e.pointerId); } catch {}
+      try { timelineTrack.releasePointerCapture(e.pointerId); } catch {}
     });
+
+    // タイムライン上のホイールでカーソル位置を中心にズーム拡大縮小（Shift+ホイールは横スクロール）
+    timelineScroll.addEventListener("wheel", (e) => {
+      if (!videoUrl && !isFrameCsvMode) return;
+      if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      stepZoom(e.deltaY < 0 ? 1 : -1, e.clientX);
+    }, { passive: false });
 
     // ボタン操作
     playBtn.addEventListener("click", togglePlay);
@@ -1315,7 +1705,12 @@
       skeletonBtn.classList.toggle("is-active", showSkeleton);
       drawOverlay();
     });
+    zoomInBtn.addEventListener("click", () => stepZoom(1));
+    zoomOutBtn.addEventListener("click", () => stepZoom(-1));
+    zoomResetBtn.addEventListener("click", () => setTimelineZoom(1));
     markBtn.addEventListener("click", () => placeMarker());
+    delNearBtn.addEventListener("click", deleteNearMarker);
+    undoBtn.addEventListener("click", undoLastAction);
     prevMarkBtn.addEventListener("click", () => jumpMarker(-1));
     nextMarkBtn.addEventListener("click", () => jumpMarker(1));
 
@@ -1331,7 +1726,7 @@
       btn.addEventListener("click", () => {
         stepFps = parseInt(btn.dataset.fps, 10) || 30;
         document.querySelectorAll(".fps-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
-        updateCursor();
+        updateCursor(false);
       });
     });
 
@@ -1340,13 +1735,15 @@
     });
 
     clearBtn.addEventListener("click", () => {
+      if (getAllMarkers().length === 0) return;
+      pushUndoSnapshot();
       if (isFrameCsvMode) {
         csvRows.forEach((r) => { r[colIdx.is_hit] = "0"; });
       } else {
         standaloneMarkers = [];
       }
       renderMarkers();
-      updateCursor();
+      updateCursor(false);
     });
 
     // CSV書き出し（録画CSV併用時は全列維持、MP4単体時は軽量マーカーCSV）
@@ -1389,12 +1786,20 @@
     // キーボードショートカット
     window.addEventListener("keydown", (e) => {
       if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        undoLastAction();
+        return;
+      }
       if (e.code === "Space") {
         e.preventDefault();
         togglePlay();
       } else if (e.key === "m" || e.key === "M" || e.key === "Enter") {
         e.preventDefault();
         placeMarker();
+      } else if (e.key === "Backspace" || e.key === "Delete") {
+        e.preventDefault();
+        deleteNearMarker();
       } else if (FINGER_KEY_BY_NUM[e.key]) {
         e.preventDefault();
         const fk = FINGER_KEY_BY_NUM[e.key];
@@ -1412,6 +1817,15 @@
       } else if (e.key === "]") {
         e.preventDefault();
         jumpMarker(1);
+      } else if (e.key === "+" || e.key === "=") {
+        e.preventDefault();
+        stepZoom(1);
+      } else if (e.key === "-") {
+        e.preventDefault();
+        stepZoom(-1);
+      } else if (e.key === "0") {
+        e.preventDefault();
+        setTimelineZoom(1);
       } else if (e.key === "f" || e.key === "F") {
         e.preventDefault();
         setMirrored(!isMirrored);
