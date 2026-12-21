@@ -1401,9 +1401,23 @@
       });
     }
 
-    /** 動画ファイルを読み込む */
+    /** 動画ファイルを読み込む（別動画へ切り替えるときは前のマーカーとCSV状態をクリア） */
     function loadVideoFile(file) {
       if (!file) return;
+      const isDifferentVideo = Boolean(loadedVideoName && loadedVideoName !== file.name);
+      if (isDifferentVideo) {
+        standaloneMarkers = [];
+        csvHeader = [];
+        csvRows = [];
+        colIdx = {};
+        isFrameCsvMode = false;
+        loadedCsvName = "";
+        undoStack = [];
+        dataNameEl.textContent = "";
+        dataPill.classList.remove("is-loaded");
+        skeletonBtn.disabled = true;
+        setTimelineZoom(1);
+      }
       if (videoUrl) URL.revokeObjectURL(videoUrl);
       videoUrl = URL.createObjectURL(file);
       loadedVideoName = file.name;
@@ -1414,6 +1428,7 @@
       playBtn.disabled = false;
       prevFrameBtn.disabled = false;
       nextFrameBtn.disabled = false;
+      renderRuler();
       renderMarkers();
     }
 

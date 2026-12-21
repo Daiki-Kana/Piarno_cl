@@ -93,24 +93,31 @@ function loadLegacy(text, fingerKey) {
 }
 
 /** ?record で録画した全 21 ランドマークの CSV を読む。別形式なら null */
-function loadRecording(text) {
+function loadRecording(text, externalMarkers = null) {
   const { idx, rows } = parseTable(text);
   if (idx.lm0_x === undefined) return null;
   const frames = [];
   let kind = "free";
-  let labelFinger = "ALL";
+  let fileLabelFinger = "ALL";
+  let mixedFingerLabels = false;
   for (const c of rows) {
     kind = c[idx.label_kind] || kind;
-    labelFinger = c[idx.label_finger] || labelFinger;
+    // 行ごとの label_finger を参照する（前の行の指を後続行へ引き継がない）
+    const rowLabelFinger = (c[idx.label_finger] || "ALL").toUpperCase();
+    if (rowLabelFinger !== "ALL") {
+      if (fileLabelFinger === "ALL") fileLabelFinger = rowLabelFinger;
+      else if (fileLabelFinger !== rowLabelFinger) mixedFingerLabels = true;
+    }
     const micRaw = c[idx.mic_peak];
     const manualHit = idx.is_hit !== undefined && c[idx.is_hit] === "1";
+    const rowTarget = (c[idx.target_finger] || "THUMB").toUpperCase();
     const frame = {
       t: parseFloat(c[idx.t_ms]),
       hand: null,
       isHit: manualHit,
       width: parseFloat(c[idx.width]),
       height: parseFloat(c[idx.height]),
-      targetFinger: labelFinger !== "ALL" ? labelFinger : c[idx.target_finger],
+      targetFinger: rowLabelFinger !== "ALL" ? rowLabelFinger : rowTarget,
       mic: micRaw === "" || micRaw === undefined ? null : parseFloat(micRaw)
     };
     if (c[idx.has_hand] === "1") {
@@ -121,10 +128,39 @@ function loadRecording(text) {
     }
     frames.push(frame);
   }
-  // 手動マーカー（is_hit === "1"）が1つ以上ある場合はそれを正解ラベルとして優先し、なければマイク音量を使う
+
+  // ペアの *_markers.csv がある場合、t_ms が最も近いフレームへ isHit と指ラベルを適用する
+  let appliedExternalMarkers = 0;
+  if (Array.isArray(externalMarkers) && externalMarkers.length > 0 && frames.length > 0) {
+    const maxT = frames[frames.length - 1].t;
+    for (const m of externalMarkers) {
+      if (m.t > maxT + MATCH_TOLERANCE_MS) continue;
+      let bestIdx = -1;
+      let bestDiff = Infinity;
+      for (let i = 0; i < frames.length; i++) {
+        const diff = Math.abs(frames[i].t - m.t);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx !== -1 && bestDiff <= MATCH_TOLERANCE_MS) {
+        frames[bestIdx].isHit = true;
+        if (m.finger && m.finger !== "ANY" && m.finger !== "ALL") {
+          // マーカーで指が指定されている場合は、その打鍵の前後区間だけでなく対象フレームに反映する
+          frames[bestIdx].markerFinger = m.finger;
+          frames[bestIdx].targetFinger = m.finger;
+          mixedFingerLabels = true;
+        }
+        appliedExternalMarkers++;
+      }
+    }
+  }
+
+  // 手動マーカー（*_markers.csv または CSV 内 is_hit === "1"）を正解ラベルとして優先し、なければマイク音量を使う
   const hasManualHits = frames.some((f) => f.isHit);
   const mics = frames.map((f) => f.mic).filter((v) => v !== null);
-  let labelSource = hasManualHits ? "manual" : "none";
+  let labelSource = appliedExternalMarkers > 0 ? "markers" : (hasManualHits ? "manual" : "none");
   if (!hasManualHits && mics.length > frames.length / 2) {
     const sorted = [...mics].sort((a, b) => a - b);
     const threshold = Math.max(MIC_MIN_PEAK, sorted[sorted.length >> 1] * MIC_MEDIAN_FACTOR);
@@ -136,7 +172,23 @@ function loadRecording(text) {
     }
     labelSource = "mic";
   }
-  return { frames, kind, fingerKey: labelFinger, labelSource };
+  const fingerKey = mixedFingerLabels ? "MULTI" : fileLabelFinger;
+  return { frames, kind, fingerKey, labelSource };
+}
+
+/** marker.html 出力の軽量マーカー CSV（t_ms,time_sec,finger）を読む */
+function loadMarkersCsv(text) {
+  const { idx, rows } = parseTable(text);
+  if (idx.t_ms === undefined && idx.time_sec === undefined) return [];
+  const markers = [];
+  for (const c of rows) {
+    if (!c.length) continue;
+    const t = idx.t_ms !== undefined ? parseFloat(c[idx.t_ms]) : parseFloat(c[idx.time_sec]) * 1000;
+    if (!Number.isFinite(t)) continue;
+    const rawFinger = idx.finger !== undefined ? (c[idx.finger] || "ANY").trim().toUpperCase() : "ANY";
+    markers.push({ t, finger: rawFinger });
+  }
+  return markers.sort((a, b) => a.t - b.t);
 }
 
 /** 連続する打鍵ラベルを 1 回の打鍵イベント（先頭時刻）にまとめる */
@@ -197,8 +249,14 @@ for (const fname of fileList) {
   if (data) recordings.push({ set: "dataset", fingerKey, kind: fileKind(path.basename(fname)), name: fname, ...data });
 }
 if (fs.existsSync(RECORDINGS_DIR)) {
-  for (const fname of fs.readdirSync(RECORDINGS_DIR).filter((f) => f.endsWith(".csv")).sort()) {
-    const data = loadRecording(fs.readFileSync(path.join(RECORDINGS_DIR, fname), "utf8"));
+  const allCsvs = fs.readdirSync(RECORDINGS_DIR).filter((f) => f.endsWith(".csv")).sort();
+  for (const fname of allCsvs) {
+    // 軽量マーカー CSV（*_markers.csv）は単体再生対象外とし、ペアの録画 CSV へ自動結合する
+    if (fname.endsWith("_markers.csv")) continue;
+    const baseName = fname.slice(0, -4);
+    const markerPath = path.join(RECORDINGS_DIR, `${baseName}_markers.csv`);
+    const externalMarkers = fs.existsSync(markerPath) ? loadMarkersCsv(fs.readFileSync(markerPath, "utf8")) : null;
+    const data = loadRecording(fs.readFileSync(path.join(RECORDINGS_DIR, fname), "utf8"), externalMarkers);
     if (data) recordings.push({ set: "recordings", name: `recordings/${fname}`, ...data });
   }
 }
@@ -219,7 +277,7 @@ for (const rec of recordings) {
     n.durationSec += durationSec;
     row.kind = key;
     row.isNegative = true;
-  } else if (rec.kind === "tap" && rec.labelSource !== "none") {
+  } else if (rec.labelSource !== "none" && (rec.kind === "tap" || rec.labelSource === "manual" || rec.labelSource === "markers")) {
     const labels = labelEvents(rec.frames);
     const m = matchEvents(labels, hits);
     m.doubles = hits.filter((h, i) => i > 0 && h - hits[i - 1] < DOUBLE_TRIGGER_MS).length;
