@@ -37,15 +37,16 @@ import {
 } from "./dataset-capture.js";
 
 const TAP_SENSITIVITY_PRESETS = {
-  high:   { strokeOnsetRy: 0.14, strokeMinVelocity: 1.0, tipStrokeMin: 0.10, tipSpeedMin: 2.0 },
-  normal: { strokeOnsetRy: 0.17, strokeMinVelocity: 1.3, tipStrokeMin: 0.13, tipSpeedMin: 2.5 },
-  low:    { strokeOnsetRy: 0.22, strokeMinVelocity: 1.7, tipStrokeMin: 0.17, tipSpeedMin: 3.4 }
+  high:   { strokeOnsetRy: 0.13, strokeMinVelocity: 0.9, tipStrokeMin: 0.09, tipSpeedMin: 1.7 },
+  normal: { strokeOnsetRy: 0.15, strokeMinVelocity: 1.1, tipStrokeMin: 0.11, tipSpeedMin: 2.0 },
+  low:    { strokeOnsetRy: 0.20, strokeMinVelocity: 1.5, tipStrokeMin: 0.15, tipSpeedMin: 2.8 }
 };
 const tapDetector = new TapDetector({
   ...TAP_SENSITIVITY_PRESETS.normal,
-  hitLockoutMs: 240,
-  dominanceRatio: 0.7,
-  thumbScale: 0.68
+  hitLockoutMs: 200,
+  dominanceRatio: 0.5,
+  thumbScale: 0.68,
+  contactMin: 0.0
 });
 let palmMode = false;
 
@@ -2077,6 +2078,9 @@ let lastRawLandmarks = null;
 let lastTrackedWrist = null;
 // 演奏者の手の普段の位置と大きさ（背景の別の手に奪われないための長期アンカー）
 let homeHandAnchor = null; // { wristX, wristY, size, samples }
+// 完全ロスト開始時刻（一定時間以上見失ったらアンカーを解除して復帰を妨げない）
+let handLostSinceAt = null;
+const HOME_ANCHOR_RESET_MS = 1000;
 // 平滑化対象指の切り替え検知用（指変更時にスナップ初期化）
 let lastFilteredFingerKey = null;
 const ALL_JOINT_INDICES = Array.from({ length: 21 }, (_, i) => i);
@@ -4491,14 +4495,15 @@ async function initHandLandmarker() {
 
   for (const modelPath of modelPaths) {
     try {
-      // 背景の別の手が映り込んでも演奏者の手を同時に検出できるよう numHands: 2 に設定
+      // numHands=2 にすると毎フレーム「もう1本の手」を探す重い手のひら検出が走り
+      // 実効fpsが約23fps→14fpsまで低下して打鍵を取りこぼすため、numHands=1 に戻す
       handLandmarker = await HandLandmarker.createFromOptions(vision, {
         baseOptions: {
           modelAssetPath: modelPath,
           delegate: "GPU"
         },
         runningMode: "VIDEO",
-        numHands: 2,
+        numHands: 1,
         minHandDetectionConfidence: 0.3,
         minHandPresenceConfidence: 0.3,
         minTrackingConfidence: 0.25
@@ -4514,7 +4519,7 @@ async function initHandLandmarker() {
             delegate: "CPU"
           },
           runningMode: "VIDEO",
-          numHands: 2,
+          numHands: 1,
           minHandDetectionConfidence: 0.3,
           minHandPresenceConfidence: 0.3,
           minTrackingConfidence: 0.25
@@ -5144,13 +5149,14 @@ function selectRightHandLandmarks(results) {
     return null;
   }
 
-  // 遠方に小さく映る背景の手と画面端の欠損を除外したうえで指標を計算
+  // 画面端の欠損・遠方の背景の小さな手を除外し、左右モードに応じた有効領域を優先する
   const stableHome = homeHandAnchor && homeHandAnchor.samples >= 10 ? homeHandAnchor : null;
   const candidates = [];
   for (let i = 0; i < results.landmarks.length; i++) {
     const hand = results.landmarks[i];
     if (!hand || hand.length < 21) continue;
-    if (hand[0].x < MIN_SAFETY_X) continue;
+    const wx = hand[0].x;
+    if (wx < MIN_SAFETY_X || wx > 1 - MIN_SAFETY_X) continue;
     const metrics = measureHandMetrics(hand);
     if (metrics.sizeScore < MIN_PLAYER_HAND_SIZE) continue;
     if (stableHome && metrics.sizeScore < stableHome.size * 0.5) continue;
@@ -5188,12 +5194,16 @@ function selectRightHandLandmarks(results) {
   // ========================================================
   // 2. 未追従状態（初回出現時またはロスト後の復帰時）：
   // ========================================================
-  // 長期ホームアンカーがある場合は、ホーム位置・サイズに近い演奏者の手のみ復帰を許可する
-  if (stableHome) {
+  // 演奏する手（生カメラ画像で右手＝左側、左手＝右側）の側にある候補を優先する
+  const isExpectedSide = (wx) => (activeHandSide === "left" ? wx >= 0.35 : wx <= 0.65);
+  const sideCandidates = candidates.filter((c) => isExpectedSide(c.hand[0].x));
+  const pool = sideCandidates.length > 0 ? sideCandidates : candidates;
+
+  if (stableHome && isExpectedSide(stableHome.wristX)) {
     let best = null;
     let bestScore = Infinity;
-    for (let i = 0; i < candidates.length; i++) {
-      const c = candidates[i];
+    for (let i = 0; i < pool.length; i++) {
+      const c = pool[i];
       const dist = Math.hypot(c.hand[0].x - stableHome.wristX, c.hand[0].y - stableHome.wristY);
       if (dist > MAX_HOME_REACQUIRE_DISTANCE) continue;
       const sizePenalty = Math.abs(c.metrics.sizeScore - stableHome.size) / Math.max(stableHome.size, 0.01);
@@ -5203,17 +5213,18 @@ function selectRightHandLandmarks(results) {
         best = c;
       }
     }
-    return best ? best.hand : null;
+    if (best) return best.hand;
   }
 
-  // 初回出現時は、最も大きく手前にある手（同程度なら画面下側）を選択する
-  let best = candidates[0];
-  let bestPriority = best.metrics.sizeScore + best.metrics.cy * 0.25;
-  for (let i = 1; i < candidates.length; i++) {
-    const c = candidates[i];
-    const priority = c.metrics.sizeScore + c.metrics.cy * 0.25;
-    if (priority > bestPriority) {
-      bestPriority = priority;
+  // 複数候補がある場合は、右手なら左側（minX）・左手なら右側（maxX）を優先しつつ手前（大きい手）を選ぶ
+  let best = pool[0];
+  let bestScore = -Infinity;
+  for (let i = 0; i < pool.length; i++) {
+    const c = pool[i];
+    const sideBias = activeHandSide === "left" ? c.hand[0].x : (1 - c.hand[0].x);
+    const score = c.metrics.sizeScore + sideBias * 0.35;
+    if (score > bestScore) {
+      bestScore = score;
       best = c;
     }
   }
@@ -5576,6 +5587,12 @@ function drawRawHandLandmarks(results) {
       updateStateHud("IDLE", false);
     }
     lastTrackedWrist = null;
+    if (handLostSinceAt === null) {
+      handLostSinceAt = now;
+    } else if (now - handLostSinceAt >= HOME_ANCHOR_RESET_MS) {
+      // 長時間見失った場合は古いホームアンカーを解除し、別手ロックからの復帰を妨げない
+      homeHandAnchor = null;
+    }
     resetDebugMetrics();
     if (isRecording()) {
       recordFrame(video, { lost: true, step: currentSongStep, target: currentFingerKey, state: tapState, hit: false });
@@ -5604,6 +5621,7 @@ function drawRawHandLandmarks(results) {
   }
 
   if (res.landmarks) {
+    handLostSinceAt = null;
     lastTrackedWrist = { x: res.landmarks[0].x, y: res.landmarks[0].y };
     updateHomeHandAnchor(selectedRightHand || res.landmarks);
   }
