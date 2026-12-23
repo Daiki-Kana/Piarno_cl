@@ -1,69 +1,510 @@
 {
-  "title": "虫のこえ",
-  "language": "ja",
-  "ticks_per_beat": 480,
-  "granularity": "line",
-  "track": "main_melody:acoustic_grand_piano",
-  "lines": [
-    {
-      "text": "あれ 松虫が 鳴いている",
-      "start_tick": 7680,
-      "end_tick": 11002,
-      "main_melody_notes": [
-        0,
-        11
-      ],
-      "note_count": 12
-    },
-    {
-      "text": "ちんちろ ちんちろ ちんちろりん",
-      "start_tick": 11520,
-      "end_tick": 13402,
-      "main_melody_notes": [
-        12,
-        18
-      ],
-      "note_count": 7
-    },
-    {
-      "text": "あれ 鈴虫も 鳴き出した",
-      "start_tick": 13440,
-      "end_tick": 16762,
-      "main_melody_notes": [
-        19,
-        30
-      ],
-      "note_count": 12
-    },
-    {
-      "text": "りんりんりんりん りいんりん",
-      "start_tick": 17280,
-      "end_tick": 19162,
-      "main_melody_notes": [
-        31,
-        37
-      ],
-      "note_count": 7
-    },
-    {
-      "text": "秋の夜長を 鳴きとおす",
-      "start_tick": 19200,
-      "end_tick": 22522,
-      "main_melody_notes": [
-        38,
-        49
-      ],
-      "note_count": 12
-    },
-    {
-      "text": "ああ おもしろい 虫のこえ",
-      "start_tick": 23040,
-      "end_tick": 26362,
-      "main_melody_notes": [
-        50,
-        60
-      ],
-      "note_count": 11
-    }
-  ]
+ "title": "虫のこえ",
+ "language": "ja",
+ "ticks_per_beat": 480,
+ "granularity": "note",
+ "track": "main_melody:acoustic_grand_piano",
+ "notes": [
+  {
+   "index": 0,
+   "start_tick": 7680,
+   "end_tick": 7901,
+   "syllable": "あ"
+  },
+  {
+   "index": 1,
+   "start_tick": 7920,
+   "end_tick": 8141,
+   "syllable": "れ"
+  },
+  {
+   "index": 2,
+   "start_tick": 8160,
+   "end_tick": 8381,
+   "syllable": "ま"
+  },
+  {
+   "index": 3,
+   "start_tick": 8400,
+   "end_tick": 8621,
+   "syllable": "つ"
+  },
+  {
+   "index": 4,
+   "start_tick": 8640,
+   "end_tick": 8861,
+   "syllable": "む"
+  },
+  {
+   "index": 5,
+   "start_tick": 8880,
+   "end_tick": 9101,
+   "syllable": "し"
+  },
+  {
+   "index": 6,
+   "start_tick": 9120,
+   "end_tick": 9562,
+   "syllable": "が"
+  },
+  {
+   "index": 7,
+   "start_tick": 9600,
+   "end_tick": 9821,
+   "syllable": "な"
+  },
+  {
+   "index": 8,
+   "start_tick": 9840,
+   "end_tick": 10061,
+   "syllable": "い"
+  },
+  {
+   "index": 9,
+   "start_tick": 10080,
+   "end_tick": 10301,
+   "syllable": "て"
+  },
+  {
+   "index": 10,
+   "start_tick": 10320,
+   "end_tick": 10541,
+   "syllable": "い"
+  },
+  {
+   "index": 11,
+   "start_tick": 10560,
+   "end_tick": 11002,
+   "syllable": "る"
+  },
+  {
+   "index": 12,
+   "start_tick": 11520,
+   "end_tick": 11760,
+   "syllable": "ちん"
+  },
+  {
+   "index": 13,
+   "start_tick": 11760,
+   "end_tick": 12000,
+   "syllable": "ちろ"
+  },
+  {
+   "index": 14,
+   "start_tick": 12000,
+   "end_tick": 12240,
+   "syllable": "ちん"
+  },
+  {
+   "index": 15,
+   "start_tick": 12240,
+   "end_tick": 12480,
+   "syllable": "ちろ"
+  },
+  {
+   "index": 16,
+   "start_tick": 12480,
+   "end_tick": 12720,
+   "syllable": "ちん"
+  },
+  {
+   "index": 17,
+   "start_tick": 12720,
+   "end_tick": 12960,
+   "syllable": "ちろ"
+  },
+  {
+   "index": 18,
+   "start_tick": 12960,
+   "end_tick": 13402,
+   "syllable": "りん"
+  },
+  {
+   "index": 19,
+   "start_tick": 13440,
+   "end_tick": 13661,
+   "syllable": "あ"
+  },
+  {
+   "index": 20,
+   "start_tick": 13680,
+   "end_tick": 13901,
+   "syllable": "れ"
+  },
+  {
+   "index": 21,
+   "start_tick": 13920,
+   "end_tick": 14141,
+   "syllable": "す"
+  },
+  {
+   "index": 22,
+   "start_tick": 14160,
+   "end_tick": 14381,
+   "syllable": "ず"
+  },
+  {
+   "index": 23,
+   "start_tick": 14400,
+   "end_tick": 14621,
+   "syllable": "む"
+  },
+  {
+   "index": 24,
+   "start_tick": 14640,
+   "end_tick": 14861,
+   "syllable": "し"
+  },
+  {
+   "index": 25,
+   "start_tick": 14880,
+   "end_tick": 15322,
+   "syllable": "も"
+  },
+  {
+   "index": 26,
+   "start_tick": 15360,
+   "end_tick": 15581,
+   "syllable": "な"
+  },
+  {
+   "index": 27,
+   "start_tick": 15600,
+   "end_tick": 15821,
+   "syllable": "き"
+  },
+  {
+   "index": 28,
+   "start_tick": 15840,
+   "end_tick": 16061,
+   "syllable": "だ"
+  },
+  {
+   "index": 29,
+   "start_tick": 16080,
+   "end_tick": 16301,
+   "syllable": "し"
+  },
+  {
+   "index": 30,
+   "start_tick": 16320,
+   "end_tick": 16762,
+   "syllable": "た"
+  },
+  {
+   "index": 31,
+   "start_tick": 17280,
+   "end_tick": 17520,
+   "syllable": "りん"
+  },
+  {
+   "index": 32,
+   "start_tick": 17520,
+   "end_tick": 17760,
+   "syllable": "りん"
+  },
+  {
+   "index": 33,
+   "start_tick": 17760,
+   "end_tick": 18000,
+   "syllable": "りん"
+  },
+  {
+   "index": 34,
+   "start_tick": 18000,
+   "end_tick": 18240,
+   "syllable": "りん"
+  },
+  {
+   "index": 35,
+   "start_tick": 18240,
+   "end_tick": 18480,
+   "syllable": "りー"
+  },
+  {
+   "index": 36,
+   "start_tick": 18480,
+   "end_tick": 18720,
+   "syllable": "ん"
+  },
+  {
+   "index": 37,
+   "start_tick": 18720,
+   "end_tick": 19162,
+   "syllable": "りん"
+  },
+  {
+   "index": 38,
+   "start_tick": 19200,
+   "end_tick": 19642,
+   "syllable": "あ"
+  },
+  {
+   "index": 39,
+   "start_tick": 19680,
+   "end_tick": 19901,
+   "syllable": "き"
+  },
+  {
+   "index": 40,
+   "start_tick": 19920,
+   "end_tick": 20141,
+   "syllable": "の"
+  },
+  {
+   "index": 41,
+   "start_tick": 20160,
+   "end_tick": 20381,
+   "syllable": "よ"
+  },
+  {
+   "index": 42,
+   "start_tick": 20400,
+   "end_tick": 20621,
+   "syllable": "な"
+  },
+  {
+   "index": 43,
+   "start_tick": 20640,
+   "end_tick": 20861,
+   "syllable": "が"
+  },
+  {
+   "index": 44,
+   "start_tick": 20880,
+   "end_tick": 21101,
+   "syllable": "を"
+  },
+  {
+   "index": 45,
+   "start_tick": 21120,
+   "end_tick": 21341,
+   "syllable": "な"
+  },
+  {
+   "index": 46,
+   "start_tick": 21360,
+   "end_tick": 21581,
+   "syllable": "き"
+  },
+  {
+   "index": 47,
+   "start_tick": 21600,
+   "end_tick": 21821,
+   "syllable": "と"
+  },
+  {
+   "index": 48,
+   "start_tick": 21840,
+   "end_tick": 22061,
+   "syllable": "お"
+  },
+  {
+   "index": 49,
+   "start_tick": 22080,
+   "end_tick": 22522,
+   "syllable": "す"
+  },
+  {
+   "index": 50,
+   "start_tick": 23040,
+   "end_tick": 23482,
+   "syllable": "あー"
+  },
+  {
+   "index": 51,
+   "start_tick": 23520,
+   "end_tick": 23741,
+   "syllable": "お"
+  },
+  {
+   "index": 52,
+   "start_tick": 23760,
+   "end_tick": 23981,
+   "syllable": "も"
+  },
+  {
+   "index": 53,
+   "start_tick": 24000,
+   "end_tick": 24221,
+   "syllable": "し"
+  },
+  {
+   "index": 54,
+   "start_tick": 24240,
+   "end_tick": 24461,
+   "syllable": "ろ"
+  },
+  {
+   "index": 55,
+   "start_tick": 24480,
+   "end_tick": 24922,
+   "syllable": "い"
+  },
+  {
+   "index": 56,
+   "start_tick": 24960,
+   "end_tick": 25181,
+   "syllable": "む"
+  },
+  {
+   "index": 57,
+   "start_tick": 25200,
+   "end_tick": 25421,
+   "syllable": "し"
+  },
+  {
+   "index": 58,
+   "start_tick": 25440,
+   "end_tick": 25661,
+   "syllable": "の"
+  },
+  {
+   "index": 59,
+   "start_tick": 25680,
+   "end_tick": 25901,
+   "syllable": "こ"
+  },
+  {
+   "index": 60,
+   "start_tick": 25920,
+   "end_tick": 26362,
+   "syllable": "え"
+  }
+ ],
+ "lines": [
+  {
+   "text": "あれ 松虫が 鳴いている",
+   "start_tick": 7680,
+   "end_tick": 11002,
+   "main_melody_notes": [
+    0,
+    11
+   ],
+   "note_count": 12,
+   "syllables": [
+    "あ",
+    "れ",
+    "ま",
+    "つ",
+    "む",
+    "し",
+    "が",
+    "な",
+    "い",
+    "て",
+    "い",
+    "る"
+   ]
+  },
+  {
+   "text": "ちんちろ ちんちろ ちんちろりん",
+   "start_tick": 11520,
+   "end_tick": 13402,
+   "main_melody_notes": [
+    12,
+    18
+   ],
+   "note_count": 7,
+   "syllables": [
+    "ちん",
+    "ちろ",
+    "ちん",
+    "ちろ",
+    "ちん",
+    "ちろ",
+    "りん"
+   ]
+  },
+  {
+   "text": "あれ 鈴虫も 鳴き出した",
+   "start_tick": 13440,
+   "end_tick": 16762,
+   "main_melody_notes": [
+    19,
+    30
+   ],
+   "note_count": 12,
+   "syllables": [
+    "あ",
+    "れ",
+    "す",
+    "ず",
+    "む",
+    "し",
+    "も",
+    "な",
+    "き",
+    "だ",
+    "し",
+    "た"
+   ]
+  },
+  {
+   "text": "りんりんりんりん りいんりん",
+   "start_tick": 17280,
+   "end_tick": 19162,
+   "main_melody_notes": [
+    31,
+    37
+   ],
+   "note_count": 7,
+   "syllables": [
+    "りん",
+    "りん",
+    "りん",
+    "りん",
+    "りー",
+    "ん",
+    "りん"
+   ]
+  },
+  {
+   "text": "秋の夜長を 鳴きとおす",
+   "start_tick": 19200,
+   "end_tick": 22522,
+   "main_melody_notes": [
+    38,
+    49
+   ],
+   "note_count": 12,
+   "syllables": [
+    "あ",
+    "き",
+    "の",
+    "よ",
+    "な",
+    "が",
+    "を",
+    "な",
+    "き",
+    "と",
+    "お",
+    "す"
+   ]
+  },
+  {
+   "text": "ああ おもしろい 虫のこえ",
+   "start_tick": 23040,
+   "end_tick": 26362,
+   "main_melody_notes": [
+    50,
+    60
+   ],
+   "note_count": 11,
+   "syllables": [
+    "あー",
+    "お",
+    "も",
+    "し",
+    "ろ",
+    "い",
+    "む",
+    "し",
+    "の",
+    "こ",
+    "え"
+   ]
+  }
+ ]
 }

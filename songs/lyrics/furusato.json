@@ -1,0 +1,375 @@
+{
+ "title": "ふるさと",
+ "language": "ja",
+ "ticks_per_beat": 480,
+ "granularity": "note",
+ "track": "main_melody:piano",
+ "notes": [
+  {
+   "index": 0,
+   "start_tick": 2880,
+   "end_tick": 3336,
+   "syllable": "う"
+  },
+  {
+   "index": 1,
+   "start_tick": 3360,
+   "end_tick": 3816,
+   "syllable": "さ"
+  },
+  {
+   "index": 2,
+   "start_tick": 3840,
+   "end_tick": 4296,
+   "syllable": "ぎ"
+  },
+  {
+   "index": 3,
+   "start_tick": 4320,
+   "end_tick": 5004,
+   "syllable": "お"
+  },
+  {
+   "index": 4,
+   "start_tick": 5040,
+   "end_tick": 5268,
+   "syllable": "い"
+  },
+  {
+   "index": 5,
+   "start_tick": 5280,
+   "end_tick": 5736,
+   "syllable": "し"
+  },
+  {
+   "index": 6,
+   "start_tick": 5760,
+   "end_tick": 6216,
+   "syllable": "か"
+  },
+  {
+   "index": 7,
+   "start_tick": 6240,
+   "end_tick": 6696,
+   "syllable": "の"
+  },
+  {
+   "index": 8,
+   "start_tick": 6720,
+   "end_tick": 7176,
+   "syllable": "や"
+  },
+  {
+   "index": 9,
+   "start_tick": 7200,
+   "end_tick": 8568,
+   "syllable": "ま"
+  },
+  {
+   "index": 10,
+   "start_tick": 8640,
+   "end_tick": 9096,
+   "syllable": "こ"
+  },
+  {
+   "index": 11,
+   "start_tick": 9120,
+   "end_tick": 9576,
+   "syllable": "ぶ"
+  },
+  {
+   "index": 12,
+   "start_tick": 9600,
+   "end_tick": 10056,
+   "syllable": "な"
+  },
+  {
+   "index": 13,
+   "start_tick": 10080,
+   "end_tick": 10764,
+   "syllable": "つ"
+  },
+  {
+   "index": 14,
+   "start_tick": 10800,
+   "end_tick": 11028,
+   "syllable": "り"
+  },
+  {
+   "index": 15,
+   "start_tick": 11040,
+   "end_tick": 11496,
+   "syllable": "し"
+  },
+  {
+   "index": 16,
+   "start_tick": 11520,
+   "end_tick": 11976,
+   "syllable": "か"
+  },
+  {
+   "index": 17,
+   "start_tick": 12000,
+   "end_tick": 12456,
+   "syllable": "の"
+  },
+  {
+   "index": 18,
+   "start_tick": 12480,
+   "end_tick": 12936,
+   "syllable": "か"
+  },
+  {
+   "index": 19,
+   "start_tick": 12960,
+   "end_tick": 14328,
+   "syllable": "わ"
+  },
+  {
+   "index": 20,
+   "start_tick": 14400,
+   "end_tick": 14628,
+   "syllable": "ゆ"
+  },
+  {
+   "index": 21,
+   "start_tick": 14640,
+   "end_tick": 14868,
+   "syllable": "め"
+  },
+  {
+   "index": 22,
+   "start_tick": 14880,
+   "end_tick": 15336,
+   "syllable": "は"
+  },
+  {
+   "index": 23,
+   "start_tick": 15360,
+   "end_tick": 15816,
+   "syllable": "い"
+  },
+  {
+   "index": 24,
+   "start_tick": 15840,
+   "end_tick": 16068,
+   "syllable": "ま"
+  },
+  {
+   "index": 25,
+   "start_tick": 16080,
+   "end_tick": 16308,
+   "syllable": "も"
+  },
+  {
+   "index": 26,
+   "start_tick": 16320,
+   "end_tick": 16776,
+   "syllable": "め"
+  },
+  {
+   "index": 27,
+   "start_tick": 16800,
+   "end_tick": 17256,
+   "syllable": "ぐ"
+  },
+  {
+   "index": 28,
+   "start_tick": 17280,
+   "end_tick": 17508,
+   "syllable": ""
+  },
+  {
+   "index": 29,
+   "start_tick": 17520,
+   "end_tick": 17748,
+   "syllable": ""
+  },
+  {
+   "index": 30,
+   "start_tick": 17760,
+   "end_tick": 18443,
+   "syllable": "り"
+  },
+  {
+   "index": 31,
+   "start_tick": 18480,
+   "end_tick": 18708,
+   "syllable": ""
+  },
+  {
+   "index": 32,
+   "start_tick": 18720,
+   "end_tick": 18948,
+   "syllable": ""
+  },
+  {
+   "index": 33,
+   "start_tick": 18960,
+   "end_tick": 19188,
+   "syllable": ""
+  },
+  {
+   "index": 34,
+   "start_tick": 19200,
+   "end_tick": 20112,
+   "syllable": "て"
+  },
+  {
+   "index": 35,
+   "start_tick": 20160,
+   "end_tick": 20616,
+   "syllable": "わ"
+  },
+  {
+   "index": 36,
+   "start_tick": 20640,
+   "end_tick": 21096,
+   "syllable": "す"
+  },
+  {
+   "index": 37,
+   "start_tick": 21120,
+   "end_tick": 21576,
+   "syllable": "れ"
+  },
+  {
+   "index": 38,
+   "start_tick": 21600,
+   "end_tick": 22284,
+   "syllable": "が"
+  },
+  {
+   "index": 39,
+   "start_tick": 22320,
+   "end_tick": 22548,
+   "syllable": "た"
+  },
+  {
+   "index": 40,
+   "start_tick": 22560,
+   "end_tick": 23016,
+   "syllable": "き"
+  },
+  {
+   "index": 41,
+   "start_tick": 23040,
+   "end_tick": 23496,
+   "syllable": "ふ"
+  },
+  {
+   "index": 42,
+   "start_tick": 23520,
+   "end_tick": 23976,
+   "syllable": "る"
+  },
+  {
+   "index": 43,
+   "start_tick": 24000,
+   "end_tick": 24456,
+   "syllable": "さ"
+  },
+  {
+   "index": 44,
+   "start_tick": 24480,
+   "end_tick": 25848,
+   "syllable": "と"
+  }
+ ],
+ "lines": [
+  {
+   "text": "うさぎ追いし かの山",
+   "start_tick": 2880,
+   "end_tick": 8568,
+   "main_melody_notes": [
+    0,
+    9
+   ],
+   "note_count": 10,
+   "syllables": [
+    "う",
+    "さ",
+    "ぎ",
+    "お",
+    "い",
+    "し",
+    "か",
+    "の",
+    "や",
+    "ま"
+   ]
+  },
+  {
+   "text": "小鮒釣りし かの川",
+   "start_tick": 8640,
+   "end_tick": 14328,
+   "main_melody_notes": [
+    10,
+    19
+   ],
+   "note_count": 10,
+   "syllables": [
+    "こ",
+    "ぶ",
+    "な",
+    "つ",
+    "り",
+    "し",
+    "か",
+    "の",
+    "か",
+    "わ"
+   ]
+  },
+  {
+   "text": "夢は今も めぐりて",
+   "start_tick": 14400,
+   "end_tick": 20112,
+   "main_melody_notes": [
+    20,
+    34
+   ],
+   "note_count": 15,
+   "syllables": [
+    "ゆ",
+    "め",
+    "は",
+    "い",
+    "ま",
+    "も",
+    "め",
+    "ぐ",
+    "",
+    "",
+    "り",
+    "",
+    "",
+    "",
+    "て"
+   ]
+  },
+  {
+   "text": "忘れがたき ふるさと",
+   "start_tick": 20160,
+   "end_tick": 25848,
+   "main_melody_notes": [
+    35,
+    44
+   ],
+   "note_count": 10,
+   "syllables": [
+    "わ",
+    "す",
+    "れ",
+    "が",
+    "た",
+    "き",
+    "ふ",
+    "る",
+    "さ",
+    "と"
+   ]
+  }
+ ],
+ "alignment_note": "3行目（夢は今も めぐりて）は装飾音が多く、対応は推定。"
+}

@@ -1,0 +1,457 @@
+{
+ "title": "Happy Birthday to You",
+ "language": "en",
+ "ticks_per_beat": 960,
+ "granularity": "note",
+ "track": "main_melody:glockenspiel",
+ "notes": [
+  {
+   "index": 0,
+   "start_tick": 7680,
+   "end_tick": 8398,
+   "syllable": "Hap"
+  },
+  {
+   "index": 1,
+   "start_tick": 8400,
+   "end_tick": 8640,
+   "syllable": "py"
+  },
+  {
+   "index": 2,
+   "start_tick": 8640,
+   "end_tick": 9598,
+   "syllable": "birth"
+  },
+  {
+   "index": 3,
+   "start_tick": 9600,
+   "end_tick": 10558,
+   "syllable": "day"
+  },
+  {
+   "index": 4,
+   "start_tick": 10560,
+   "end_tick": 11518,
+   "syllable": "to"
+  },
+  {
+   "index": 5,
+   "start_tick": 11520,
+   "end_tick": 13438,
+   "syllable": "you"
+  },
+  {
+   "index": 6,
+   "start_tick": 13440,
+   "end_tick": 14158,
+   "syllable": "Hap"
+  },
+  {
+   "index": 7,
+   "start_tick": 14160,
+   "end_tick": 14400,
+   "syllable": "py"
+  },
+  {
+   "index": 8,
+   "start_tick": 14400,
+   "end_tick": 15358,
+   "syllable": "birth"
+  },
+  {
+   "index": 9,
+   "start_tick": 15360,
+   "end_tick": 16318,
+   "syllable": "day"
+  },
+  {
+   "index": 10,
+   "start_tick": 16320,
+   "end_tick": 17278,
+   "syllable": "to"
+  },
+  {
+   "index": 11,
+   "start_tick": 17280,
+   "end_tick": 19198,
+   "syllable": "you"
+  },
+  {
+   "index": 12,
+   "start_tick": 19200,
+   "end_tick": 19918,
+   "syllable": "Hap"
+  },
+  {
+   "index": 13,
+   "start_tick": 19920,
+   "end_tick": 20160,
+   "syllable": "py"
+  },
+  {
+   "index": 14,
+   "start_tick": 20160,
+   "end_tick": 21118,
+   "syllable": "birth"
+  },
+  {
+   "index": 15,
+   "start_tick": 21120,
+   "end_tick": 22078,
+   "syllable": "day"
+  },
+  {
+   "index": 16,
+   "start_tick": 22080,
+   "end_tick": 23038,
+   "syllable": "dear"
+  },
+  {
+   "index": 17,
+   "start_tick": 23040,
+   "end_tick": 24000,
+   "syllable": "(name)"
+  },
+  {
+   "index": 18,
+   "start_tick": 24000,
+   "end_tick": 26878,
+   "syllable": "ー"
+  },
+  {
+   "index": 19,
+   "start_tick": 26880,
+   "end_tick": 27598,
+   "syllable": "Hap"
+  },
+  {
+   "index": 20,
+   "start_tick": 27600,
+   "end_tick": 27840,
+   "syllable": "py"
+  },
+  {
+   "index": 21,
+   "start_tick": 27840,
+   "end_tick": 28798,
+   "syllable": "birth"
+  },
+  {
+   "index": 22,
+   "start_tick": 28800,
+   "end_tick": 29758,
+   "syllable": "day"
+  },
+  {
+   "index": 23,
+   "start_tick": 29760,
+   "end_tick": 30718,
+   "syllable": "to"
+  },
+  {
+   "index": 24,
+   "start_tick": 30720,
+   "end_tick": 33598,
+   "syllable": "you"
+  },
+  {
+   "index": 25,
+   "start_tick": 35520,
+   "end_tick": 36238,
+   "syllable": "Hap"
+  },
+  {
+   "index": 26,
+   "start_tick": 36240,
+   "end_tick": 36480,
+   "syllable": "py"
+  },
+  {
+   "index": 27,
+   "start_tick": 36480,
+   "end_tick": 37438,
+   "syllable": "birth"
+  },
+  {
+   "index": 28,
+   "start_tick": 37440,
+   "end_tick": 38398,
+   "syllable": "day"
+  },
+  {
+   "index": 29,
+   "start_tick": 38400,
+   "end_tick": 39358,
+   "syllable": "to"
+  },
+  {
+   "index": 30,
+   "start_tick": 39360,
+   "end_tick": 41278,
+   "syllable": "you"
+  },
+  {
+   "index": 31,
+   "start_tick": 41280,
+   "end_tick": 41998,
+   "syllable": "Hap"
+  },
+  {
+   "index": 32,
+   "start_tick": 42000,
+   "end_tick": 42240,
+   "syllable": "py"
+  },
+  {
+   "index": 33,
+   "start_tick": 42240,
+   "end_tick": 43198,
+   "syllable": "birth"
+  },
+  {
+   "index": 34,
+   "start_tick": 43200,
+   "end_tick": 44158,
+   "syllable": "day"
+  },
+  {
+   "index": 35,
+   "start_tick": 44160,
+   "end_tick": 45118,
+   "syllable": "to"
+  },
+  {
+   "index": 36,
+   "start_tick": 45120,
+   "end_tick": 47038,
+   "syllable": "you"
+  },
+  {
+   "index": 37,
+   "start_tick": 47040,
+   "end_tick": 47758,
+   "syllable": "Hap"
+  },
+  {
+   "index": 38,
+   "start_tick": 47760,
+   "end_tick": 48000,
+   "syllable": "py"
+  },
+  {
+   "index": 39,
+   "start_tick": 48000,
+   "end_tick": 48958,
+   "syllable": "birth"
+  },
+  {
+   "index": 40,
+   "start_tick": 48960,
+   "end_tick": 49918,
+   "syllable": "day"
+  },
+  {
+   "index": 41,
+   "start_tick": 49920,
+   "end_tick": 50878,
+   "syllable": "dear"
+  },
+  {
+   "index": 42,
+   "start_tick": 50880,
+   "end_tick": 51840,
+   "syllable": "(name)"
+  },
+  {
+   "index": 43,
+   "start_tick": 51840,
+   "end_tick": 54718,
+   "syllable": "ー"
+  },
+  {
+   "index": 44,
+   "start_tick": 54720,
+   "end_tick": 55438,
+   "syllable": "Hap"
+  },
+  {
+   "index": 45,
+   "start_tick": 55440,
+   "end_tick": 55680,
+   "syllable": "py"
+  },
+  {
+   "index": 46,
+   "start_tick": 55680,
+   "end_tick": 56638,
+   "syllable": "birth"
+  },
+  {
+   "index": 47,
+   "start_tick": 56640,
+   "end_tick": 57598,
+   "syllable": "day"
+  },
+  {
+   "index": 48,
+   "start_tick": 57600,
+   "end_tick": 58558,
+   "syllable": "to"
+  },
+  {
+   "index": 49,
+   "start_tick": 58560,
+   "end_tick": 62398,
+   "syllable": "you"
+  }
+ ],
+ "lines": [
+  {
+   "text": "Happy birthday to you",
+   "start_tick": 7680,
+   "end_tick": 13438,
+   "main_melody_notes": [
+    0,
+    5
+   ],
+   "note_count": 6,
+   "syllables": [
+    "Hap",
+    "py",
+    "birth",
+    "day",
+    "to",
+    "you"
+   ]
+  },
+  {
+   "text": "Happy birthday to you",
+   "start_tick": 13440,
+   "end_tick": 19198,
+   "main_melody_notes": [
+    6,
+    11
+   ],
+   "note_count": 6,
+   "syllables": [
+    "Hap",
+    "py",
+    "birth",
+    "day",
+    "to",
+    "you"
+   ]
+  },
+  {
+   "text": "Happy birthday dear (name)",
+   "start_tick": 19200,
+   "end_tick": 26878,
+   "main_melody_notes": [
+    12,
+    18
+   ],
+   "note_count": 7,
+   "syllables": [
+    "Hap",
+    "py",
+    "birth",
+    "day",
+    "dear",
+    "(name)",
+    "ー"
+   ]
+  },
+  {
+   "text": "Happy birthday to you",
+   "start_tick": 26880,
+   "end_tick": 33598,
+   "main_melody_notes": [
+    19,
+    24
+   ],
+   "note_count": 6,
+   "syllables": [
+    "Hap",
+    "py",
+    "birth",
+    "day",
+    "to",
+    "you"
+   ]
+  },
+  {
+   "text": "Happy birthday to you",
+   "start_tick": 35520,
+   "end_tick": 41278,
+   "main_melody_notes": [
+    25,
+    30
+   ],
+   "note_count": 6,
+   "syllables": [
+    "Hap",
+    "py",
+    "birth",
+    "day",
+    "to",
+    "you"
+   ]
+  },
+  {
+   "text": "Happy birthday to you",
+   "start_tick": 41280,
+   "end_tick": 47038,
+   "main_melody_notes": [
+    31,
+    36
+   ],
+   "note_count": 6,
+   "syllables": [
+    "Hap",
+    "py",
+    "birth",
+    "day",
+    "to",
+    "you"
+   ]
+  },
+  {
+   "text": "Happy birthday dear (name)",
+   "start_tick": 47040,
+   "end_tick": 54718,
+   "main_melody_notes": [
+    37,
+    43
+   ],
+   "note_count": 7,
+   "syllables": [
+    "Hap",
+    "py",
+    "birth",
+    "day",
+    "dear",
+    "(name)",
+    "ー"
+   ]
+  },
+  {
+   "text": "Happy birthday to you",
+   "start_tick": 54720,
+   "end_tick": 62398,
+   "main_melody_notes": [
+    44,
+    49
+   ],
+   "note_count": 6,
+   "syllables": [
+    "Hap",
+    "py",
+    "birth",
+    "day",
+    "to",
+    "you"
+   ]
+  }
+ ]
+}

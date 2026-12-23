@@ -26,6 +26,16 @@ import mushinokoeMidi from "./songs/mushinokoe.mid";
 import nanatsunokoMidi from "./songs/nanatsunoko.mid";
 import shabondamaMidi from "./songs/shabondama.mid";
 import uminokoMidi from "./songs/uminoko.mid";
+import furusatoLyricsJson from "./songs/lyrics/furusato.json";
+import oshogatsuLyricsJson from "./songs/lyrics/oshogatsu.json";
+import takibiLyricsJson from "./songs/lyrics/takibi.json";
+import aogebatoutoshiLyricsJson from "./songs/lyrics/aogebatoutoshi.json";
+import dongurikorokoroLyricsJson from "./songs/lyrics/dongurikorokoro.json";
+import fujinoyamaLyricsJson from "./songs/lyrics/fujinoyama.json";
+import mushinokoeLyricsJson from "./songs/lyrics/mushinokoe.json";
+import nanatsunokoLyricsJson from "./songs/lyrics/nanatsunoko.json";
+import shabondamaLyricsJson from "./songs/lyrics/shabondama.json";
+import uminokoLyricsJson from "./songs/lyrics/uminoko.json";
 import shinTakarajimaXml from "./songs/shin_takarajima.musicxml?raw";
 import canonXml from "./songs/canon.musicxml?raw";
 import furEliseXml from "./songs/fur_elise.musicxml?raw";
@@ -981,39 +991,14 @@ const SCORE_SONGS = [
 });
 
 // ---- MIDI ファイル (.mid) から読み込む曲（楽器・ノーツ長・GM音程・運指を自動判別） ----
-const FURUSATO_LYRICS = [
-  "う", "さ", "ぎ", "お", "い", "し", "か", "の", "や", "ま",
-  "こ", "ぶ", "な", "つ", "り", "し", "か", "の", "か", "わ",
-  "ゆ", "ー", "め", "は", "い", "ー", "ま", "も", "め", "ー", "ぐ", "ー", "り", "ー", "て",
-  "わ", "す", "れ", "が", "た", "き", "ふ", "る", "さ", "と"
-];
+// v2 歌詞 JSON（granularity: "note"）から1音ごとの歌詞配列を取り出す（日本語歌詞のみ適用）
+const lyricsFromJson = (json) => (
+  json && json.language === "ja" && Array.isArray(json.notes)
+    ? json.notes.map((n) => n.syllable || "")
+    : null
+);
 
-// お正月（62音）：bar 1-4 / 13-16 は先頭の2拍音に「もう」を割り当て
-const OSHOGATSU_LYRICS = [
-  "もう", "い", "く", "つ", "ね", "る", "と", "お", "しょ", "う", "が", "つ", "ー",
-  "お", "しょ", "う", "が", "つ", "に", "は", "た", "こ", "あ", "げ", "て",
-  "こ", "ま", "を", "ま", "わ", "し", "て", "あ", "そ", "び", "ま", "しょ",
-  "は", "や", "く", "こ", "い", "こ", "い", "お", "しょ", "う", "が", "つ",
-  "もう", "い", "く", "つ", "ね", "る", "と", "お", "しょ", "う", "が", "つ", "ー"
-];
-
-// たきび（108音）：前奏12音は空文字（音名表示）＋1番48音＋2番48音
-const TAKIBI_LYRICS = [
-  // 前奏（12音）
-  "", "", "", "", "", "", "", "", "", "", "", "",
-  // 1番（48音）
-  "か", "き", "ね", "の", "か", "き", "ね", "の", "ま", "が", "り", "か", "ど",
-  "た", "き", "び", "だ", "た", "き", "び", "だ", "お", "ち", "ば", "た", "き",
-  "あ", "た", "ろ", "う", "か", "あ", "た", "ろ", "う", "よ",
-  "き", "た", "か", "ぜ", "ぴ", "い", "ぷ", "ふ", "い", "て", "い", "る",
-  // 2番（48音）
-  "さ", "ざ", "ん", "か", "さ", "ざ", "ん", "か", "さ", "い", "た", "み", "ち",
-  "た", "き", "び", "だ", "た", "き", "び", "だ", "お", "ち", "ば", "た", "き",
-  "あ", "た", "ろ", "う", "か", "あ", "た", "ろ", "う", "よ",
-  "し", "も", "や", "け", "お", "て", "て", "が", "も", "う", "か", "ゆい"
-];
-
-// 赤とんぼ（62音）：1回目31音（1番）＋2回目31音（2番）
+// 赤とんぼ（62音・v2 未収録のため現行維持）：1回目31音（1番）＋2回目31音（2番）
 const AKATONBO_LYRICS = [
   // 1番（31音）
   "ゆ", "う", "や", "け", "こ", "や", "け", "の", "あ", "か", "と", "ん", "ぼ", "ー",
@@ -1023,31 +1008,7 @@ const AKATONBO_LYRICS = [
   "こ", "か", "ご", "に", "つ", "ん", "だ", "は", "ま", "ー", "ぼ", "ー", "ろ", "ー", "し", "ー", "か"
 ];
 
-// 仰げば尊し（56音）
-const AOGEBATOUTOSHI_LYRICS = [
-  "あ", "お", "げ", "ば", "と", "う", "と", "し", "わ", "が", "し", "の", "お", "ん",
-  "お", "し", "え", "の", "に", "わ", "に", "も", "は", "や", "い", "く", "と", "せ",
-  "お", "も", "え", "ば", "い", "と", "と", "し", "こ", "の", "と", "し", "つ", "き",
-  "い", "ま", "こ", "そ", "わ", "か", "れ", "め", "い", "ざ", "さ", "ら", "ば", "ー"
-];
-
-// どんぐりころころ（44音）
-const DONGURIKOROKORO_LYRICS = [
-  "どん", "ぐ", "り", "こ", "ろ", "こ", "ろ", "どん", "ぶ", "り", "こ",
-  "お", "い", "け", "に", "は", "ま", "っ", "て", "さあ", "たい", "へん",
-  "ど", "じょ", "う", "が", "で", "て", "き", "て", "こん", "に", "ち", "は",
-  "ぼう", "ちゃん", "いっ", "しょ", "に", "あ", "そ", "び", "ま", "しょ"
-];
-
-// ふじの山（57音）
-const FUJINOYAMA_LYRICS = [
-  "あ", "た", "ま", "を", "く", "も", "ー", "の", "う", "え", "に", "だ", "ー", "し",
-  "し", "ほ", "う", "の", "や", "ま", "を", "ー", "み", "ー", "お", "ろ", "ー", "し", "て",
-  "か", "み", "な", "り", "さ", "ま", "ー", "ー", "を", "し", "た", "に", "き", "く",
-  "ふ", "じ", "は", "に", "っ", "ぽ", "ん", "い", "ち", "の", "や", "ま", "ー", "ー"
-];
-
-// きよしこの夜（46音）：lyrics.json は英語だが、ノーツ上の視認性と他曲との統一のため日本語歌詞を割当
+// きよしこの夜（46音）：lyrics.json は英語のため、ノーツ表示は日本語歌詞を維持
 const KIYOSHIKONOYORU_LYRICS = [
   "き", "よ", "し", "ー", "こ", "の", "よ", "る",
   "ほ", "し", "は", "ひ", "か", "り",
@@ -1057,67 +1018,23 @@ const KIYOSHIKONOYORU_LYRICS = [
   "ゆ", "め", "や", "す", "く", "ー", "ー"
 ];
 
-// 虫のこえ（61音）
-const MUSHINOKOE_LYRICS = [
-  "あ", "れ", "ま", "つ", "む", "し", "が", "な", "い", "て", "い", "る",
-  "ちん", "ち", "ろ", "ちん", "ち", "ろ", "りん",
-  "あ", "れ", "す", "ず", "む", "し", "も", "な", "き", "だ", "し", "た",
-  "りん", "りん", "りん", "りん", "りい", "ん", "りん",
-  "あ", "き", "の", "よ", "な", "が", "を", "な", "き", "と", "お", "す",
-  "ああ", "お", "も", "し", "ろ", "い", "む", "し", "の", "こ", "え"
-];
-
-// 七つの子（90音）
-const NANATSUNOKO_LYRICS = [
-  "か", "ー", "ら", "す", "な", "ぜ", "な", "く", "の",
-  "か", "ら", "す", "は", "や", "ま", "に",
-  "か", "わ", "い", "い", "な", "な", "つ", "ー", "の",
-  "こ", "が", "あ", "る", "か", "ら", "よ",
-  "か", "わ", "い", "か", "わ", "い", "と",
-  "か", "ら", "す", "は", "な", "く", "の",
-  "か", "わ", "い", "か", "わ", "い", "と",
-  "な", "く", "ん", "だ", "よ",
-  "や", "ー", "ま", "の", "ふ", "る", "す", "ー", "へ",
-  "い", "っ", "て", "み", "て", "ご", "らん",
-  "ま", "ー", "る", "い", "め", "を", "し", "ー", "た",
-  "い", "い", "こ", "ー", "だ", "ー", "よ"
-];
-
-// しゃぼん玉（43音）
-const SHABONDAMA_LYRICS = [
-  "しゃ", "ぼ", "ん", "だ", "ま", "とん", "だ",
-  "や", "ね", "ま", "で", "と", "ん", "だ",
-  "や", "ね", "ま", "で", "と", "ん", "で",
-  "こ", "わ", "れ", "て", "き", "え", "た",
-  "か", "ぜ", "か", "ぜ", "ふ", "く", "な",
-  "しゃ", "ぼ", "ん", "だ", "ま", "と", "ば", "そ"
-];
-
-// われは海の子（50音）
-const UMINOKO_LYRICS = [
-  "わ", "れ", "は", "う", "み", "の", "こ", "し", "ら", "な", "み", "の",
-  "さ", "わ", "ぐ", "い", "そ", "べ", "の", "ま", "つ", "ば", "ら", "ー", "に",
-  "け", "む", "り", "た", "な", "び", "く", "と", "ま", "や", "こ", "そ",
-  "わ", "が", "な", "つ", "か", "し", "き", "す", "み", "か", "な", "ー", "れ"
-];
-
 const MIDI_SONGS = [
   { id: "the_entertainer", title: "エンターテイナー", midi: entertainerMidi },
   { id: "saints", title: "聖者の行進", midi: saintsMidi },
   { id: "happy_birthday", title: "ハッピーバースデー", midi: happyBirthdayMidi },
-  { id: "furusato", title: "ふるさと", midi: furusatoMidi, lyrics: FURUSATO_LYRICS },
+  { id: "furusato", title: "ふるさと", midi: furusatoMidi, lyrics: lyricsFromJson(furusatoLyricsJson) },
   { id: "jinglebells", title: "ジングルベル", midi: jinglebellsMidi },
-  { id: "oshogatsu", title: "お正月", midi: oshogatsuMidi, lyrics: OSHOGATSU_LYRICS },
-  { id: "takibi", title: "たきび", midi: takibiMidi, lyrics: TAKIBI_LYRICS },
+  { id: "oshogatsu", title: "お正月", midi: oshogatsuMidi, lyrics: lyricsFromJson(oshogatsuLyricsJson) },
+  { id: "takibi", title: "たきび", midi: takibiMidi, lyrics: lyricsFromJson(takibiLyricsJson) },
   { id: "akatonbo", title: "赤とんぼ", midi: akatonboMidi, lyrics: AKATONBO_LYRICS },
-  { id: "aogebatoutoshi", title: "仰げば尊し", midi: aogebatoutoshiMidi, lyrics: AOGEBATOUTOSHI_LYRICS },
-  { id: "dongurikorokoro", title: "どんぐりころころ", midi: dongurikorokoroMidi, lyrics: DONGURIKOROKORO_LYRICS },
-  { id: "fujinoyama", title: "ふじの山", midi: fujinoyamaMidi, lyrics: FUJINOYAMA_LYRICS },
+  { id: "aogebatoutoshi", title: "仰げば尊し", midi: aogebatoutoshiMidi, lyrics: lyricsFromJson(aogebatoutoshiLyricsJson) },
+  { id: "dongurikorokoro", title: "どんぐりころころ", midi: dongurikorokoroMidi, lyrics: lyricsFromJson(dongurikorokoroLyricsJson) },
+  { id: "fujinoyama", title: "ふじの山", midi: fujinoyamaMidi, lyrics: lyricsFromJson(fujinoyamaLyricsJson) },
   { id: "kiyoshikonoyoru", title: "きよしこの夜", midi: kiyoshikonoyoruMidi, lyrics: KIYOSHIKONOYORU_LYRICS },
-  { id: "mushinokoe", title: "虫のこえ", midi: mushinokoeMidi, lyrics: MUSHINOKOE_LYRICS },
-  { id: "nanatsunoko", title: "七つの子", midi: nanatsunokoMidi, lyrics: NANATSUNOKO_LYRICS },
-  { id: "shabondama", title: "しゃぼん玉", midi: shabondamaMidi, lyrics: SHABONDAMA_LYRICS },
-  { id: "uminoko", title: "われは海の子", midi: uminokoMidi, lyrics: UMINOKO_LYRICS },
+  { id: "mushinokoe", title: "虫のこえ", midi: mushinokoeMidi, lyrics: lyricsFromJson(mushinokoeLyricsJson) },
+  { id: "nanatsunoko", title: "七つの子", midi: nanatsunokoMidi, lyrics: lyricsFromJson(nanatsunokoLyricsJson) },
+  { id: "shabondama", title: "しゃぼん玉", midi: shabondamaMidi, lyrics: lyricsFromJson(shabondamaLyricsJson) },
+  { id: "uminoko", title: "われは海の子", midi: uminokoMidi, lyrics: lyricsFromJson(uminokoLyricsJson) },
   { id: "happy_birthday_piano", title: "ハッピーバースデー（ピアノ）", midi: happyBirthdayMidi }
 ].map((def) => {
   const score = parseMidiMelody(def.midi, { title: def.title });

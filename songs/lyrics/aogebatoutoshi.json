@@ -1,49 +1,451 @@
 {
-  "title": "仰げば尊し",
-  "language": "ja",
-  "ticks_per_beat": 480,
-  "granularity": "line",
-  "track": "main_melody:acoustic_grand_piano",
-  "lines": [
-    {
-      "text": "仰げば尊し わが師の恩",
-      "start_tick": 4080,
-      "end_tick": 8621,
-      "main_melody_notes": [
-        0,
-        12
-      ],
-      "note_count": 13
-    },
-    {
-      "text": "教えの庭にも はや幾年",
-      "start_tick": 8640,
-      "end_tick": 14381,
-      "main_melody_notes": [
-        13,
-        26
-      ],
-      "note_count": 14
-    },
-    {
-      "text": "思えばいと疾し この年月",
-      "start_tick": 14400,
-      "end_tick": 20141,
-      "main_melody_notes": [
-        27,
-        40
-      ],
-      "note_count": 14
-    },
-    {
-      "text": "今こそ別れめ いざさらば",
-      "start_tick": 20160,
-      "end_tick": 27024,
-      "main_melody_notes": [
-        41,
-        55
-      ],
-      "note_count": 15
-    }
-  ]
+ "title": "仰げば尊し",
+ "language": "ja",
+ "ticks_per_beat": 480,
+ "granularity": "note",
+ "track": "main_melody:acoustic_grand_piano",
+ "notes": [
+  {
+   "index": 0,
+   "start_tick": 4080,
+   "end_tick": 4301,
+   "syllable": "あ"
+  },
+  {
+   "index": 1,
+   "start_tick": 4320,
+   "end_tick": 4762,
+   "syllable": "お"
+  },
+  {
+   "index": 2,
+   "start_tick": 4800,
+   "end_tick": 5021,
+   "syllable": "げ"
+  },
+  {
+   "index": 3,
+   "start_tick": 5040,
+   "end_tick": 5482,
+   "syllable": "ば"
+  },
+  {
+   "index": 4,
+   "start_tick": 5520,
+   "end_tick": 5741,
+   "syllable": "と"
+  },
+  {
+   "index": 5,
+   "start_tick": 5760,
+   "end_tick": 6202,
+   "syllable": "う"
+  },
+  {
+   "index": 6,
+   "start_tick": 6240,
+   "end_tick": 6461,
+   "syllable": "と"
+  },
+  {
+   "index": 7,
+   "start_tick": 6480,
+   "end_tick": 6922,
+   "syllable": "し"
+  },
+  {
+   "index": 8,
+   "start_tick": 6960,
+   "end_tick": 7181,
+   "syllable": "わ"
+  },
+  {
+   "index": 9,
+   "start_tick": 7200,
+   "end_tick": 7642,
+   "syllable": "が"
+  },
+  {
+   "index": 10,
+   "start_tick": 7680,
+   "end_tick": 7901,
+   "syllable": "し"
+  },
+  {
+   "index": 11,
+   "start_tick": 7920,
+   "end_tick": 8362,
+   "syllable": "の"
+  },
+  {
+   "index": 12,
+   "start_tick": 8400,
+   "end_tick": 8621,
+   "syllable": "おん"
+  },
+  {
+   "index": 13,
+   "start_tick": 8640,
+   "end_tick": 9744,
+   "syllable": "お"
+  },
+  {
+   "index": 14,
+   "start_tick": 9840,
+   "end_tick": 10061,
+   "syllable": "し"
+  },
+  {
+   "index": 15,
+   "start_tick": 10080,
+   "end_tick": 10522,
+   "syllable": "え"
+  },
+  {
+   "index": 16,
+   "start_tick": 10560,
+   "end_tick": 10781,
+   "syllable": "の"
+  },
+  {
+   "index": 17,
+   "start_tick": 10800,
+   "end_tick": 11242,
+   "syllable": "に"
+  },
+  {
+   "index": 18,
+   "start_tick": 11280,
+   "end_tick": 11501,
+   "syllable": "わ"
+  },
+  {
+   "index": 19,
+   "start_tick": 11520,
+   "end_tick": 11962,
+   "syllable": "に"
+  },
+  {
+   "index": 20,
+   "start_tick": 12000,
+   "end_tick": 12221,
+   "syllable": "も"
+  },
+  {
+   "index": 21,
+   "start_tick": 12240,
+   "end_tick": 12682,
+   "syllable": "は"
+  },
+  {
+   "index": 22,
+   "start_tick": 12720,
+   "end_tick": 12941,
+   "syllable": "や"
+  },
+  {
+   "index": 23,
+   "start_tick": 12960,
+   "end_tick": 13402,
+   "syllable": "い"
+  },
+  {
+   "index": 24,
+   "start_tick": 13440,
+   "end_tick": 13661,
+   "syllable": "く"
+  },
+  {
+   "index": 25,
+   "start_tick": 13680,
+   "end_tick": 14122,
+   "syllable": "と"
+  },
+  {
+   "index": 26,
+   "start_tick": 14160,
+   "end_tick": 14381,
+   "syllable": "せ"
+  },
+  {
+   "index": 27,
+   "start_tick": 14400,
+   "end_tick": 15504,
+   "syllable": "お"
+  },
+  {
+   "index": 28,
+   "start_tick": 15600,
+   "end_tick": 15821,
+   "syllable": "も"
+  },
+  {
+   "index": 29,
+   "start_tick": 15840,
+   "end_tick": 16282,
+   "syllable": "え"
+  },
+  {
+   "index": 30,
+   "start_tick": 16320,
+   "end_tick": 16541,
+   "syllable": "ば"
+  },
+  {
+   "index": 31,
+   "start_tick": 16560,
+   "end_tick": 17002,
+   "syllable": "い"
+  },
+  {
+   "index": 32,
+   "start_tick": 17040,
+   "end_tick": 17261,
+   "syllable": "と"
+  },
+  {
+   "index": 33,
+   "start_tick": 17280,
+   "end_tick": 17722,
+   "syllable": "と"
+  },
+  {
+   "index": 34,
+   "start_tick": 17760,
+   "end_tick": 17981,
+   "syllable": "し"
+  },
+  {
+   "index": 35,
+   "start_tick": 18000,
+   "end_tick": 18442,
+   "syllable": "こ"
+  },
+  {
+   "index": 36,
+   "start_tick": 18480,
+   "end_tick": 18701,
+   "syllable": "の"
+  },
+  {
+   "index": 37,
+   "start_tick": 18720,
+   "end_tick": 19162,
+   "syllable": "と"
+  },
+  {
+   "index": 38,
+   "start_tick": 19200,
+   "end_tick": 19421,
+   "syllable": "し"
+  },
+  {
+   "index": 39,
+   "start_tick": 19440,
+   "end_tick": 19882,
+   "syllable": "つ"
+  },
+  {
+   "index": 40,
+   "start_tick": 19920,
+   "end_tick": 20141,
+   "syllable": "き"
+  },
+  {
+   "index": 41,
+   "start_tick": 20160,
+   "end_tick": 21264,
+   "syllable": "い"
+  },
+  {
+   "index": 42,
+   "start_tick": 21360,
+   "end_tick": 21581,
+   "syllable": "ま"
+  },
+  {
+   "index": 43,
+   "start_tick": 21600,
+   "end_tick": 22042,
+   "syllable": "こ"
+  },
+  {
+   "index": 44,
+   "start_tick": 22080,
+   "end_tick": 22301,
+   "syllable": "そ"
+  },
+  {
+   "index": 45,
+   "start_tick": 22320,
+   "end_tick": 22762,
+   "syllable": "わ"
+  },
+  {
+   "index": 46,
+   "start_tick": 22800,
+   "end_tick": 23021,
+   "syllable": "か"
+  },
+  {
+   "index": 47,
+   "start_tick": 23040,
+   "end_tick": 23482,
+   "syllable": "れ"
+  },
+  {
+   "index": 48,
+   "start_tick": 23520,
+   "end_tick": 23741,
+   "syllable": "め"
+  },
+  {
+   "index": 49,
+   "start_tick": 23760,
+   "end_tick": 24202,
+   "syllable": "い"
+  },
+  {
+   "index": 50,
+   "start_tick": 24240,
+   "end_tick": 24461,
+   "syllable": "ざ"
+  },
+  {
+   "index": 51,
+   "start_tick": 24480,
+   "end_tick": 24922,
+   "syllable": "さ"
+  },
+  {
+   "index": 52,
+   "start_tick": 24960,
+   "end_tick": 25181,
+   "syllable": "ら"
+  },
+  {
+   "index": 53,
+   "start_tick": 25200,
+   "end_tick": 25642,
+   "syllable": "ば"
+  },
+  {
+   "index": 54,
+   "start_tick": 25680,
+   "end_tick": 25901,
+   "syllable": "_"
+  },
+  {
+   "index": 55,
+   "start_tick": 25920,
+   "end_tick": 27024,
+   "syllable": "ー"
+  }
+ ],
+ "lines": [
+  {
+   "text": "仰げば尊し わが師の恩",
+   "start_tick": 4080,
+   "end_tick": 8621,
+   "main_melody_notes": [
+    0,
+    12
+   ],
+   "note_count": 13,
+   "syllables": [
+    "あ",
+    "お",
+    "げ",
+    "ば",
+    "と",
+    "う",
+    "と",
+    "し",
+    "わ",
+    "が",
+    "し",
+    "の",
+    "おん"
+   ]
+  },
+  {
+   "text": "教えの庭にも はや幾年",
+   "start_tick": 8640,
+   "end_tick": 14381,
+   "main_melody_notes": [
+    13,
+    26
+   ],
+   "note_count": 14,
+   "syllables": [
+    "お",
+    "し",
+    "え",
+    "の",
+    "に",
+    "わ",
+    "に",
+    "も",
+    "は",
+    "や",
+    "い",
+    "く",
+    "と",
+    "せ"
+   ]
+  },
+  {
+   "text": "思えばいと疾し この年月",
+   "start_tick": 14400,
+   "end_tick": 20141,
+   "main_melody_notes": [
+    27,
+    40
+   ],
+   "note_count": 14,
+   "syllables": [
+    "お",
+    "も",
+    "え",
+    "ば",
+    "い",
+    "と",
+    "と",
+    "し",
+    "こ",
+    "の",
+    "と",
+    "し",
+    "つ",
+    "き"
+   ]
+  },
+  {
+   "text": "今こそ別れめ いざさらば",
+   "start_tick": 20160,
+   "end_tick": 27024,
+   "main_melody_notes": [
+    41,
+    55
+   ],
+   "note_count": 15,
+   "syllables": [
+    "い",
+    "ま",
+    "こ",
+    "そ",
+    "わ",
+    "か",
+    "れ",
+    "め",
+    "い",
+    "ざ",
+    "さ",
+    "ら",
+    "ば",
+    "_",
+    "ー"
+   ]
+  }
+ ]
 }
