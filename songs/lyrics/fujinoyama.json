@@ -4,6 +4,13 @@
  "ticks_per_beat": 480,
  "granularity": "note",
  "track": "main_melody:acoustic_grand_piano",
+ "alignment_note": "伸ばし棒の位置は推定。",
+ "intro": {
+  "note": "main_melody より前の部分。自動演奏のみでノーツは出さない",
+  "start_tick": 3840,
+  "end_tick": 11520,
+  "has_intro": true
+ },
  "notes": [
   {
    "index": 0,
@@ -454,6 +461,5 @@
     "ー"
    ]
   }
- ],
- "alignment_note": "伸ばし棒の位置は推定。"
+ ]
 }

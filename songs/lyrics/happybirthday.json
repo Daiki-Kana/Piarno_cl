@@ -4,6 +4,12 @@
  "ticks_per_beat": 960,
  "granularity": "note",
  "track": "main_melody:glockenspiel",
+ "intro": {
+  "note": "main_melody より前の部分。自動演奏のみでノーツは出さない",
+  "start_tick": 0,
+  "end_tick": 7680,
+  "has_intro": true
+ },
  "notes": [
   {
    "index": 0,

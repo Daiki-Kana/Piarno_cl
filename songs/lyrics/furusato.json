@@ -4,6 +4,13 @@
  "ticks_per_beat": 480,
  "granularity": "note",
  "track": "main_melody:piano",
+ "alignment_note": "3行目（夢は今も めぐりて）は装飾音が多く、対応は推定。",
+ "intro": {
+  "note": "main_melody より前の部分。自動演奏のみでノーツは出さない",
+  "start_tick": 2880,
+  "end_tick": 2880,
+  "has_intro": false
+ },
  "notes": [
   {
    "index": 0,
@@ -370,6 +377,5 @@
     "と"
    ]
   }
- ],
- "alignment_note": "3行目（夢は今も めぐりて）は装飾音が多く、対応は推定。"
+ ]
 }

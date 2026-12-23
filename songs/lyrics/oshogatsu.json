@@ -4,6 +4,13 @@
  "ticks_per_beat": 480,
  "granularity": "note",
  "track": "main_melody:acoustic_grand_piano",
+ "note": "MIDIには1番の旋律のみ。2番(verse 2)は同じ旋律を繰り返して歌う（lines_verse2は1番と同じ時間範囲）。歌詞はSora提供。",
+ "intro": {
+  "note": "main_melody より前の部分。自動演奏のみでノーツは出さない",
+  "start_tick": 1920,
+  "end_tick": 9600,
+  "has_intro": true
+ },
  "notes": [
   {
    "index": 0,
@@ -448,7 +455,6 @@
    ]
   }
  ],
- "note": "MIDIには1番の旋律のみ。2番(verse 2)は同じ旋律を繰り返して歌う（lines_verse2は1番と同じ時間範囲）。歌詞はSora提供。",
  "lines_verse2": [
   {
    "text": "もういくつねると お正月",

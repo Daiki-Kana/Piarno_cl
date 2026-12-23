@@ -26,12 +26,14 @@ import mushinokoeMidi from "./songs/mushinokoe.mid";
 import nanatsunokoMidi from "./songs/nanatsunoko.mid";
 import shabondamaMidi from "./songs/shabondama.mid";
 import uminokoMidi from "./songs/uminoko.mid";
+import akatonboLyricsJson from "./songs/lyrics/akatonbo.json";
 import furusatoLyricsJson from "./songs/lyrics/furusato.json";
 import oshogatsuLyricsJson from "./songs/lyrics/oshogatsu.json";
 import takibiLyricsJson from "./songs/lyrics/takibi.json";
 import aogebatoutoshiLyricsJson from "./songs/lyrics/aogebatoutoshi.json";
 import dongurikorokoroLyricsJson from "./songs/lyrics/dongurikorokoro.json";
 import fujinoyamaLyricsJson from "./songs/lyrics/fujinoyama.json";
+import kiyoshikonoyoruLyricsJson from "./songs/lyrics/kiyoshikonoyoru.json";
 import mushinokoeLyricsJson from "./songs/lyrics/mushinokoe.json";
 import nanatsunokoLyricsJson from "./songs/lyrics/nanatsunoko.json";
 import shabondamaLyricsJson from "./songs/lyrics/shabondama.json";
@@ -991,32 +993,12 @@ const SCORE_SONGS = [
 });
 
 // ---- MIDI ファイル (.mid) から読み込む曲（楽器・ノーツ長・GM音程・運指を自動判別） ----
-// v2 歌詞 JSON（granularity: "note"）から1音ごとの歌詞配列を取り出す（日本語歌詞のみ適用）
+// v2.5 歌詞 JSON（granularity: "note"）から1音ごとの歌詞配列を取り出す（日本語歌詞のみ適用）
 const lyricsFromJson = (json) => (
   json && json.language === "ja" && Array.isArray(json.notes)
     ? json.notes.map((n) => n.syllable || "")
     : null
 );
-
-// 赤とんぼ（62音・v2 未収録のため現行維持）：1回目31音（1番）＋2回目31音（2番）
-const AKATONBO_LYRICS = [
-  // 1番（31音）
-  "ゆ", "う", "や", "け", "こ", "や", "け", "の", "あ", "か", "と", "ん", "ぼ", "ー",
-  "お", "わ", "れ", "て", "み", "た", "の", "は", "い", "ー", "つ", "ー", "の", "ー", "ひ", "ー", "か",
-  // 2番（31音）
-  "や", "ま", "の", "は", "た", "け", "の", "く", "わ", "の", "み", "ー", "を", "ー",
-  "こ", "か", "ご", "に", "つ", "ん", "だ", "は", "ま", "ー", "ぼ", "ー", "ろ", "ー", "し", "ー", "か"
-];
-
-// きよしこの夜（46音）：lyrics.json は英語のため、ノーツ表示は日本語歌詞を維持
-const KIYOSHIKONOYORU_LYRICS = [
-  "き", "よ", "し", "ー", "こ", "の", "よ", "る",
-  "ほ", "し", "は", "ひ", "か", "り",
-  "す", "く", "い", "の", "み", "こ", "は", "ー", "ー",
-  "み", "は", "は", "の", "む", "ね", "に", "ー", "ー",
-  "ね", "む", "り", "た", "ま", "う", "ー",
-  "ゆ", "め", "や", "す", "く", "ー", "ー"
-];
 
 const MIDI_SONGS = [
   { id: "the_entertainer", title: "エンターテイナー", midi: entertainerMidi },
@@ -1026,11 +1008,11 @@ const MIDI_SONGS = [
   { id: "jinglebells", title: "ジングルベル", midi: jinglebellsMidi },
   { id: "oshogatsu", title: "お正月", midi: oshogatsuMidi, lyrics: lyricsFromJson(oshogatsuLyricsJson) },
   { id: "takibi", title: "たきび", midi: takibiMidi, lyrics: lyricsFromJson(takibiLyricsJson) },
-  { id: "akatonbo", title: "赤とんぼ", midi: akatonboMidi, lyrics: AKATONBO_LYRICS },
+  { id: "akatonbo", title: "赤とんぼ", midi: akatonboMidi, lyrics: lyricsFromJson(akatonboLyricsJson) },
   { id: "aogebatoutoshi", title: "仰げば尊し", midi: aogebatoutoshiMidi, lyrics: lyricsFromJson(aogebatoutoshiLyricsJson) },
   { id: "dongurikorokoro", title: "どんぐりころころ", midi: dongurikorokoroMidi, lyrics: lyricsFromJson(dongurikorokoroLyricsJson) },
   { id: "fujinoyama", title: "ふじの山", midi: fujinoyamaMidi, lyrics: lyricsFromJson(fujinoyamaLyricsJson) },
-  { id: "kiyoshikonoyoru", title: "きよしこの夜", midi: kiyoshikonoyoruMidi, lyrics: KIYOSHIKONOYORU_LYRICS },
+  { id: "kiyoshikonoyoru", title: "きよしこの夜", midi: kiyoshikonoyoruMidi, lyrics: lyricsFromJson(kiyoshikonoyoruLyricsJson) },
   { id: "mushinokoe", title: "虫のこえ", midi: mushinokoeMidi, lyrics: lyricsFromJson(mushinokoeLyricsJson) },
   { id: "nanatsunoko", title: "七つの子", midi: nanatsunokoMidi, lyrics: lyricsFromJson(nanatsunokoLyricsJson) },
   { id: "shabondama", title: "しゃぼん玉", midi: shabondamaMidi, lyrics: lyricsFromJson(shabondamaLyricsJson) },

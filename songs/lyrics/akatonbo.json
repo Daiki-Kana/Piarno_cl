@@ -1,29 +1,500 @@
 {
-  "title": "赤とんぼ",
-  "language": "ja",
-  "ticks_per_beat": 480,
-  "granularity": "line",
-  "track": "main_melody:acoustic_grand_piano",
-  "lines": [
-    {
-      "text": "夕焼小焼の 赤とんぼ",
-      "start_tick": 8640,
-      "end_tick": 19603,
-      "main_melody_notes": [
-        0,
-        30
-      ],
-      "note_count": 31
-    },
-    {
-      "text": "負われて見たのは いつの日か",
-      "start_tick": 20160,
-      "end_tick": 31123,
-      "main_melody_notes": [
-        31,
-        61
-      ],
-      "note_count": 31
-    }
-  ]
+ "title": "赤とんぼ",
+ "language": "ja",
+ "ticks_per_beat": 480,
+ "granularity": "note",
+ "track": "main_melody:acoustic_grand_piano",
+ "intro": {
+  "note": "main_melody より前の部分。自動演奏のみでノーツは出さない",
+  "start_tick": 2880,
+  "end_tick": 8640,
+  "has_intro": true
+ },
+ "notes": [
+  {
+   "index": 0,
+   "start_tick": 8640,
+   "end_tick": 8861,
+   "syllable": "ゆ"
+  },
+  {
+   "index": 1,
+   "start_tick": 8880,
+   "end_tick": 9101,
+   "syllable": "う"
+  },
+  {
+   "index": 2,
+   "start_tick": 9120,
+   "end_tick": 9782,
+   "syllable": "や"
+  },
+  {
+   "index": 3,
+   "start_tick": 9840,
+   "end_tick": 10061,
+   "syllable": "け"
+  },
+  {
+   "index": 4,
+   "start_tick": 10080,
+   "end_tick": 10301,
+   "syllable": "こ"
+  },
+  {
+   "index": 5,
+   "start_tick": 10320,
+   "end_tick": 10541,
+   "syllable": "や"
+  },
+  {
+   "index": 6,
+   "start_tick": 10560,
+   "end_tick": 10781,
+   "syllable": "け"
+  },
+  {
+   "index": 7,
+   "start_tick": 10800,
+   "end_tick": 11021,
+   "syllable": "ー"
+  },
+  {
+   "index": 8,
+   "start_tick": 11040,
+   "end_tick": 11482,
+   "syllable": "の"
+  },
+  {
+   "index": 9,
+   "start_tick": 11520,
+   "end_tick": 11741,
+   "syllable": "あ"
+  },
+  {
+   "index": 10,
+   "start_tick": 11760,
+   "end_tick": 11981,
+   "syllable": "か"
+  },
+  {
+   "index": 11,
+   "start_tick": 12000,
+   "end_tick": 12442,
+   "syllable": "と"
+  },
+  {
+   "index": 12,
+   "start_tick": 12480,
+   "end_tick": 12922,
+   "syllable": "ん"
+  },
+  {
+   "index": 13,
+   "start_tick": 12960,
+   "end_tick": 13843,
+   "syllable": "ぼ"
+  },
+  {
+   "index": 14,
+   "start_tick": 14400,
+   "end_tick": 14621,
+   "syllable": "お"
+  },
+  {
+   "index": 15,
+   "start_tick": 14640,
+   "end_tick": 14861,
+   "syllable": "わ"
+  },
+  {
+   "index": 16,
+   "start_tick": 14880,
+   "end_tick": 15542,
+   "syllable": "れ"
+  },
+  {
+   "index": 17,
+   "start_tick": 15600,
+   "end_tick": 15821,
+   "syllable": "て"
+  },
+  {
+   "index": 18,
+   "start_tick": 15840,
+   "end_tick": 16061,
+   "syllable": "み"
+  },
+  {
+   "index": 19,
+   "start_tick": 16080,
+   "end_tick": 16301,
+   "syllable": "た"
+  },
+  {
+   "index": 20,
+   "start_tick": 16320,
+   "end_tick": 16541,
+   "syllable": "の"
+  },
+  {
+   "index": 21,
+   "start_tick": 16560,
+   "end_tick": 16781,
+   "syllable": "ー"
+  },
+  {
+   "index": 22,
+   "start_tick": 16800,
+   "end_tick": 17021,
+   "syllable": "は"
+  },
+  {
+   "index": 23,
+   "start_tick": 17040,
+   "end_tick": 17261,
+   "syllable": "ー"
+  },
+  {
+   "index": 24,
+   "start_tick": 17280,
+   "end_tick": 17501,
+   "syllable": "い"
+  },
+  {
+   "index": 25,
+   "start_tick": 17520,
+   "end_tick": 17741,
+   "syllable": "つ"
+  },
+  {
+   "index": 26,
+   "start_tick": 17760,
+   "end_tick": 17981,
+   "syllable": "の"
+  },
+  {
+   "index": 27,
+   "start_tick": 18000,
+   "end_tick": 18221,
+   "syllable": "ー"
+  },
+  {
+   "index": 28,
+   "start_tick": 18240,
+   "end_tick": 18461,
+   "syllable": "ひ"
+  },
+  {
+   "index": 29,
+   "start_tick": 18480,
+   "end_tick": 18701,
+   "syllable": "ー"
+  },
+  {
+   "index": 30,
+   "start_tick": 18720,
+   "end_tick": 19603,
+   "syllable": "か"
+  },
+  {
+   "index": 31,
+   "start_tick": 20160,
+   "end_tick": 20381,
+   "syllable": "や"
+  },
+  {
+   "index": 32,
+   "start_tick": 20400,
+   "end_tick": 20621,
+   "syllable": "ま"
+  },
+  {
+   "index": 33,
+   "start_tick": 20640,
+   "end_tick": 21302,
+   "syllable": "の"
+  },
+  {
+   "index": 34,
+   "start_tick": 21360,
+   "end_tick": 21581,
+   "syllable": "ー"
+  },
+  {
+   "index": 35,
+   "start_tick": 21600,
+   "end_tick": 21821,
+   "syllable": "は"
+  },
+  {
+   "index": 36,
+   "start_tick": 21840,
+   "end_tick": 22061,
+   "syllable": "た"
+  },
+  {
+   "index": 37,
+   "start_tick": 22080,
+   "end_tick": 22301,
+   "syllable": "け"
+  },
+  {
+   "index": 38,
+   "start_tick": 22320,
+   "end_tick": 22541,
+   "syllable": "ー"
+  },
+  {
+   "index": 39,
+   "start_tick": 22560,
+   "end_tick": 23002,
+   "syllable": "の"
+  },
+  {
+   "index": 40,
+   "start_tick": 23040,
+   "end_tick": 23261,
+   "syllable": "く"
+  },
+  {
+   "index": 41,
+   "start_tick": 23280,
+   "end_tick": 23501,
+   "syllable": "わ"
+  },
+  {
+   "index": 42,
+   "start_tick": 23520,
+   "end_tick": 23962,
+   "syllable": "の"
+  },
+  {
+   "index": 43,
+   "start_tick": 24000,
+   "end_tick": 24442,
+   "syllable": "み"
+  },
+  {
+   "index": 44,
+   "start_tick": 24480,
+   "end_tick": 25363,
+   "syllable": "を"
+  },
+  {
+   "index": 45,
+   "start_tick": 25920,
+   "end_tick": 26141,
+   "syllable": "こ"
+  },
+  {
+   "index": 46,
+   "start_tick": 26160,
+   "end_tick": 26381,
+   "syllable": "か"
+  },
+  {
+   "index": 47,
+   "start_tick": 26400,
+   "end_tick": 27062,
+   "syllable": "ご"
+  },
+  {
+   "index": 48,
+   "start_tick": 27120,
+   "end_tick": 27341,
+   "syllable": "に"
+  },
+  {
+   "index": 49,
+   "start_tick": 27360,
+   "end_tick": 27581,
+   "syllable": "つ"
+  },
+  {
+   "index": 50,
+   "start_tick": 27600,
+   "end_tick": 27821,
+   "syllable": "ん"
+  },
+  {
+   "index": 51,
+   "start_tick": 27840,
+   "end_tick": 28061,
+   "syllable": "だ"
+  },
+  {
+   "index": 52,
+   "start_tick": 28080,
+   "end_tick": 28301,
+   "syllable": "ー"
+  },
+  {
+   "index": 53,
+   "start_tick": 28320,
+   "end_tick": 28541,
+   "syllable": "は"
+  },
+  {
+   "index": 54,
+   "start_tick": 28560,
+   "end_tick": 28781,
+   "syllable": "ー"
+  },
+  {
+   "index": 55,
+   "start_tick": 28800,
+   "end_tick": 29021,
+   "syllable": "ま"
+  },
+  {
+   "index": 56,
+   "start_tick": 29040,
+   "end_tick": 29261,
+   "syllable": "ぼ"
+  },
+  {
+   "index": 57,
+   "start_tick": 29280,
+   "end_tick": 29501,
+   "syllable": "ろ"
+  },
+  {
+   "index": 58,
+   "start_tick": 29520,
+   "end_tick": 29741,
+   "syllable": "ー"
+  },
+  {
+   "index": 59,
+   "start_tick": 29760,
+   "end_tick": 29981,
+   "syllable": "し"
+  },
+  {
+   "index": 60,
+   "start_tick": 30000,
+   "end_tick": 30221,
+   "syllable": "ー"
+  },
+  {
+   "index": 61,
+   "start_tick": 30240,
+   "end_tick": 31123,
+   "syllable": "か"
+  }
+ ],
+ "lines": [
+  {
+   "text": "ゆうやけこやけのあかとんぼ",
+   "start_tick": 8640,
+   "end_tick": 13843,
+   "main_melody_notes": [
+    0,
+    13
+   ],
+   "note_count": 14,
+   "syllables": [
+    "ゆ",
+    "う",
+    "や",
+    "け",
+    "こ",
+    "や",
+    "け",
+    "ー",
+    "の",
+    "あ",
+    "か",
+    "と",
+    "ん",
+    "ぼ"
+   ]
+  },
+  {
+   "text": "おわれてみたのはいつのひか",
+   "start_tick": 14400,
+   "end_tick": 19603,
+   "main_melody_notes": [
+    14,
+    30
+   ],
+   "note_count": 17,
+   "syllables": [
+    "お",
+    "わ",
+    "れ",
+    "て",
+    "み",
+    "た",
+    "の",
+    "ー",
+    "は",
+    "ー",
+    "い",
+    "つ",
+    "の",
+    "ー",
+    "ひ",
+    "ー",
+    "か"
+   ]
+  },
+  {
+   "text": "やまのはたけのくわのみを",
+   "start_tick": 20160,
+   "end_tick": 25363,
+   "main_melody_notes": [
+    31,
+    44
+   ],
+   "note_count": 14,
+   "syllables": [
+    "や",
+    "ま",
+    "の",
+    "ー",
+    "は",
+    "た",
+    "け",
+    "ー",
+    "の",
+    "く",
+    "わ",
+    "の",
+    "み",
+    "を"
+   ]
+  },
+  {
+   "text": "こかごにつんだはまぼろしか",
+   "start_tick": 25920,
+   "end_tick": 31123,
+   "main_melody_notes": [
+    45,
+    61
+   ],
+   "note_count": 17,
+   "syllables": [
+    "こ",
+    "か",
+    "ご",
+    "に",
+    "つ",
+    "ん",
+    "だ",
+    "ー",
+    "は",
+    "ー",
+    "ま",
+    "ぼ",
+    "ろ",
+    "ー",
+    "し",
+    "ー",
+    "か"
+   ]
+  }
+ ],
+ "note": "1文字1ノーツ。「ー」は直前の音節を伸ばす音。歌詞の割り当てはSora指定。"
 }

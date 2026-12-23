@@ -4,6 +4,12 @@
  "ticks_per_beat": 480,
  "granularity": "note",
  "track": "main_melody:acoustic_grand_piano",
+ "intro": {
+  "note": "main_melody より前の部分。自動演奏のみでノーツは出さない",
+  "start_tick": 1920,
+  "end_tick": 1920,
+  "has_intro": false
+ },
  "notes": [
   {
    "index": 0,

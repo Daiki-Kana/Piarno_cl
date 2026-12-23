@@ -4,6 +4,12 @@
  "ticks_per_beat": 480,
  "granularity": "note",
  "track": "main_melody:acoustic_grand_piano",
+ "intro": {
+  "note": "main_melody より前の部分。自動演奏のみでノーツは出さない",
+  "start_tick": 3840,
+  "end_tick": 11520,
+  "has_intro": true
+ },
  "notes": [
   {
    "index": 0,
@@ -15,37 +21,37 @@
    "index": 1,
    "start_tick": 12000,
    "end_tick": 12442,
-   "syllable": "ぼ"
+   "syllable": "ぼん"
   },
   {
    "index": 2,
    "start_tick": 12480,
    "end_tick": 12922,
-   "syllable": "ん"
+   "syllable": "だ"
   },
   {
    "index": 3,
    "start_tick": 12960,
    "end_tick": 13402,
-   "syllable": "だ"
+   "syllable": "ま"
   },
   {
    "index": 4,
    "start_tick": 13440,
    "end_tick": 13882,
-   "syllable": "ま"
+   "syllable": "と"
   },
   {
    "index": 5,
    "start_tick": 13920,
    "end_tick": 14362,
-   "syllable": "と"
+   "syllable": "ん"
   },
   {
    "index": 6,
    "start_tick": 14400,
    "end_tick": 15283,
-   "syllable": "ん"
+   "syllable": "だ"
   },
   {
    "index": 7,
@@ -225,43 +231,43 @@
    "index": 36,
    "start_tick": 31200,
    "end_tick": 31421,
-   "syllable": "ぼ"
+   "syllable": "ぼん"
   },
   {
    "index": 37,
    "start_tick": 31440,
    "end_tick": 31661,
-   "syllable": "ん"
+   "syllable": "だ"
   },
   {
    "index": 38,
    "start_tick": 31680,
    "end_tick": 32122,
-   "syllable": "だ"
+   "syllable": "ま"
   },
   {
    "index": 39,
    "start_tick": 32160,
    "end_tick": 32602,
-   "syllable": "ま"
+   "syllable": "と"
   },
   {
    "index": 40,
    "start_tick": 32640,
    "end_tick": 33082,
-   "syllable": "と"
+   "syllable": "ば"
   },
   {
    "index": 41,
    "start_tick": 33120,
    "end_tick": 33562,
-   "syllable": "ば"
+   "syllable": "そ"
   },
   {
    "index": 42,
    "start_tick": 33600,
    "end_tick": 34483,
-   "syllable": "そ"
+   "syllable": "ー"
   }
  ],
  "lines": [
@@ -276,12 +282,12 @@
    "note_count": 7,
    "syllables": [
     "しゃ",
-    "ぼ",
-    "ん",
+    "ぼん",
     "だ",
     "ま",
     "と",
-    "ん"
+    "ん",
+    "だ"
    ]
   },
   {
@@ -371,13 +377,13 @@
    "note_count": 8,
    "syllables": [
     "しゃ",
-    "ぼ",
-    "ん",
+    "ぼん",
     "だ",
     "ま",
     "と",
     "ば",
-    "そ"
+    "そ",
+    "ー"
    ]
   }
  ]

@@ -4,6 +4,13 @@
  "ticks_per_beat": 480,
  "granularity": "note",
  "track": "main_melody:marimba",
+ "note": "歌詞はSora提供。MIDIの旋律は2回分（1番・2番）。",
+ "intro": {
+  "note": "main_melody より前の部分。自動演奏のみでノーツは出さない",
+  "start_tick": 1920,
+  "end_tick": 5760,
+  "has_intro": true
+ },
  "notes": [
   {
    "index": 0,
@@ -775,6 +782,5 @@
     "い"
    ]
   }
- ],
- "note": "歌詞はSora提供。MIDIの旋律は2回分（1番・2番）。"
+ ]
 }
