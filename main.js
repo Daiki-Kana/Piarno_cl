@@ -2081,11 +2081,22 @@ let lastRawLandmarks = null;
 
 // 右手トラッキングロック用：追従中の右手手首（Landmark 0）の正規化座標
 let lastTrackedWrist = null;
-// 演奏者の手の普段の位置と大きさ（背景の別の手に奪われないための長期アンカー）
-let homeHandAnchor = null; // { wristX, wristY, size, samples }
+// 演奏者の手の普段の位置と大きさ・AI左右ラベル（背景の別の手に奪われないための長期アンカー）
+let homeHandAnchor = null; // { wristX, wristY, size, samples, handednessVotes }
 // 完全ロスト開始時刻（一定時間以上見失ったらアンカーを解除して復帰を妨げない）
 let handLostSinceAt = null;
-const HOME_ANCHOR_RESET_MS = 2500;
+const HOME_ANCHOR_RESET_MS = 3000;
+// 動的 numHands 切替（通常時は1で高fps維持、別手に吸われたときだけ一時的に2へ切替えて救出）
+let activeNumHands = 1;
+let isUpdatingNumHands = false;
+let lastNumHandsSwitchAt = 0;
+let rejectedRawHandFrames = 0;
+let singleHandStableFrames = 0;
+let rescueModeEnteredAt = 0;
+const NUM_HANDS_RESCUE_REJECT_FRAMES = 8;
+const NUM_HANDS_RETURN_STABLE_FRAMES = 25;
+const NUM_HANDS_SWITCH_COOLDOWN_MS = 1500;
+const NUM_HANDS_RESCUE_IDLE_TIMEOUT_MS = 5000;
 // 平滑化対象指の切り替え検知用（指変更時にスナップ初期化）
 let lastFilteredFingerKey = null;
 const ALL_JOINT_INDICES = Array.from({ length: 21 }, (_, i) => i);
@@ -2470,6 +2481,8 @@ function setActiveHandSide(side) {
   lastTrackedWrist = null;
   homeHandAnchor = null;
   handLostSinceAt = null;
+  rejectedRawHandFrames = 0;
+  singleHandStableFrames = 0;
   layoutPlayView();
   resetNoteView();
   renderSongGuideUI();
@@ -5049,8 +5062,8 @@ function processVideoFrame(frameTime, metadata = null) {
 
   const startTime = performance.now();
 
-  // 手の認識モデルがまだ無い（読み込み失敗など）ときは、このコマを飛ばす（例外で推論ループが止まらないように）
-  if (!handLandmarker) return;
+  // 手の認識モデルがまだ無い、または numHands オプション切替中はフレームを安全にスキップする
+  if (!handLandmarker || isUpdatingNumHands) return;
 
   // VIDEOモードでの同期推論（正確なタイムスタンプにより内部トラッキング予測器が安定化）
   const results = handLandmarker.detectForVideo(video, timestampMs);
@@ -5126,51 +5139,99 @@ function measureHandMetrics(hand) {
 }
 
 /**
- * 演奏者の手の長期ホームアンカー（普段の位置と大きさ）をゆっくり更新する
+ * 動的 numHands 切替ヘルパー（1 ⇔ 2）
+ * - 通常時は numHands: 1 で高fpsを維持
+ * - 別手に吸われて弾かれ続けた場合のみ一時的に numHands: 2 へ切替えて本物の手を救出
  */
-function updateHomeHandAnchor(hand) {
+function requestNumHands(target, now) {
+  if (!handLandmarker || isUpdatingNumHands || activeNumHands === target) return;
+  if (now - lastNumHandsSwitchAt < NUM_HANDS_SWITCH_COOLDOWN_MS) return;
+  isUpdatingNumHands = true;
+  lastNumHandsSwitchAt = now;
+  handLandmarker.setOptions({ numHands: target })
+    .then(() => {
+      activeNumHands = target;
+      if (target === 2) {
+        rescueModeEnteredAt = performance.now();
+        singleHandStableFrames = 0;
+      } else {
+        rejectedRawHandFrames = 0;
+      }
+      console.log(`[HAND] numHands を ${target} へ自動切替`);
+    })
+    .catch((err) => {
+      console.warn(`[HAND] numHands=${target} 切替失敗:`, err);
+    })
+    .finally(() => {
+      isUpdatingNumHands = false;
+    });
+}
+
+/**
+ * 学習済み handedness（端末・カメラの鏡像有無に依存しない演奏者の手のAI左右ラベル）を返す
+ */
+function getLearnedHandedness(anchor) {
+  if (!anchor || !anchor.handednessVotes) return null;
+  const left = anchor.handednessVotes.Left || 0;
+  const right = anchor.handednessVotes.Right || 0;
+  const total = left + right;
+  if (total < 12) return null;
+  if (left / total >= 0.8) return "Left";
+  if (right / total >= 0.8) return "Right";
+  return null;
+}
+
+/**
+ * 演奏者の手の長期ホームアンカー（普段の位置・大きさ・AI左右ラベル）をゆっくり更新する
+ */
+function updateHomeHandAnchor(hand, handednessEntry = null) {
   if (!hand) return;
   const m = measureHandMetrics(hand);
   if (m.sizeScore < MIN_PLAYER_HAND_SIZE) return;
   const wx = hand[0].x;
   const wy = hand[0].y;
   if (!homeHandAnchor) {
-    homeHandAnchor = { wristX: wx, wristY: wy, size: m.sizeScore, samples: 1 };
-    return;
+    homeHandAnchor = {
+      wristX: wx,
+      wristY: wy,
+      size: m.sizeScore,
+      samples: 1,
+      handednessVotes: { Left: 0, Right: 0 }
+    };
+  } else {
+    const alpha = homeHandAnchor.samples < 15 ? 0.12 : 0.04;
+    homeHandAnchor.wristX += (wx - homeHandAnchor.wristX) * alpha;
+    homeHandAnchor.wristY += (wy - homeHandAnchor.wristY) * alpha;
+    homeHandAnchor.size += (m.sizeScore - homeHandAnchor.size) * alpha;
+    homeHandAnchor.samples += 1;
   }
-  const alpha = homeHandAnchor.samples < 15 ? 0.12 : 0.04;
-  homeHandAnchor.wristX += (wx - homeHandAnchor.wristX) * alpha;
-  homeHandAnchor.wristY += (wy - homeHandAnchor.wristY) * alpha;
-  homeHandAnchor.size += (m.sizeScore - homeHandAnchor.size) * alpha;
-  homeHandAnchor.samples += 1;
+  if (
+    handednessEntry &&
+    handednessEntry.score >= 0.75 &&
+    (handednessEntry.categoryName === "Left" || handednessEntry.categoryName === "Right")
+  ) {
+    homeHandAnchor.handednessVotes[handednessEntry.categoryName] += 1;
+  }
 }
 
 /**
- * 手のひらナックルの幾何学的向き（2Dベクトル外積）による右手判定（ヒステリシス対応）
- * 手首(0)→人差し指付け根(5) と 手首(0)→小指付け根(17) の外積を計算
- * 生カメラ画像（CSS scaleX(-1)反転前）において、手の甲が上（机面打鍵姿勢）の場合：
- * - 物理的な右手: 人差し指(5)が右(+X)、小指(17)が左(-X) → cross < 0
- * - 物理的な左手: 人差し指(5)が左(-X)、小指(17)が右(+X) → cross > 0
- * @param {Array<object>} hand 手の全21ランドマーク配列
- * @param {boolean} isCurrentlyTracked 現在追従中の右手候補（位置が近い）かどうか
- * @returns {boolean} 物理的な右手であれば true、左手であれば false
- */
-/**
- * 位置連続性（Nearest-Neighbor）・サイズ制約・左右領域による演奏手のセレクター
- * - 机面スレスレのローアングルでは手首〜ナックルのY方向が反転し2D外積の符号が
- *   右手でも正負どちらにも揺れるため（実測CSVで確認）、外積による除外は行わない
- * - 代わりに、カメラの角度に依存しにくい左右領域・サイズ・位置連続性で反対の手や
- *   背景の小さな手を除外し、反対側へのフォールバックを禁止する
+ * 位置連続性（Nearest-Neighbor）・サイズ制約・左右領域・AI左右ラベル一貫性による演奏手のセレクター
+ * - 机面スレスレのローアングルでは2D外積の符号が反転するため外積は使わず、
+ *   左右領域・サイズ・位置連続性・学習済み handedness（端末非依存）で選別する
+ * - 追従中は中央少し反対側への移動も許容し、未追従時は反対側へのフォールバックを禁止する
  * @param {object} results MediaPipe HandLandmarkerの検出結果
- * @returns {Array<object> | null} 追従対象の演奏手の全21ランドマーク配列（未検出時はnull）
+ * @returns {{ hand: Array<object>, handedness: object | null } | null}
  */
 function selectRightHandLandmarks(results) {
   if (!results || !results.landmarks || results.landmarks.length === 0) {
     return null;
   }
 
-  // 画面端の欠損・遠方の背景の小さな手を除外する
+  const rawHandedness = results.handedness || results.handednesses || [];
   const stableHome = homeHandAnchor && homeHandAnchor.samples >= 10 ? homeHandAnchor : null;
+  const learnedLabel = getLearnedHandedness(stableHome);
+
+  // 画面端の欠損・遠方の背景の小さな手を除外する
   const candidates = [];
   for (let i = 0; i < results.landmarks.length; i++) {
     const hand = results.landmarks[i];
@@ -5180,53 +5241,80 @@ function selectRightHandLandmarks(results) {
     const metrics = measureHandMetrics(hand);
     if (metrics.sizeScore < MIN_PLAYER_HAND_SIZE) continue;
     if (stableHome && metrics.sizeScore < stableHome.size * 0.55) continue;
-    candidates.push({ hand, metrics });
+    const hEntry = rawHandedness[i] && rawHandedness[i][0] ? rawHandedness[i][0] : null;
+    candidates.push({ hand, metrics, handedness: hEntry });
   }
   if (candidates.length === 0) {
     return null;
   }
 
-  // 演奏する手（生カメラ画像で右手＝左側、左手＝右側）の有効領域
-  const isExpectedSide = (wx) => (activeHandSide === "left" ? wx >= 0.35 : wx <= 0.65);
+  // 未追従時の有効領域（生カメラ画像で右手＝左側、左手＝右側）と、追従中の緩やかな許容領域
+  const isAcquireSide = (wx) => (activeHandSide === "left" ? wx >= 0.32 : wx <= 0.68);
+  const isTrackSide = (wx) => (activeHandSide === "left" ? wx >= 0.22 : wx <= 0.78);
+  const isOppositeLearnedHand = (c, minScore) => (
+    Boolean(learnedLabel && c.handedness && c.handedness.score >= minScore && c.handedness.categoryName !== learnedLabel)
+  );
 
   // ========================================================
   // 1. 追従中（lastTrackedWrist が存在する場合）：
   // ========================================================
   if (lastTrackedWrist) {
     let closest = null;
-    let minDistance = Infinity;
+    let bestCost = Infinity;
+    let closestDist = Infinity;
 
     for (let i = 0; i < candidates.length; i++) {
       const c = candidates[i];
       const wrist = c.hand[0];
       const dist = Math.hypot(wrist.x - lastTrackedWrist.x, wrist.y - lastTrackedWrist.y);
-      if (dist < minDistance) {
-        minDistance = dist;
+      if (dist > MAX_WRIST_TRACK_DISTANCE) continue;
+      if (!isTrackSide(wrist.x)) continue;
+      // 複数候補があるときは、学習済み handedness と逆の高確信度候補に大きなペナルティを与える
+      const labelPenalty = isOppositeLearnedHand(c, 0.85) ? 0.25 : 0;
+      const cost = dist + labelPenalty;
+      if (cost < bestCost) {
+        bestCost = cost;
+        closestDist = dist;
         closest = c;
       }
     }
 
-    // 前回の手首位置から画面幅25%以上離れている手・逆領域へ流れた手は採用しない
-    if (!closest || minDistance > MAX_WRIST_TRACK_DISTANCE) {
+    if (!closest || closestDist > MAX_WRIST_TRACK_DISTANCE) {
       return null;
     }
-    if (!isExpectedSide(closest.hand[0].x)) {
+    // 追従中でも反対領域寄りで明確に別手ラベルなら飛び移りとみなして遮断
+    if (!isAcquireSide(closest.hand[0].x) && isOppositeLearnedHand(closest, 0.85)) {
       return null;
     }
 
-    return closest.hand;
+    return { hand: closest.hand, handedness: closest.handedness };
   }
 
   // ========================================================
   // 2. 未追従状態（初回出現時またはロスト後の復帰時）：
   // ========================================================
   // 有効領域内の候補のみを許可する（反対側へのフォールバック禁止）
-  const pool = candidates.filter((c) => isExpectedSide(c.hand[0].x));
+  let pool = candidates.filter((c) => isAcquireSide(c.hand[0].x));
   if (pool.length === 0) {
     return null;
   }
 
-  if (stableHome && isExpectedSide(stableHome.wristX)) {
+  // 学習済み handedness がある場合、反対ラベルの高確信度候補を除外する
+  if (learnedLabel) {
+    const labelMatched = pool.filter((c) => !isOppositeLearnedHand(c, 0.85));
+    if (labelMatched.length > 0) {
+      pool = labelMatched;
+    } else if (stableHome) {
+      // 全候補が明確に反対ラベルかつホーム位置からも離れている場合は別手とみなして拒否
+      const nearHome = pool.filter(
+        (c) => Math.hypot(c.hand[0].x - stableHome.wristX, c.hand[0].y - stableHome.wristY) <= 0.16
+      );
+      if (nearHome.length === 0) return null;
+      pool = nearHome;
+    }
+  }
+
+  if (stableHome && isAcquireSide(stableHome.wristX)) {
     let best = null;
     let bestScore = Infinity;
     for (let i = 0; i < pool.length; i++) {
@@ -5234,13 +5322,14 @@ function selectRightHandLandmarks(results) {
       const dist = Math.hypot(c.hand[0].x - stableHome.wristX, c.hand[0].y - stableHome.wristY);
       if (dist > MAX_HOME_REACQUIRE_DISTANCE) continue;
       const sizePenalty = Math.abs(c.metrics.sizeScore - stableHome.size) / Math.max(stableHome.size, 0.01);
-      const score = dist + sizePenalty * 0.35;
+      const labelPenalty = isOppositeLearnedHand(c, 0.75) ? 0.35 : 0;
+      const score = dist + sizePenalty * 0.35 + labelPenalty;
       if (score < bestScore) {
         bestScore = score;
         best = c;
       }
     }
-    return best ? best.hand : null;
+    return best ? { hand: best.hand, handedness: best.handedness } : null;
   }
 
   // 初回出現時は、右手なら左側（minX）・左手なら右側（maxX）を優先しつつ手前（大きい手）を選ぶ
@@ -5255,7 +5344,7 @@ function selectRightHandLandmarks(results) {
       best = c;
     }
   }
-  return best.hand;
+  return { hand: best.hand, handedness: best.handedness };
 }
 
 /**
@@ -5581,7 +5670,36 @@ function drawRawHandLandmarks(results) {
   const now = performance.now();
 
   // 位置連続性による右手セレクターを実行（左手は完全除外）
-  const selectedRightHand = selectRightHandLandmarks(results);
+  const selected = selectRightHandLandmarks(results);
+  const selectedRightHand = selected ? selected.hand : null;
+  const selectedHandedness = selected ? selected.handedness : null;
+  const totalDetectedRaw = results && results.landmarks ? results.landmarks.length : 0;
+
+  // 動的 numHands 制御：
+  // 1) numHands=1 で別手に吸われて弾かれ続けている場合 → numHands=2 へ一時切替して本物の手を救出
+  // 2) numHands=2 で演奏者の手のみ安定追従、または長時間未検出が続いたら → numHands=1 へ戻してfps回復
+  if (activeNumHands === 1) {
+    if (selectedRightHand === null && totalDetectedRaw > 0) {
+      rejectedRawHandFrames += 1;
+      if (rejectedRawHandFrames >= NUM_HANDS_RESCUE_REJECT_FRAMES) {
+        requestNumHands(2, now);
+      }
+    } else {
+      rejectedRawHandFrames = 0;
+    }
+  } else {
+    if (selectedRightHand !== null && totalDetectedRaw === 1) {
+      singleHandStableFrames += 1;
+      if (singleHandStableFrames >= NUM_HANDS_RETURN_STABLE_FRAMES) {
+        requestNumHands(1, now);
+      }
+    } else {
+      singleHandStableFrames = 0;
+      if (selectedRightHand === null && totalDetectedRaw === 0 && now - rescueModeEnteredAt >= NUM_HANDS_RESCUE_IDLE_TIMEOUT_MS) {
+        requestNumHands(1, now);
+      }
+    }
+  }
   lastSelectedHand = selectedRightHand;
 
   // 手の位置合わせ（起動時の枠表示）と、演奏中の小窓の枠の色
@@ -5650,7 +5768,10 @@ function drawRawHandLandmarks(results) {
   if (res.landmarks) {
     handLostSinceAt = null;
     lastTrackedWrist = { x: res.landmarks[0].x, y: res.landmarks[0].y };
-    updateHomeHandAnchor(selectedRightHand || res.landmarks);
+    // 補間フレームではなく実測フレームでのみ長期ホームアンカー（位置・大きさ・AI左右ラベル）を更新する
+    if (selectedRightHand) {
+      updateHomeHandAnchor(selectedRightHand, selectedHandedness);
+    }
   }
 
   const smoothedLandmarks = res.smoothed;
