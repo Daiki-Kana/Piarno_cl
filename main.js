@@ -67,7 +67,11 @@ const tapDetector = new TapDetector({
   hitLockoutMs: 240,
   dominanceRatio: 0.75,
   thumbScale: 0.68,
-  contactMin: 0.0
+  contactMin: 0.0,
+  landingMode: true,
+  landingVelRatio: 0.0,
+  landingBounceRy: 0.04,
+  landingMaxWaitMs: 250
 });
 let palmMode = false;
 
