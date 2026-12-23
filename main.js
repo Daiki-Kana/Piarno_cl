@@ -2085,7 +2085,7 @@ let lastTrackedWrist = null;
 let homeHandAnchor = null; // { wristX, wristY, size, samples }
 // 完全ロスト開始時刻（一定時間以上見失ったらアンカーを解除して復帰を妨げない）
 let handLostSinceAt = null;
-const HOME_ANCHOR_RESET_MS = 4000;
+const HOME_ANCHOR_RESET_MS = 2500;
 // 平滑化対象指の切り替え検知用（指変更時にスナップ初期化）
 let lastFilteredFingerKey = null;
 const ALL_JOINT_INDICES = Array.from({ length: 21 }, (_, i) => i);
@@ -4552,8 +4552,8 @@ async function initHandLandmarker() {
   for (const modelPath of modelPaths) {
     try {
       // numHands=2 にすると毎フレーム「もう1本の手」を探す重い手のひら検出が走り
-      // 実効fpsが約23fps→14fpsまで低下して打鍵を取りこぼすため、numHands=1 を維持し、
-      // 信頼度閾値を引き上げて背景の手や影への誤検出を根元から抑える
+      // 実効fpsが約23fps→14fpsまで低下して打鍵を取りこぼすため、numHands=1 を維持する。
+      // ローアングルの手を確実に拾うため信頼度閾値は実績のある 0.3/0.3/0.25 に戻す
       handLandmarker = await HandLandmarker.createFromOptions(vision, {
         baseOptions: {
           modelAssetPath: modelPath,
@@ -4561,9 +4561,9 @@ async function initHandLandmarker() {
         },
         runningMode: "VIDEO",
         numHands: 1,
-        minHandDetectionConfidence: 0.5,
-        minHandPresenceConfidence: 0.5,
-        minTrackingConfidence: 0.4
+        minHandDetectionConfidence: 0.3,
+        minHandPresenceConfidence: 0.3,
+        minTrackingConfidence: 0.25
       });
       loaded = true;
       break;
@@ -4577,9 +4577,9 @@ async function initHandLandmarker() {
           },
           runningMode: "VIDEO",
           numHands: 1,
-          minHandDetectionConfidence: 0.5,
-          minHandPresenceConfidence: 0.5,
-          minTrackingConfidence: 0.4
+          minHandDetectionConfidence: 0.3,
+          minHandPresenceConfidence: 0.3,
+          minTrackingConfidence: 0.25
         });
         loaded = true;
         break;
@@ -5096,20 +5096,16 @@ function schedulePredictLoop() {
   }
 }
 
-// 追従時の最大許容移動距離（正規化座標系：画面幅の20%）
+// 追従時の最大許容移動距離（正規化座標系：画面幅の25%）
 // 1フレームで演奏者の手首がこれ以上離れることは稀なため、別手への飛び移りを遮断
-const MAX_WRIST_TRACK_DISTANCE = 0.20;
-
-// ナックル外積の明確な判定閾値（ゼロ近傍の不感帯用）
-const CROSS_RIGHT_THRESHOLD = -0.002;
-const CROSS_LEFT_THRESHOLD = 0.002;
+const MAX_WRIST_TRACK_DISTANCE = 0.25;
 
 // 画面左右端のセーフティ境界（生カメラ画像で x < 0.02 等の極端な欠損フレームのみ除外）
 const MIN_SAFETY_X = 0.02;
 // 背景に映り込む遠方の小さな手を除外するための最小サイズ（正規化座標）
-const MIN_PLAYER_HAND_SIZE = 0.16;
+const MIN_PLAYER_HAND_SIZE = 0.14;
 // ホームアンカー復帰時に許容する最大距離（画面幅に対する割合）
-const MAX_HOME_REACQUIRE_DISTANCE = 0.35;
+const MAX_HOME_REACQUIRE_DISTANCE = 0.38;
 
 /**
  * 21ランドマークから手の大きさ（幅と手首〜中指付け根長）と中心を計算する
@@ -5159,45 +5155,12 @@ function updateHomeHandAnchor(hand) {
  * @param {boolean} isCurrentlyTracked 現在追従中の右手候補（位置が近い）かどうか
  * @returns {boolean} 物理的な右手であれば true、左手であれば false
  */
-function isAnatomicallyExpectedHand(hand, isCurrentlyTracked = false) {
-  if (!hand || hand.length < 21) return false;
-
-  const p0 = hand[0];   // 手首 (WRIST)
-  const p5 = hand[5];   // 人差し指付け根 (INDEX_FINGER_MCP)
-  const p17 = hand[17]; // 小指付け根 (PINKY_MCP)
-
-  const vIndexX = p5.x - p0.x;
-  const vIndexY = p5.y - p0.y;
-  const vPinkyX = p17.x - p0.x;
-  const vPinkyY = p17.y - p0.y;
-
-  // 2D外積（Cross Product）：生カメラ画像で右手は cross < 0、左手は cross > 0
-  const cross = vIndexX * vPinkyY - vIndexY * vPinkyX;
-  const expectLeft = activeHandSide === "left";
-
-  if (expectLeft) {
-    // 明確に左手
-    if (cross > CROSS_LEFT_THRESHOLD) return true;
-    // 明確に右手
-    if (cross < CROSS_RIGHT_THRESHOLD) return false;
-  } else {
-    // 明確に右手
-    if (cross < CROSS_RIGHT_THRESHOLD) return true;
-    // 明確に左手
-    if (cross > CROSS_LEFT_THRESHOLD) return false;
-  }
-
-  // ゼロ近傍の不感帯（ローアングルでの揺らぎ）：
-  // 追従中であれば打鍵時の指屈伸によるブレとみなして判定を維持する
-  if (isCurrentlyTracked) return true;
-  return expectLeft ? cross > 0 : cross < 0;
-}
-
 /**
- * 位置連続性（Nearest-Neighbor）・サイズ制約・ナックル外積による演奏手のセレクター
- * - 反対の手・背景の小さな手を除外し、反対側へのフォールバックを禁止する
- * - 追従中は前回手首位置から画面幅20%以上のジャンプを遮断する
- * - 演奏する手が画面外へ消えた場合は別の手に乗り換えず待機（null返却）する
+ * 位置連続性（Nearest-Neighbor）・サイズ制約・左右領域による演奏手のセレクター
+ * - 机面スレスレのローアングルでは手首〜ナックルのY方向が反転し2D外積の符号が
+ *   右手でも正負どちらにも揺れるため（実測CSVで確認）、外積による除外は行わない
+ * - 代わりに、カメラの角度に依存しにくい左右領域・サイズ・位置連続性で反対の手や
+ *   背景の小さな手を除外し、反対側へのフォールバックを禁止する
  * @param {object} results MediaPipe HandLandmarkerの検出結果
  * @returns {Array<object> | null} 追従対象の演奏手の全21ランドマーク配列（未検出時はnull）
  */
@@ -5216,7 +5179,7 @@ function selectRightHandLandmarks(results) {
     if (wx < MIN_SAFETY_X || wx > 1 - MIN_SAFETY_X) continue;
     const metrics = measureHandMetrics(hand);
     if (metrics.sizeScore < MIN_PLAYER_HAND_SIZE) continue;
-    if (stableHome && metrics.sizeScore < stableHome.size * 0.65) continue;
+    if (stableHome && metrics.sizeScore < stableHome.size * 0.55) continue;
     candidates.push({ hand, metrics });
   }
   if (candidates.length === 0) {
@@ -5243,12 +5206,8 @@ function selectRightHandLandmarks(results) {
       }
     }
 
-    // 前回の手首位置から画面幅20%以上離れている手は採用しない（別手への飛び移りを遮断）
+    // 前回の手首位置から画面幅25%以上離れている手・逆領域へ流れた手は採用しない
     if (!closest || minDistance > MAX_WRIST_TRACK_DISTANCE) {
-      return null;
-    }
-    // 追従中でも反対側の手と明確に判定された手・逆領域へ流れた手は弾く
-    if (!isAnatomicallyExpectedHand(closest.hand, true)) {
       return null;
     }
     if (!isExpectedSide(closest.hand[0].x)) {
@@ -5261,10 +5220,8 @@ function selectRightHandLandmarks(results) {
   // ========================================================
   // 2. 未追従状態（初回出現時またはロスト後の復帰時）：
   // ========================================================
-  // 有効領域かつ解剖学的左右判定を満たす候補のみを許可する（反対側へのフォールバック禁止）
-  const pool = candidates.filter(
-    (c) => isExpectedSide(c.hand[0].x) && isAnatomicallyExpectedHand(c.hand, false)
-  );
+  // 有効領域内の候補のみを許可する（反対側へのフォールバック禁止）
+  const pool = candidates.filter((c) => isExpectedSide(c.hand[0].x));
   if (pool.length === 0) {
     return null;
   }
