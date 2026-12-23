@@ -1,0 +1,129 @@
+{
+  "title": "七つの子",
+  "language": "ja",
+  "ticks_per_beat": 480,
+  "granularity": "line",
+  "track": "main_melody:acoustic_grand_piano",
+  "lines": [
+    {
+      "text": "烏 なぜ啼くの",
+      "start_tick": 11520,
+      "end_tick": 15283,
+      "main_melody_notes": [
+        0,
+        8
+      ],
+      "note_count": 9
+    },
+    {
+      "text": "烏は山に",
+      "start_tick": 15360,
+      "end_tick": 18605,
+      "main_melody_notes": [
+        9,
+        15
+      ],
+      "note_count": 7
+    },
+    {
+      "text": "可愛い七つの",
+      "start_tick": 19200,
+      "end_tick": 23002,
+      "main_melody_notes": [
+        16,
+        24
+      ],
+      "note_count": 9
+    },
+    {
+      "text": "子があるからよ",
+      "start_tick": 23040,
+      "end_tick": 26285,
+      "main_melody_notes": [
+        25,
+        31
+      ],
+      "note_count": 7
+    },
+    {
+      "text": "可愛 可愛と",
+      "start_tick": 26880,
+      "end_tick": 30682,
+      "main_melody_notes": [
+        32,
+        38
+      ],
+      "note_count": 7
+    },
+    {
+      "text": "烏は啼くの",
+      "start_tick": 30720,
+      "end_tick": 34483,
+      "main_melody_notes": [
+        39,
+        45
+      ],
+      "note_count": 7
+    },
+    {
+      "text": "可愛 可愛と",
+      "start_tick": 34560,
+      "end_tick": 38362,
+      "main_melody_notes": [
+        46,
+        52
+      ],
+      "note_count": 7
+    },
+    {
+      "text": "啼くんだよ",
+      "start_tick": 38400,
+      "end_tick": 41645,
+      "main_melody_notes": [
+        53,
+        57
+      ],
+      "note_count": 5
+    },
+    {
+      "text": "山の古巣へ",
+      "start_tick": 42240,
+      "end_tick": 46003,
+      "main_melody_notes": [
+        58,
+        66
+      ],
+      "note_count": 9
+    },
+    {
+      "text": "行って見て御覧",
+      "start_tick": 46080,
+      "end_tick": 49325,
+      "main_melody_notes": [
+        67,
+        73
+      ],
+      "note_count": 7
+    },
+    {
+      "text": "丸い眼をした",
+      "start_tick": 49920,
+      "end_tick": 53722,
+      "main_melody_notes": [
+        74,
+        82
+      ],
+      "note_count": 9
+    },
+    {
+      "text": "いい子だよ",
+      "start_tick": 53760,
+      "end_tick": 57005,
+      "main_melody_notes": [
+        83,
+        89
+      ],
+      "note_count": 7
+    }
+  ]
+}

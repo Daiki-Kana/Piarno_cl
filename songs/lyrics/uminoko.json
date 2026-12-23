@@ -1,0 +1,49 @@
+{
+  "title": "われは海の子",
+  "language": "ja",
+  "ticks_per_beat": 480,
+  "granularity": "line",
+  "track": "main_melody:acoustic_grand_piano",
+  "lines": [
+    {
+      "text": "われは海の子 白波の",
+      "start_tick": 11520,
+      "end_tick": 18605,
+      "main_melody_notes": [
+        0,
+        11
+      ],
+      "note_count": 12
+    },
+    {
+      "text": "さわぐ磯辺の 松原に",
+      "start_tick": 19200,
+      "end_tick": 26285,
+      "main_melody_notes": [
+        12,
+        24
+      ],
+      "note_count": 13
+    },
+    {
+      "text": "煙たなびく とまやこそ",
+      "start_tick": 26880,
+      "end_tick": 33965,
+      "main_melody_notes": [
+        25,
+        36
+      ],
+      "note_count": 12
+    },
+    {
+      "text": "わがなつかしき すみかなれ",
+      "start_tick": 34560,
+      "end_tick": 41645,
+      "main_melody_notes": [
+        37,
+        49
+      ],
+      "note_count": 13
+    }
+  ]
+}

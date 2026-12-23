@@ -1,0 +1,69 @@
+{
+  "title": "虫のこえ",
+  "language": "ja",
+  "ticks_per_beat": 480,
+  "granularity": "line",
+  "track": "main_melody:acoustic_grand_piano",
+  "lines": [
+    {
+      "text": "あれ 松虫が 鳴いている",
+      "start_tick": 7680,
+      "end_tick": 11002,
+      "main_melody_notes": [
+        0,
+        11
+      ],
+      "note_count": 12
+    },
+    {
+      "text": "ちんちろ ちんちろ ちんちろりん",
+      "start_tick": 11520,
+      "end_tick": 13402,
+      "main_melody_notes": [
+        12,
+        18
+      ],
+      "note_count": 7
+    },
+    {
+      "text": "あれ 鈴虫も 鳴き出した",
+      "start_tick": 13440,
+      "end_tick": 16762,
+      "main_melody_notes": [
+        19,
+        30
+      ],
+      "note_count": 12
+    },
+    {
+      "text": "りんりんりんりん りいんりん",
+      "start_tick": 17280,
+      "end_tick": 19162,
+      "main_melody_notes": [
+        31,
+        37
+      ],
+      "note_count": 7
+    },
+    {
+      "text": "秋の夜長を 鳴きとおす",
+      "start_tick": 19200,
+      "end_tick": 22522,
+      "main_melody_notes": [
+        38,
+        49
+      ],
+      "note_count": 12
+    },
+    {
+      "text": "ああ おもしろい 虫のこえ",
+      "start_tick": 23040,
+      "end_tick": 26362,
+      "main_melody_notes": [
+        50,
+        60
+      ],
+      "note_count": 11
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "title": "赤とんぼ",
+  "language": "ja",
+  "ticks_per_beat": 480,
+  "granularity": "line",
+  "track": "main_melody:acoustic_grand_piano",
+  "lines": [
+    {
+      "text": "夕焼小焼の 赤とんぼ",
+      "start_tick": 8640,
+      "end_tick": 19603,
+      "main_melody_notes": [
+        0,
+        30
+      ],
+      "note_count": 31
+    },
+    {
+      "text": "負われて見たのは いつの日か",
+      "start_tick": 20160,
+      "end_tick": 31123,
+      "main_melody_notes": [
+        31,
+        61
+      ],
+      "note_count": 31
+    }
+  ]
+}

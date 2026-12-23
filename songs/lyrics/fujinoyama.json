@@ -1,0 +1,49 @@
+{
+  "title": "ふじの山",
+  "language": "ja",
+  "ticks_per_beat": 480,
+  "granularity": "line",
+  "track": "main_melody:acoustic_grand_piano",
+  "lines": [
+    {
+      "text": "あたまを雲の 上に出し",
+      "start_tick": 11520,
+      "end_tick": 18605,
+      "main_melody_notes": [
+        0,
+        13
+      ],
+      "note_count": 14
+    },
+    {
+      "text": "四方の山を 見おろして",
+      "start_tick": 19200,
+      "end_tick": 26726,
+      "main_melody_notes": [
+        14,
+        28
+      ],
+      "note_count": 15
+    },
+    {
+      "text": "かみなりさまを 下に聞く",
+      "start_tick": 26880,
+      "end_tick": 34541,
+      "main_melody_notes": [
+        29,
+        44
+      ],
+      "note_count": 16
+    },
+    {
+      "text": "富士は日本一の 山",
+      "start_tick": 34560,
+      "end_tick": 42086,
+      "main_melody_notes": [
+        45,
+        56
+      ],
+      "note_count": 12
+    }
+  ]
+}

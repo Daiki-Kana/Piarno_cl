@@ -1,0 +1,49 @@
+{
+  "title": "仰げば尊し",
+  "language": "ja",
+  "ticks_per_beat": 480,
+  "granularity": "line",
+  "track": "main_melody:acoustic_grand_piano",
+  "lines": [
+    {
+      "text": "仰げば尊し わが師の恩",
+      "start_tick": 4080,
+      "end_tick": 8621,
+      "main_melody_notes": [
+        0,
+        12
+      ],
+      "note_count": 13
+    },
+    {
+      "text": "教えの庭にも はや幾年",
+      "start_tick": 8640,
+      "end_tick": 14381,
+      "main_melody_notes": [
+        13,
+        26
+      ],
+      "note_count": 14
+    },
+    {
+      "text": "思えばいと疾し この年月",
+      "start_tick": 14400,
+      "end_tick": 20141,
+      "main_melody_notes": [
+        27,
+        40
+      ],
+      "note_count": 14
+    },
+    {
+      "text": "今こそ別れめ いざさらば",
+      "start_tick": 20160,
+      "end_tick": 27024,
+      "main_melody_notes": [
+        41,
+        55
+      ],
+      "note_count": 15
+    }
+  ]
+}

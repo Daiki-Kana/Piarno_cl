@@ -1,0 +1,49 @@
+{
+  "title": "どんぐりころころ",
+  "language": "ja",
+  "ticks_per_beat": 480,
+  "granularity": "line",
+  "track": "main_melody:acoustic_grand_piano",
+  "lines": [
+    {
+      "text": "どんぐりころころ どんぶりこ",
+      "start_tick": 5760,
+      "end_tick": 9120,
+      "main_melody_notes": [
+        0,
+        10
+      ],
+      "note_count": 11
+    },
+    {
+      "text": "お池にはまって さあ大変",
+      "start_tick": 9600,
+      "end_tick": 12922,
+      "main_melody_notes": [
+        11,
+        21
+      ],
+      "note_count": 11
+    },
+    {
+      "text": "どじょうが出て来て こんにちは",
+      "start_tick": 13440,
+      "end_tick": 16800,
+      "main_melody_notes": [
+        22,
+        33
+      ],
+      "note_count": 12
+    },
+    {
+      "text": "坊ちゃん一緒に 遊びましょう",
+      "start_tick": 17280,
+      "end_tick": 21043,
+      "main_melody_notes": [
+        34,
+        43
+      ],
+      "note_count": 10
+    }
+  ]
+}

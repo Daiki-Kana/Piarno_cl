@@ -1,0 +1,69 @@
+{
+  "title": "きよしこの夜",
+  "language": "en",
+  "ticks_per_beat": 480,
+  "granularity": "line",
+  "track": "main_melody:acoustic_grand_piano",
+  "lines": [
+    {
+      "text": "Silent night, holy night",
+      "start_tick": 8640,
+      "end_tick": 14285,
+      "main_melody_notes": [
+        0,
+        7
+      ],
+      "note_count": 8
+    },
+    {
+      "text": "All is calm, all is bright",
+      "start_tick": 14400,
+      "end_tick": 20045,
+      "main_melody_notes": [
+        8,
+        13
+      ],
+      "note_count": 6
+    },
+    {
+      "text": "Round yon Virgin Mother and Child",
+      "start_tick": 20160,
+      "end_tick": 25805,
+      "main_melody_notes": [
+        14,
+        22
+      ],
+      "note_count": 9
+    },
+    {
+      "text": "Holy Infant so tender and mild",
+      "start_tick": 25920,
+      "end_tick": 31565,
+      "main_melody_notes": [
+        23,
+        31
+      ],
+      "note_count": 9
+    },
+    {
+      "text": "Sleep in heavenly peace",
+      "start_tick": 31680,
+      "end_tick": 37325,
+      "main_melody_notes": [
+        32,
+        38
+      ],
+      "note_count": 7
+    },
+    {
+      "text": "Sleep in heavenly peace",
+      "start_tick": 37440,
+      "end_tick": 41645,
+      "main_melody_notes": [
+        39,
+        45
+      ],
+      "note_count": 7
+    }
+  ]
+}

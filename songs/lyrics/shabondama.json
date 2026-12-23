@@ -1,0 +1,69 @@
+{
+  "title": "しゃぼん玉",
+  "language": "ja",
+  "ticks_per_beat": 480,
+  "granularity": "line",
+  "track": "main_melody:acoustic_grand_piano",
+  "lines": [
+    {
+      "text": "しゃぼん玉 とんだ",
+      "start_tick": 11520,
+      "end_tick": 15283,
+      "main_melody_notes": [
+        0,
+        6
+      ],
+      "note_count": 7
+    },
+    {
+      "text": "屋根までとんだ",
+      "start_tick": 15360,
+      "end_tick": 18682,
+      "main_melody_notes": [
+        7,
+        13
+      ],
+      "note_count": 7
+    },
+    {
+      "text": "屋根までとんで",
+      "start_tick": 19200,
+      "end_tick": 22522,
+      "main_melody_notes": [
+        14,
+        20
+      ],
+      "note_count": 7
+    },
+    {
+      "text": "こわれて消えた",
+      "start_tick": 23040,
+      "end_tick": 26362,
+      "main_melody_notes": [
+        21,
+        27
+      ],
+      "note_count": 7
+    },
+    {
+      "text": "風々吹くな",
+      "start_tick": 26880,
+      "end_tick": 30202,
+      "main_melody_notes": [
+        28,
+        34
+      ],
+      "note_count": 7
+    },
+    {
+      "text": "しゃぼん玉とばそ",
+      "start_tick": 30720,
+      "end_tick": 34483,
+      "main_melody_notes": [
+        35,
+        42
+      ],
+      "note_count": 8
+    }
+  ]
+}
