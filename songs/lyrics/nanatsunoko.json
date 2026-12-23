@@ -375,13 +375,13 @@
    "index": 60,
    "start_tick": 42960,
    "end_tick": 43181,
-   "syllable": "の"
+   "syllable": "ー"
   },
   {
    "index": 61,
    "start_tick": 43200,
    "end_tick": 44083,
-   "syllable": "ー"
+   "syllable": "の"
   },
   {
    "index": 62,
@@ -719,8 +719,8 @@
    "syllables": [
     "や",
     "ま",
-    "の",
     "ー",
+    "の",
     "ふ",
     "る",
     "す",

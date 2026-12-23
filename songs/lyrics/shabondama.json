@@ -231,43 +231,43 @@
    "index": 36,
    "start_tick": 31200,
    "end_tick": 31421,
-   "syllable": "ぼん"
+   "syllable": "ぼ"
   },
   {
    "index": 37,
    "start_tick": 31440,
    "end_tick": 31661,
-   "syllable": "だ"
+   "syllable": "ん"
   },
   {
    "index": 38,
    "start_tick": 31680,
    "end_tick": 32122,
-   "syllable": "ま"
+   "syllable": "だ"
   },
   {
    "index": 39,
    "start_tick": 32160,
    "end_tick": 32602,
-   "syllable": "と"
+   "syllable": "ま"
   },
   {
    "index": 40,
    "start_tick": 32640,
    "end_tick": 33082,
-   "syllable": "ば"
+   "syllable": "と"
   },
   {
    "index": 41,
    "start_tick": 33120,
    "end_tick": 33562,
-   "syllable": "そ"
+   "syllable": "ば"
   },
   {
    "index": 42,
    "start_tick": 33600,
    "end_tick": 34483,
-   "syllable": "ー"
+   "syllable": "そ"
   }
  ],
  "lines": [
@@ -377,13 +377,13 @@
    "note_count": 8,
    "syllables": [
     "しゃ",
-    "ぼん",
+    "ぼ",
+    "ん",
     "だ",
     "ま",
     "と",
     "ば",
-    "そ",
-    "ー"
+    "そ"
    ]
   }
  ]

@@ -4,7 +4,7 @@
  "ticks_per_beat": 480,
  "granularity": "note",
  "track": "main_melody:acoustic_grand_piano",
- "alignment_note": "伸ばし棒の位置は推定。",
+ "alignment_note": "1文字1ノーツ（Sora指定の割り当て）。1行目最後の長い音は「ー」、3行目の最後の短い2音（次の行へのつなぎ）は歌詞なし。",
  "intro": {
   "note": "main_melody より前の部分。自動演奏のみでノーツは出さない",
   "start_tick": 3840,
@@ -52,13 +52,13 @@
    "index": 6,
    "start_tick": 14160,
    "end_tick": 14381,
-   "syllable": "の"
+   "syllable": "ー"
   },
   {
    "index": 7,
    "start_tick": 14400,
    "end_tick": 15283,
-   "syllable": "ー"
+   "syllable": "の"
   },
   {
    "index": 8,
@@ -130,49 +130,49 @@
    "index": 19,
    "start_tick": 21840,
    "end_tick": 22061,
-   "syllable": "ま"
+   "syllable": "ー"
   },
   {
    "index": 20,
    "start_tick": 22080,
    "end_tick": 22522,
-   "syllable": "を"
+   "syllable": "ま"
   },
   {
    "index": 21,
    "start_tick": 22560,
    "end_tick": 23002,
-   "syllable": "み"
+   "syllable": "を"
   },
   {
    "index": 22,
    "start_tick": 23040,
    "end_tick": 23702,
-   "syllable": "お"
+   "syllable": "み"
   },
   {
    "index": 23,
    "start_tick": 23760,
    "end_tick": 23981,
-   "syllable": "ろ"
+   "syllable": "お"
   },
   {
    "index": 24,
    "start_tick": 24000,
    "end_tick": 24221,
-   "syllable": "し"
+   "syllable": "ろ"
   },
   {
    "index": 25,
    "start_tick": 24240,
    "end_tick": 24461,
-   "syllable": "て"
+   "syllable": "ー"
   },
   {
    "index": 26,
    "start_tick": 24480,
    "end_tick": 24701,
-   "syllable": "ー"
+   "syllable": "し"
   },
   {
    "index": 27,
@@ -184,7 +184,7 @@
    "index": 28,
    "start_tick": 24960,
    "end_tick": 26726,
-   "syllable": "ー"
+   "syllable": "て"
   },
   {
    "index": 29,
@@ -220,25 +220,25 @@
    "index": 34,
    "start_tick": 29040,
    "end_tick": 29261,
-   "syllable": "ま"
+   "syllable": "ー"
   },
   {
    "index": 35,
    "start_tick": 29280,
    "end_tick": 29501,
-   "syllable": "を"
+   "syllable": "ま"
   },
   {
    "index": 36,
    "start_tick": 29520,
    "end_tick": 29741,
-   "syllable": "_"
+   "syllable": "ー"
   },
   {
    "index": 37,
    "start_tick": 29760,
    "end_tick": 30643,
-   "syllable": "ー"
+   "syllable": "を"
   },
   {
    "index": 38,
@@ -274,13 +274,13 @@
    "index": 43,
    "start_tick": 34080,
    "end_tick": 34301,
-   "syllable": "_"
+   "syllable": ""
   },
   {
    "index": 44,
    "start_tick": 34320,
    "end_tick": 34541,
-   "syllable": "_"
+   "syllable": ""
   },
   {
    "index": 45,
@@ -304,60 +304,60 @@
    "index": 48,
    "start_tick": 36480,
    "end_tick": 37142,
-   "syllable": "にっ"
+   "syllable": "に"
   },
   {
    "index": 49,
    "start_tick": 37200,
    "end_tick": 37421,
-   "syllable": "ぽ"
+   "syllable": "っ"
   },
   {
    "index": 50,
    "start_tick": 37440,
    "end_tick": 37882,
-   "syllable": "ん"
+   "syllable": "ぽ"
   },
   {
    "index": 51,
    "start_tick": 37920,
    "end_tick": 38362,
-   "syllable": "い"
+   "syllable": "ん"
   },
   {
    "index": 52,
    "start_tick": 38400,
    "end_tick": 38842,
-   "syllable": "ち"
+   "syllable": "い"
   },
   {
    "index": 53,
    "start_tick": 38880,
    "end_tick": 39322,
-   "syllable": "の"
+   "syllable": "ち"
   },
   {
    "index": 54,
    "start_tick": 39360,
    "end_tick": 40022,
-   "syllable": "や"
+   "syllable": "の"
   },
   {
    "index": 55,
    "start_tick": 40080,
    "end_tick": 40301,
-   "syllable": "ま"
+   "syllable": "や"
   },
   {
    "index": 56,
    "start_tick": 40320,
    "end_tick": 42086,
-   "syllable": "ー"
+   "syllable": "ま"
   }
  ],
  "lines": [
   {
-   "text": "あたまを雲の 上に出し",
+   "text": "あたまをくものうえにだし",
    "start_tick": 11520,
    "end_tick": 18605,
    "main_melody_notes": [
@@ -372,8 +372,8 @@
     "を",
     "く",
     "も",
-    "の",
     "ー",
+    "の",
     "う",
     "え",
     "に",
@@ -383,7 +383,7 @@
    ]
   },
   {
-   "text": "四方の山を 見おろして",
+   "text": "しほうのやまをみおろして",
    "start_tick": 19200,
    "end_tick": 26726,
    "main_melody_notes": [
@@ -397,20 +397,20 @@
     "う",
     "の",
     "や",
+    "ー",
     "ま",
     "を",
     "み",
     "お",
     "ろ",
+    "ー",
     "し",
-    "て",
     "ー",
-    "ー",
-    "ー"
+    "て"
    ]
   },
   {
-   "text": "かみなりさまを 下に聞く",
+   "text": "かみなりさまをしたにきく",
    "start_tick": 26880,
    "end_tick": 34541,
    "main_melody_notes": [
@@ -424,21 +424,21 @@
     "な",
     "り",
     "さ",
-    "ま",
-    "を",
-    "_",
     "ー",
+    "ま",
+    "ー",
+    "を",
     "し",
     "た",
     "に",
     "き",
     "く",
-    "_",
-    "_"
+    "",
+    ""
    ]
   },
   {
-   "text": "富士は日本一の 山",
+   "text": "ふじはにっぽんいちのやま",
    "start_tick": 34560,
    "end_tick": 42086,
    "main_melody_notes": [
@@ -450,15 +450,15 @@
     "ふ",
     "じ",
     "は",
-    "にっ",
+    "に",
+    "っ",
     "ぽ",
     "ん",
     "い",
     "ち",
     "の",
     "や",
-    "ま",
-    "ー"
+    "ま"
    ]
   }
  ]
