@@ -4009,9 +4009,39 @@ function runSplash() {
 // ==========================================================================
 // 曲選択メニューでのプレビュー自動再生（中央拡大中の曲をループ再生）
 // ==========================================================================
+const MENU_PREVIEW_MUTE_KEY = "piarno.menuPreviewMuted";
+const MENU_PREVIEW_VOL_SCALE = 0.38;
 let menuPreviewToken = 0;
 let menuPreviewSongId = null;
 let menuPreviewTimers = [];
+let menuPreviewMuted = (() => {
+  try {
+    return localStorage.getItem(MENU_PREVIEW_MUTE_KEY) === "1";
+  } catch {
+    return false;
+  }
+})();
+
+function updateMenuPreviewMuteUI() {
+  const btn = document.getElementById("start-preview-mute-btn");
+  if (!btn) return;
+  btn.setAttribute("aria-pressed", menuPreviewMuted ? "true" : "false");
+  btn.setAttribute("aria-label", menuPreviewMuted ? "Unmute preview" : "Mute preview");
+}
+
+function setMenuPreviewMuted(muted) {
+  menuPreviewMuted = Boolean(muted);
+  try {
+    localStorage.setItem(MENU_PREVIEW_MUTE_KEY, menuPreviewMuted ? "1" : "0");
+  } catch {}
+  updateMenuPreviewMuteUI();
+  if (menuPreviewMuted) {
+    stopMenuPreview(true);
+  } else if (startModal && !startModal.classList.contains("hidden") && !playMode && !isStartingPlay) {
+    ensureAudioContext();
+    startMenuPreview(selectedStartSongId, 120);
+  }
+}
 
 function stopMenuPreview(releaseAudio = true) {
   menuPreviewToken++;
@@ -4024,11 +4054,11 @@ function stopMenuPreview(releaseAudio = true) {
 }
 
 function playPreviewStep(target, song) {
-  if (!target || !song) return;
+  if (!target || !song || menuPreviewMuted) return;
   const secPerEighth = 60 / (song.bpm || 90) / 2;
   const now = Tone.now();
   const ins = song.instruments;
-  const volScale = 0.72;
+  const volScale = MENU_PREVIEW_VOL_SCALE;
 
   if (ins) {
     const melodySec = Math.min(4, Math.max(0.25, target.durSec ?? ((target.dur || 2) * secPerEighth)));
@@ -4062,7 +4092,10 @@ function playPreviewStep(target, song) {
 }
 
 async function startMenuPreview(songId, delayMs = 700) {
-  if (document.hidden || !startModal || startModal.classList.contains("hidden") || playMode || isStartingPlay) return;
+  if (menuPreviewMuted || document.hidden || !startModal || startModal.classList.contains("hidden") || playMode || isStartingPlay) {
+    if (menuPreviewMuted) stopMenuPreview(true);
+    return;
+  }
   const song = SONGS[songId];
   if (!song || song.free || !Array.isArray(song.sequence) || song.sequence.length === 0) {
     stopMenuPreview(true);
@@ -4116,8 +4149,8 @@ async function startMenuPreview(songId, delayMs = 700) {
         const offsetMs = Math.max(0, Math.round((a.offsetSec ?? (a.offset * secPerEighth)) * 1000));
         const durSec = Math.min(8, Math.max(0.08, a.durSec ?? (a.dur * secPerEighth)));
         const id = setTimeout(() => {
-          if (token !== menuPreviewToken || !startModal || startModal.classList.contains("hidden") || playMode) return;
-          playOn(a.inst || chordInst, a.note, durSec, Tone.now(), CHORD_VELOCITY * 0.72);
+          if (menuPreviewMuted || token !== menuPreviewToken || !startModal || startModal.classList.contains("hidden") || playMode) return;
+          playOn(a.inst || chordInst, a.note, durSec, Tone.now(), CHORD_VELOCITY * MENU_PREVIEW_VOL_SCALE);
         }, offsetMs);
         menuPreviewTimers.push(id);
       });
@@ -4331,9 +4364,25 @@ function setupStartModal() {
     }
   });
 
+  // メニュープレビュー消音切替ボタンの初期化とクリック処理
+  updateMenuPreviewMuteUI();
+  const startPreviewMuteBtn = document.getElementById("start-preview-mute-btn");
+  if (startPreviewMuteBtn) {
+    startPreviewMuteBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      ensureAudioContext();
+      const willMute = !menuPreviewMuted;
+      if (!willMute && Tone.context.state !== "running") {
+        Tone.start().then(() => setMenuPreviewMuted(false)).catch(() => setMenuPreviewMuted(false));
+        return;
+      }
+      setMenuPreviewMuted(willMute);
+    });
+  }
+
   // 音声コンテキストが running になった瞬間にプレビューを自動開始する
   Tone.getContext().on("statechange", (state) => {
-    if (state === "running" && startModal && !startModal.classList.contains("hidden") && !playMode && !isStartingPlay && !menuPreviewSongId) {
+    if (state === "running" && !menuPreviewMuted && startModal && !startModal.classList.contains("hidden") && !playMode && !isStartingPlay && !menuPreviewSongId) {
       startMenuPreview(selectedStartSongId);
     }
   });
@@ -4341,14 +4390,15 @@ function setupStartModal() {
   // 画面のどこをタップ／操作しても音声コンテキストを有効化し、プレビュー開始する
   const unlockAndPreview = (e) => {
     if (!startModal || startModal.classList.contains("hidden") || isStartingPlay) return;
-    if (e && e.target && e.target.closest && e.target.closest("#start-play-btn")) return;
+    if (e && e.target && e.target.closest && (e.target.closest("#start-play-btn") || e.target.closest("#start-preview-mute-btn"))) return;
+    if (menuPreviewMuted) return;
     ensureAudioContext();
     if (Tone.context.state === "running") {
       if (!menuPreviewSongId) startMenuPreview(selectedStartSongId);
       return;
     }
     Tone.start().then(() => {
-      if (Tone.context.state === "running" && !startModal.classList.contains("hidden") && !playMode && !isStartingPlay && !menuPreviewSongId) {
+      if (Tone.context.state === "running" && !menuPreviewMuted && !startModal.classList.contains("hidden") && !playMode && !isStartingPlay && !menuPreviewSongId) {
         startMenuPreview(selectedStartSongId);
       }
     }).catch(() => {});

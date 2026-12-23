@@ -1363,8 +1363,57 @@ body.finger-number-mode .finger-num-label {
   min-height: 56px;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
+  gap: 12px;
   padding: 16px 62px 10px 6px;
+}
+
+/* メニュープレビュー音の消音切替ボタン（ボーダーレス・アイコンのみ） */
+.start-preview-mute-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  outline: none;
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.16s ease;
+}
+
+.start-preview-mute-btn:hover {
+  background-color: rgba(255, 255, 255, 0.24);
+}
+
+.start-preview-mute-btn:active {
+  transform: scale(0.92);
+}
+
+.start-preview-mute-btn:focus-visible {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45);
+}
+
+.start-preview-mute-btn .icon-sound-off {
+  display: none;
+}
+
+.start-preview-mute-btn[aria-pressed="true"] {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.56);
+}
+
+.start-preview-mute-btn[aria-pressed="true"] .icon-sound-on {
+  display: none;
+}
+
+.start-preview-mute-btn[aria-pressed="true"] .icon-sound-off {
+  display: block;
 }
 
 .start-title {
