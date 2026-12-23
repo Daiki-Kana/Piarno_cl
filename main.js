@@ -58,14 +58,14 @@ import {
 } from "./dataset-capture.js";
 
 const TAP_SENSITIVITY_PRESETS = {
-  high:   { strokeOnsetRy: 0.13, strokeMinVelocity: 0.9, tipStrokeMin: 0.09, tipSpeedMin: 1.7 },
-  normal: { strokeOnsetRy: 0.15, strokeMinVelocity: 1.1, tipStrokeMin: 0.11, tipSpeedMin: 2.0 },
-  low:    { strokeOnsetRy: 0.20, strokeMinVelocity: 1.5, tipStrokeMin: 0.15, tipSpeedMin: 2.8 }
+  high:   { strokeOnsetRy: 0.18, strokeMinVelocity: 1.4, tipStrokeMin: 0.14, tipSpeedMin: 2.6 },
+  normal: { strokeOnsetRy: 0.24, strokeMinVelocity: 2.2, tipStrokeMin: 0.18, tipSpeedMin: 3.2 },
+  low:    { strokeOnsetRy: 0.30, strokeMinVelocity: 2.8, tipStrokeMin: 0.20, tipSpeedMin: 3.8 }
 };
 const tapDetector = new TapDetector({
   ...TAP_SENSITIVITY_PRESETS.normal,
-  hitLockoutMs: 200,
-  dominanceRatio: 0.5,
+  hitLockoutMs: 240,
+  dominanceRatio: 0.75,
   thumbScale: 0.68,
   contactMin: 0.0
 });
