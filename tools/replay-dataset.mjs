@@ -23,7 +23,7 @@ import { FINGER_CONFIGS } from "../finger-config.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATASET_DIR = path.join(ROOT, "public", "dataset");
-const RECORDINGS_DIR = path.join(DATASET_DIR, "recordings");
+const RECORDINGS_DIR = path.join(ROOT, "recordings");
 const BASELINE_PATH = path.join(ROOT, "tools", "replay-baseline.json");
 
 // 旧形式の録画時の Canvas サイズ（座標の最大値から 1280x720 と推定）。基準長 L の下限にのみ影響する
