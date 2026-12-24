@@ -139,6 +139,21 @@ let audioCtx = null;
 let tapCount = 0;
 let pianoSampler = null;
 let isSamplerLoaded = false;
+let pianoSamplerReadyPromise = null;
+let resolvePianoSamplerReady = null;
+
+/**
+ * ピアノサンプラー（＋ホール残響）の読み込み完了を待つ（オフライン等で固まらないようタイムアウト付き）
+ * @param {number} timeoutMs
+ */
+function waitForPianoSampler(timeoutMs = 8000) {
+  if (isSamplerLoaded) return Promise.resolve(true);
+  if (!pianoSamplerReadyPromise) return Promise.resolve(false);
+  return Promise.race([
+    pianoSamplerReadyPromise.then(() => isSamplerLoaded),
+    new Promise((resolve) => setTimeout(() => resolve(isSamplerLoaded), timeoutMs))
+  ]);
+}
 
 // 周波数（Hz）からノート名への高精度マッピング（自然な中央オクターブ C4〜G4 を右手メロディ、低音 G2〜B3 を自動伴奏に設定）
 const FREQ_TO_NOTE_MAP = {
@@ -192,7 +207,26 @@ function noteNameToFreq(name) {
  * Tone.js Salamander Grand Piano 音源サンプラーの初期化
  */
 function initPianoSampler() {
+  pianoSamplerReadyPromise = new Promise((resolve) => {
+    resolvePianoSamplerReady = resolve;
+  });
   try {
+    const reverb = new Tone.Reverb({ decay: 2.8, preDelay: 0.012, wet: 0.24 });
+    let samplerDone = false;
+    let reverbDone = false;
+    const finishIfReady = () => {
+      if (samplerDone && reverbDone && resolvePianoSamplerReady) {
+        resolvePianoSamplerReady();
+        resolvePianoSamplerReady = null;
+      }
+    };
+    reverb.ready
+      .catch(() => {})
+      .finally(() => {
+        reverbDone = true;
+        finishIfReady();
+      });
+
     pianoSampler = new Tone.Sampler({
       urls: {
         A0: "A0.mp3",
@@ -231,17 +265,26 @@ function initPianoSampler() {
       baseUrl: "https://tonejs.github.io/audio/salamander/",
       onload: () => {
         isSamplerLoaded = true;
+        samplerDone = true;
+        finishIfReady();
         console.log("[AUDIO] Salamander Grand Piano サンプル音源のロードが完了しました");
+      },
+      onerror: () => {
+        samplerDone = true;
+        finishIfReady();
       }
     });
 
     // 余韻づくり：ピアノ → ホール残響（Reverb） → 音割れ防止（Compressor/Limiter） → 出力
-    const reverb = new Tone.Reverb({ decay: 2.8, preDelay: 0.012, wet: 0.24 });
     const compressor = new Tone.Compressor({ threshold: -18, ratio: 2.5, attack: 0.01, release: 0.25 });
     const limiter = new Tone.Limiter(-1);
     pianoSampler.chain(reverb, compressor, limiter, Tone.getDestination());
   } catch (err) {
     console.warn("[AUDIO] Tone.Sampler 初期化エラー:", err);
+    if (resolvePianoSamplerReady) {
+      resolvePianoSamplerReady();
+      resolvePianoSamplerReady = null;
+    }
   }
 }
 
@@ -4222,14 +4265,14 @@ async function startMenuPreview(songId, delayMs = 700) {
   const token = ++menuPreviewToken;
   menuPreviewSongId = songId;
 
-  // 曲で使う楽器を読み込んでから再生を開始する
+  // 曲で使う楽器（ピアノ本体・追加楽器）を読み込んでから再生を開始する
+  const loadTasks = [waitForPianoSampler()];
   const ins = song.instruments;
   if (ins) {
     const names = [...new Set([...(ins.melody || []), ins.chord, ins.bass].filter((n) => n && n !== "piano"))];
-    if (names.length) {
-      await Promise.all(names.map((n) => loadInstrument(n)));
-    }
+    names.forEach((n) => loadTasks.push(loadInstrument(n)));
   }
+  await Promise.all(loadTasks);
   if (token !== menuPreviewToken || !startModal || startModal.classList.contains("hidden") || playMode) return;
 
   const seq = song.sequence;
@@ -5500,7 +5543,7 @@ function playPianoAt(note, durationSec, time, velocity) {
   }
   const delayMs = Math.max(0, (time - Tone.now()) * 1000);
   const notes = Array.isArray(note) ? note : [note];
-  setTimeout(() => notes.forEach((n) => playSynthFallback(noteNameToFreq(n) || 440, durationSec)), delayMs);
+  setTimeout(() => notes.forEach((n) => playSynthFallback(noteNameToFreq(n) || 440, durationSec, velocity)), delayMs);
 }
 
 /** 楽器で鳴らす（まだ読み込み中ならピアノで代用） */
