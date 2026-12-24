@@ -2817,10 +2817,8 @@ function applyPipZoom(refBox, options = {}) {
 // ノーツの表示位置（曲頭からの8分音符の数）と、打鍵後の実時間再生アニメーション状態
 const PLAYBACK_TEMPO_SCALE = 1.25; // 演奏テンポ倍率（1.25倍速）
 const NOTE_PX_PER_SEC = 360; // 1秒あたりの縦スケール（短い音も等比で伸ばし、軽快なスピード感を確保）
-// 先行受付の分割数（64分音符 = 4分音符の 1/16）
+// 先行受付の分割数（64分音符 = 4分音符の 1/16、固定）
 const EARLY_HIT_NOTE_DIV = 16;
-const EARLY_HIT_MODES = new Set(["off", "64th", "50ms"]);
-let earlyHitMode = "off";
 let viewOnset = 0;
 let activeStepPlayback = null;
 let activeStepTimerId = null;
@@ -2828,16 +2826,11 @@ let activeIntroPlayback = null;
 let activeIntroTimers = [];
 
 /**
- * 先行受付（早押し）の幅（ms）を返す
- * - "off": 0ms（無効）
- * - "50ms": 固定 50ms
- * - "64th": 既定テンポにおける64分音符1個分
+ * 現在の曲の既定テンポにおける64分音符1個分の長さ（ms）を返す（先行受付の幅・固定）
  * @param {"intro"|"step"} kind
  * @returns {number}
  */
 function getEarlyHitWindowMs(kind) {
-  if (earlyHitMode === "off") return 0;
-  if (earlyHitMode === "50ms") return 50;
   const song = SONGS[currentSongId];
   const rawBpm = Number(song && song.bpm);
   const bpm = rawBpm > 0 ? rawBpm : 90;
@@ -2847,22 +2840,18 @@ function getEarlyHitWindowMs(kind) {
 }
 
 /**
- * 前奏または現在の音符再生が、判定ライン到着の先行受付ウィンドウ内かどうかを返す
+ * 前奏または現在の音符再生が、判定ライン到着の先行受付ウィンドウ（64分音符分）内かどうかを返す
  * @param {number} now
  * @returns {"intro"|"step"|null}
  */
 function getEarlyHitKind(now = performance.now()) {
   if (activeIntroPlayback) {
-    const winMs = getEarlyHitWindowMs("intro");
-    if (winMs <= 0) return null;
     const remainMs = activeIntroPlayback.durSec * 1000 - (now - activeIntroPlayback.startAtMs);
-    return remainMs <= winMs ? "intro" : null;
+    return remainMs <= getEarlyHitWindowMs("intro") ? "intro" : null;
   }
   if (activeStepPlayback && !activeStepPlayback.isLastStep) {
-    const winMs = getEarlyHitWindowMs("step");
-    if (winMs <= 0) return null;
     const remainMs = activeStepPlayback.ioiSec * 1000 - (now - activeStepPlayback.startAtMs);
-    return remainMs <= winMs ? "step" : null;
+    return remainMs <= getEarlyHitWindowMs("step") ? "step" : null;
   }
   return null;
 }
@@ -4798,17 +4787,7 @@ function videoHasFrames(targetVideo = video) {
   return Boolean(targetVideo && targetVideo.readyState >= 1 && targetVideo.videoWidth > 0);
 }
 
-// ROI調整画面専用のプレビューストリームを外部（startFrontCamera）からも確実に解放できるように保持
-let roiPreviewStream = null;
 let predictLoopGen = 0;
-function stopRoiPreviewStream() {
-  if (roiPreviewStream) {
-    try {
-      roiPreviewStream.getTracks().forEach((t) => t.stop());
-    } catch { /* 無視 */ }
-    roiPreviewStream = null;
-  }
-}
 
 /**
  * カメラの映像を video につないで再生し、映像が届くまで待つ
@@ -4983,15 +4962,9 @@ async function acquireCameraStream(targetVideo, tryConstraints, onAssignStream =
 }
 
 async function startFrontCamera() {
-  // 前回の起動や ROI 調整プレビューで開いたカメラが残っていたら確実に閉じる
+  // 前回の起動で開いたカメラが残っていたら確実に閉じる
   isPredicting = false;
   predictLoopGen += 1;
-  stopRoiPreviewStream();
-  const roiVid = document.getElementById("roi-editor-video");
-  if (roiVid && roiVid.srcObject) {
-    try { roiVid.pause(); } catch { /* 無視 */ }
-    roiVid.srcObject = null;
-  }
   if (currentStream) {
     try { currentStream.getTracks().forEach((t) => t.stop()); } catch { /* 閉じられなくても続ける */ }
     currentStream = null;
@@ -5210,40 +5183,8 @@ function processVideoFrame(frameTime, metadata = null) {
   // 手の認識モデルがまだ無い、または numHands オプション切替中はフレームを安全にスキップする
   if (!handLandmarker || isUpdatingNumHands) return;
 
-  // 検知範囲（左右クロップ）が全幅未満のときは指定領域だけをオフスクリーン描画して AI に渡す
-  const { rawLeft, rawRight } = getDetectRoiRawBounds();
-  let results;
-  if ((rawLeft > 0.001 || rawRight < 0.999) && video.videoWidth > 0 && video.videoHeight > 0) {
-    const vw = video.videoWidth;
-    const vh = video.videoHeight;
-    const cropX = Math.max(0, Math.round(vw * rawLeft));
-    const cropW = Math.max(1, Math.min(vw - cropX, Math.round(vw * (rawRight - rawLeft))));
-    if (!detectCropCanvas) {
-      detectCropCanvas = document.createElement("canvas");
-      detectCropCtx = detectCropCanvas.getContext("2d");
-    }
-    if (detectCropCanvas.width !== cropW || detectCropCanvas.height !== vh) {
-      detectCropCanvas.width = cropW;
-      detectCropCanvas.height = vh;
-    }
-    detectCropCtx.drawImage(video, cropX, 0, cropW, vh, 0, 0, cropW, vh);
-    results = handLandmarker.detectForVideo(detectCropCanvas, timestampMs);
-    // AI が返したクロップ座標系（0..1）を元動画の正規化座標系（0..1）へ逆変換する
-    if (results && Array.isArray(results.landmarks)) {
-      const offsetNorm = cropX / vw;
-      const scaleNorm = cropW / vw;
-      for (let i = 0; i < results.landmarks.length; i++) {
-        const hand = results.landmarks[i];
-        if (!hand) continue;
-        for (let j = 0; j < hand.length; j++) {
-          hand[j].x = offsetNorm + hand[j].x * scaleNorm;
-        }
-      }
-    }
-  } else {
-    // VIDEOモードでの同期推論（正確なタイムスタンプにより内部トラッキング予測器が安定化）
-    results = handLandmarker.detectForVideo(video, timestampMs);
-  }
+  // VIDEOモードでの同期推論（正確なタイムスタンプにより内部トラッキング予測器が安定化）
+  const results = handLandmarker.detectForVideo(video, timestampMs);
 
   const calcDuration = performance.now() - startTime;
   if (isDebugPanelVisible) {
@@ -5286,36 +5227,6 @@ function schedulePredictLoop(gen = ++predictLoopGen) {
       schedulePredictLoop(gen);
     });
   }
-}
-
-// 検知範囲（左右クロップ）：横の人の手が AI（MediaPipe）の視界に入らないよう指定領域だけを切り出して推論する
-const DETECT_ROI_RATIOS = { full: 1.0, medium: 0.7, narrow: 0.5 };
-const DETECT_ROI_STORAGE_KEY = "piarno_detect_roi_mode";
-const DETECT_ROI_BOUNDS_KEY = "piarno_detect_roi_bounds";
-const MIN_ROI_WIDTH = 0.25;
-let detectRoiMode = "full"; // "full" | "medium" | "narrow" | "custom"
-let detectRoiCustomBounds = { rawLeft: 0.15, rawRight: 0.85 };
-let detectCropCanvas = null;
-let detectCropCtx = null;
-
-function clampRoiBounds(rawLeft, rawRight) {
-  let l = Number.isFinite(rawLeft) ? Math.max(0, Math.min(1 - MIN_ROI_WIDTH, rawLeft)) : 0;
-  let r = Number.isFinite(rawRight) ? Math.max(MIN_ROI_WIDTH, Math.min(1, rawRight)) : 1;
-  if (r - l < MIN_ROI_WIDTH) {
-    const mid = (l + r) * 0.5;
-    l = Math.max(0, Math.min(1 - MIN_ROI_WIDTH, mid - MIN_ROI_WIDTH * 0.5));
-    r = l + MIN_ROI_WIDTH;
-  }
-  return { rawLeft: l, rawRight: r };
-}
-
-function getDetectRoiRawBounds() {
-  if (detectRoiMode === "custom") {
-    return clampRoiBounds(detectRoiCustomBounds.rawLeft, detectRoiCustomBounds.rawRight);
-  }
-  const ratio = DETECT_ROI_RATIOS[detectRoiMode] || 1.0;
-  const margin = (1 - ratio) * 0.5;
-  return { rawLeft: margin, rawRight: 1 - margin };
 }
 
 // 追従時の最大許容移動距離（正規化座標系：画面幅の25%）
@@ -5875,31 +5786,6 @@ function afterFrame(procStart, frameTime, metadata) {
 
 function drawRawHandLandmarks(results) {
   canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
-
-  // 左右クロップ有効時は、検知対象外の左右端をうっすら暗くして有効範囲を視覚表示する
-  const { rawLeft, rawRight } = getDetectRoiRawBounds();
-  if ((rawLeft > 0.001 || rawRight < 0.999) && canvas.width > 0 && canvas.height > 0) {
-    const leftPx = canvas.width * rawLeft;
-    const rightPx = canvas.width * rawRight;
-    canvasCtx.save();
-    canvasCtx.fillStyle = "rgba(0, 0, 0, 0.36)";
-    if (leftPx > 0) canvasCtx.fillRect(0, 0, leftPx, canvas.height);
-    if (rightPx < canvas.width) canvasCtx.fillRect(rightPx, 0, canvas.width - rightPx, canvas.height);
-    canvasCtx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-    canvasCtx.lineWidth = 1.5;
-    canvasCtx.setLineDash([6, 6]);
-    canvasCtx.beginPath();
-    if (leftPx > 0) {
-      canvasCtx.moveTo(leftPx, 0);
-      canvasCtx.lineTo(leftPx, canvas.height);
-    }
-    if (rightPx < canvas.width) {
-      canvasCtx.moveTo(rightPx, 0);
-      canvasCtx.lineTo(rightPx, canvas.height);
-    }
-    canvasCtx.stroke();
-    canvasCtx.restore();
-  }
 
   const fingerConfig = FINGER_CONFIGS[currentFingerKey] || FINGER_CONFIGS.THUMB;
   const width = canvas.width;
@@ -6696,296 +6582,6 @@ if (handSideBtns.length) {
     setActiveHandSide(next);
     updateHandSideUI();
     try { localStorage.setItem(HAND_SIDE_STORAGE_KEY, next); } catch { /* 保存できない環境 */ }
-  }));
-}
-
-// 検知範囲（左右クロップ）の切り替え（広め 100% / 標準 70% / 狭め 50% / カスタム調整）
-const detectRoiModeBtns = document.querySelectorAll("[data-detect-roi-mode]");
-const roiEditorOpenBtn = document.getElementById("roi-editor-open-btn");
-const roiEditorOverlay = document.getElementById("roi-editor-overlay");
-const roiEditorStage = document.getElementById("roi-editor-stage");
-const roiEditorVideo = document.getElementById("roi-editor-video");
-const roiEditorStatus = document.getElementById("roi-editor-status");
-const roiShadeLeft = document.getElementById("roi-shade-left");
-const roiShadeRight = document.getElementById("roi-shade-right");
-const roiHandleLeft = document.getElementById("roi-handle-left");
-const roiHandleRight = document.getElementById("roi-handle-right");
-const roiEditorResetBtn = document.getElementById("roi-editor-reset-btn");
-const roiEditorDoneBtn = document.getElementById("roi-editor-done-btn");
-
-const saveRoiState = () => {
-  try {
-    localStorage.setItem(DETECT_ROI_STORAGE_KEY, detectRoiMode);
-    localStorage.setItem(DETECT_ROI_BOUNDS_KEY, JSON.stringify(detectRoiCustomBounds));
-  } catch { /* 保存できない環境 */ }
-};
-
-const applyDetectRoiMode = (mode) => {
-  if (mode === "custom" || Object.prototype.hasOwnProperty.call(DETECT_ROI_RATIOS, mode)) {
-    detectRoiMode = mode;
-  } else {
-    detectRoiMode = "full";
-  }
-  detectRoiModeBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.detectRoiMode === detectRoiMode)));
-};
-
-if (detectRoiModeBtns.length) {
-  try {
-    const savedBounds = localStorage.getItem(DETECT_ROI_BOUNDS_KEY);
-    if (savedBounds) {
-      const parsed = JSON.parse(savedBounds);
-      if (parsed && typeof parsed.rawLeft === "number" && typeof parsed.rawRight === "number") {
-        detectRoiCustomBounds = clampRoiBounds(parsed.rawLeft, parsed.rawRight);
-      }
-    }
-    const saved = localStorage.getItem(DETECT_ROI_STORAGE_KEY);
-    if (saved === "custom" || (saved && Object.prototype.hasOwnProperty.call(DETECT_ROI_RATIOS, saved))) {
-      detectRoiMode = saved;
-    }
-  } catch { /* 保存できない環境 */ }
-  applyDetectRoiMode(detectRoiMode);
-  detectRoiModeBtns.forEach((b) => b.addEventListener("click", (e) => {
-    e.stopPropagation();
-    applyDetectRoiMode(b.dataset.detectRoiMode);
-    saveRoiState();
-  }));
-}
-
-// ライブカメラ映像（<video>直接表示）上で左右2本のバーをドラッグして検知範囲を自由に決めるオーバーレイ
-if (roiEditorOpenBtn && roiEditorOverlay && roiEditorStage && roiEditorVideo && roiHandleLeft && roiHandleRight) {
-  let roiDrawRect = { x: 0, y: 0, w: 1, h: 1 };
-  let activeHandle = null; // "left" | "right" | null
-  let roiOpenToken = 0;
-
-  const setRoiStatus = (text) => {
-    if (!roiEditorStatus) return;
-    if (!text) {
-      roiEditorStatus.textContent = "";
-      roiEditorStatus.classList.add("hidden");
-    } else {
-      roiEditorStatus.textContent = text;
-      roiEditorStatus.classList.remove("hidden");
-    }
-  };
-
-  const computeVideoRect = () => {
-    const stageW = roiEditorStage.clientWidth || window.innerWidth;
-    const stageH = roiEditorStage.clientHeight || window.innerHeight;
-    const vw = roiEditorVideo.videoWidth || (video && video.videoWidth) || 0;
-    const vh = roiEditorVideo.videoHeight || (video && video.videoHeight) || 0;
-    if (vw > 0 && vh > 0) {
-      const ar = vw / vh;
-      let dw = stageW;
-      let dh = dw / ar;
-      if (dh > stageH) {
-        dh = stageH;
-        dw = dh * ar;
-      }
-      roiDrawRect = { x: (stageW - dw) * 0.5, y: (stageH - dh) * 0.5, w: dw, h: dh };
-    } else {
-      roiDrawRect = { x: 0, y: 0, w: stageW, h: stageH };
-    }
-    return stageW;
-  };
-
-  const updateRoiEditorHandles = () => {
-    const stageW = computeVideoRect();
-    const { rawLeft, rawRight } = getDetectRoiRawBounds();
-    // カメラは鏡像反転（scaleX(-1)）表示のため、画面上の左右は生座標と反転する
-    const viewLeft = 1 - rawRight;
-    const viewRight = 1 - rawLeft;
-    const leftPx = roiDrawRect.x + roiDrawRect.w * viewLeft;
-    const rightPx = roiDrawRect.x + roiDrawRect.w * viewRight;
-    roiHandleLeft.style.left = `${leftPx}px`;
-    roiHandleRight.style.left = `${rightPx}px`;
-    if (roiShadeLeft) roiShadeLeft.style.width = `${Math.max(0, leftPx)}px`;
-    if (roiShadeRight) roiShadeRight.style.width = `${Math.max(0, stageW - rightPx)}px`;
-  };
-
-  const attachStreamToRoiVideo = async (stream) => {
-    if (!stream) return false;
-    try {
-      if (roiEditorVideo.srcObject !== stream) {
-        roiEditorVideo.srcObject = stream;
-      }
-      const p = roiEditorVideo.play();
-      if (p && typeof p.catch === "function") await p.catch(() => {});
-      setRoiStatus("");
-      updateRoiEditorHandles();
-      return true;
-    } catch (err) {
-      console.warn("[ROI] プレビュー映像の再生に失敗:", err);
-      return false;
-    }
-  };
-
-  roiEditorVideo.addEventListener("loadedmetadata", () => {
-    setRoiStatus("");
-    updateRoiEditorHandles();
-  });
-  roiEditorVideo.addEventListener("resize", updateRoiEditorHandles);
-  roiEditorVideo.addEventListener("playing", () => {
-    setRoiStatus("");
-    updateRoiEditorHandles();
-  });
-  window.addEventListener("resize", () => {
-    if (!roiEditorOverlay.classList.contains("hidden")) updateRoiEditorHandles();
-  });
-
-  const openRoiPreviewStream = () => {
-    const candidates = [
-      { video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
-      { video: { facingMode: "user" }, audio: false },
-      { video: true, audio: false }
-    ];
-    return acquireCameraStream(roiEditorVideo, candidates);
-  };
-
-  const closeRoiEditor = () => {
-    roiOpenToken += 1;
-    roiEditorOverlay.classList.add("hidden");
-    activeHandle = null;
-    roiHandleLeft.classList.remove("is-dragging");
-    roiHandleRight.classList.remove("is-dragging");
-    setRoiStatus("");
-    try {
-      roiEditorVideo.pause();
-    } catch { /* 無視 */ }
-    roiEditorVideo.srcObject = null;
-    stopRoiPreviewStream();
-    saveRoiState();
-  };
-
-  roiEditorOpenBtn.addEventListener("click", async (e) => {
-    e.stopPropagation();
-    const myToken = ++roiOpenToken;
-    // 現在のプリセット／カスタム範囲を編集対象として引き継ぐ
-    detectRoiCustomBounds = getDetectRoiRawBounds();
-    applyDetectRoiMode("custom");
-    setSettingsOpen(false);
-    roiEditorOverlay.classList.remove("hidden");
-    updateRoiEditorHandles();
-
-    const hasLiveTrack = Boolean(
-      currentStream &&
-      currentStream.getVideoTracks &&
-      currentStream.getVideoTracks().some((t) => t.readyState === "live")
-    );
-
-    if (hasLiveTrack) {
-      setRoiStatus("");
-      await attachStreamToRoiVideo(currentStream);
-      return;
-    }
-
-    // スタート前などカメラ未起動の状態から開いた場合は、調整専用の軽量ストリームだけを開く
-    // （メインの推論ループや #webcam を動かさないため、終了後のスタート処理と競合しない）
-    stopRoiPreviewStream();
-    setRoiStatus("Starting camera...");
-    try {
-      const s = await openRoiPreviewStream();
-      if (myToken !== roiOpenToken || roiEditorOverlay.classList.contains("hidden")) {
-        try { s.getTracks().forEach((t) => t.stop()); } catch { /* 無視 */ }
-        if (roiEditorVideo.srcObject === s) roiEditorVideo.srcObject = null;
-        return;
-      }
-      roiPreviewStream = s;
-      setRoiStatus("");
-      updateRoiEditorHandles();
-    } catch (err) {
-      if (myToken !== roiOpenToken) return;
-      stopRoiPreviewStream();
-      const reason = err && err.name === "NotReadableError"
-        ? "Camera in use by another app"
-        : (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError"))
-          ? "Camera permission denied"
-          : (err && err.name === "NotFoundError")
-            ? "No camera found"
-            : (err && err.name === "CameraTimeoutError")
-              ? "Camera video timed out"
-              : `Camera error (${(err && err.name) || "unknown"})`;
-      setRoiStatus(reason);
-      console.warn("[ROI] 調整画面でのカメラ起動に失敗:", err);
-    }
-  });
-
-  if (roiEditorDoneBtn) {
-    roiEditorDoneBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      closeRoiEditor();
-    });
-  }
-  if (roiEditorResetBtn) {
-    roiEditorResetBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      detectRoiCustomBounds = { rawLeft: 0.15, rawRight: 0.85 };
-      applyDetectRoiMode("custom");
-      updateRoiEditorHandles();
-    });
-  }
-
-  const onHandleMove = (clientX) => {
-    if (!activeHandle) return;
-    const rect = roiEditorStage.getBoundingClientRect();
-    const rel = Math.max(0, Math.min(1, (clientX - rect.left - roiDrawRect.x) / Math.max(1, roiDrawRect.w)));
-    const cur = getDetectRoiRawBounds();
-    // 画面上の左右（鏡像後）→ 生カメラ座標（鏡像前）へ変換
-    if (activeHandle === "left") {
-      const viewRight = 1 - cur.rawLeft;
-      const nextViewLeft = Math.min(rel, viewRight - MIN_ROI_WIDTH);
-      detectRoiCustomBounds = clampRoiBounds(cur.rawLeft, 1 - nextViewLeft);
-    } else {
-      const viewLeft = 1 - cur.rawRight;
-      const nextViewRight = Math.max(rel, viewLeft + MIN_ROI_WIDTH);
-      detectRoiCustomBounds = clampRoiBounds(1 - nextViewRight, cur.rawRight);
-    }
-    applyDetectRoiMode("custom");
-    updateRoiEditorHandles();
-  };
-
-  const startDrag = (side, el, e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    activeHandle = side;
-    el.classList.add("is-dragging");
-    if (el.setPointerCapture && e.pointerId !== undefined) {
-      try { el.setPointerCapture(e.pointerId); } catch {}
-    }
-  };
-  roiHandleLeft.addEventListener("pointerdown", (e) => startDrag("left", roiHandleLeft, e));
-  roiHandleRight.addEventListener("pointerdown", (e) => startDrag("right", roiHandleRight, e));
-  window.addEventListener("pointermove", (e) => {
-    if (!activeHandle) return;
-    onHandleMove(e.clientX);
-  });
-  const endDrag = () => {
-    if (!activeHandle) return;
-    activeHandle = null;
-    roiHandleLeft.classList.remove("is-dragging");
-    roiHandleRight.classList.remove("is-dragging");
-  };
-  window.addEventListener("pointerup", endDrag);
-  window.addEventListener("pointercancel", endDrag);
-}
-
-// 先行受付（早押し）モードの切り替え（オフ / 64分音符 / 50ms）
-const EARLY_HIT_MODE_STORAGE_KEY = "piarno_early_hit_mode";
-const earlyHitModeBtns = document.querySelectorAll("[data-early-hit-mode]");
-if (earlyHitModeBtns.length) {
-  try {
-    const saved = localStorage.getItem(EARLY_HIT_MODE_STORAGE_KEY);
-    if (saved && EARLY_HIT_MODES.has(saved)) earlyHitMode = saved;
-  } catch { /* 保存できない環境 */ }
-  const applyEarlyHitMode = (mode) => {
-    earlyHitMode = EARLY_HIT_MODES.has(mode) ? mode : "off";
-    earlyHitModeBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.earlyHitMode === earlyHitMode)));
-  };
-  applyEarlyHitMode(earlyHitMode);
-  earlyHitModeBtns.forEach((b) => b.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const mode = b.dataset.earlyHitMode;
-    applyEarlyHitMode(mode);
-    try { localStorage.setItem(EARLY_HIT_MODE_STORAGE_KEY, mode); } catch { /* 保存できない環境 */ }
   }));
 }
 
