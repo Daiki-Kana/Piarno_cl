@@ -267,6 +267,41 @@
                 </button>
               </div>
             </div>
+            <div
+              class="sp-choice"
+              role="radiogroup"
+              aria-labelledby="detect-roi-mode-label"
+            >
+              <span id="detect-roi-mode-label" class="sp-choice-label"
+                >検知範囲（横の人の手対策）</span
+              >
+              <div class="sp-seg sp-seg-3">
+                <button
+                  type="button"
+                  role="radio"
+                  data-detect-roi-mode="full"
+                  aria-checked="false"
+                >
+                  広め<small>100%</small>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  data-detect-roi-mode="medium"
+                  aria-checked="true"
+                >
+                  標準<small>70%</small>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  data-detect-roi-mode="narrow"
+                  aria-checked="false"
+                >
+                  狭め<small>50%</small>
+                </button>
+              </div>
+            </div>
           </div>
           <div class="sp-section">
             <div class="sp-title">表示</div>

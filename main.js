@@ -5080,8 +5080,40 @@ function processVideoFrame(frameTime, metadata = null) {
   // 手の認識モデルがまだ無い、または numHands オプション切替中はフレームを安全にスキップする
   if (!handLandmarker || isUpdatingNumHands) return;
 
-  // VIDEOモードでの同期推論（正確なタイムスタンプにより内部トラッキング予測器が安定化）
-  const results = handLandmarker.detectForVideo(video, timestampMs);
+  // 検知範囲（左右クロップ）が 100% 未満のときは中央エリアだけをオフスクリーン描画して AI に渡す
+  const roiRatio = DETECT_ROI_RATIOS[detectRoiMode] || 1.0;
+  let results;
+  if (roiRatio < 0.999 && video.videoWidth > 0 && video.videoHeight > 0) {
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    const cropW = Math.max(1, Math.round(vw * roiRatio));
+    const cropX = Math.round((vw - cropW) * 0.5);
+    if (!detectCropCanvas) {
+      detectCropCanvas = document.createElement("canvas");
+      detectCropCtx = detectCropCanvas.getContext("2d");
+    }
+    if (detectCropCanvas.width !== cropW || detectCropCanvas.height !== vh) {
+      detectCropCanvas.width = cropW;
+      detectCropCanvas.height = vh;
+    }
+    detectCropCtx.drawImage(video, cropX, 0, cropW, vh, 0, 0, cropW, vh);
+    results = handLandmarker.detectForVideo(detectCropCanvas, timestampMs);
+    // AI が返したクロップ座標系（0..1）を元動画の正規化座標系（0..1）へ逆変換する
+    if (results && Array.isArray(results.landmarks)) {
+      const offsetNorm = cropX / vw;
+      const scaleNorm = cropW / vw;
+      for (let i = 0; i < results.landmarks.length; i++) {
+        const hand = results.landmarks[i];
+        if (!hand) continue;
+        for (let j = 0; j < hand.length; j++) {
+          hand[j].x = offsetNorm + hand[j].x * scaleNorm;
+        }
+      }
+    }
+  } else {
+    // VIDEOモードでの同期推論（正確なタイムスタンプにより内部トラッキング予測器が安定化）
+    results = handLandmarker.detectForVideo(video, timestampMs);
+  }
 
   const calcDuration = performance.now() - startTime;
   if (isDebugPanelVisible) {
@@ -5123,6 +5155,13 @@ function schedulePredictLoop() {
     });
   }
 }
+
+// 検知範囲（左右クロップ）：横の人の手が AI（MediaPipe）の視界に入らないよう中央領域だけを切り出して推論する
+const DETECT_ROI_RATIOS = { full: 1.0, medium: 0.7, narrow: 0.5 };
+const DETECT_ROI_STORAGE_KEY = "piarno_detect_roi_mode";
+let detectRoiMode = "medium";
+let detectCropCanvas = null;
+let detectCropCtx = null;
 
 // 追従時の最大許容移動距離（正規化座標系：画面幅の25%）
 // 1フレームで演奏者の手首がこれ以上離れることは稀なため、別手への飛び移りを遮断
@@ -5678,6 +5717,26 @@ function afterFrame(procStart, frameTime, metadata) {
 
 function drawRawHandLandmarks(results) {
   canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 左右クロップ有効時は、検知対象外の左右端をうっすら暗くして有効範囲を視覚表示する
+  const roiRatio = DETECT_ROI_RATIOS[detectRoiMode] || 1.0;
+  if (roiRatio < 0.999 && canvas.width > 0 && canvas.height > 0) {
+    const cutW = canvas.width * ((1 - roiRatio) * 0.5);
+    canvasCtx.save();
+    canvasCtx.fillStyle = "rgba(0, 0, 0, 0.36)";
+    canvasCtx.fillRect(0, 0, cutW, canvas.height);
+    canvasCtx.fillRect(canvas.width - cutW, 0, cutW, canvas.height);
+    canvasCtx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+    canvasCtx.lineWidth = 1.5;
+    canvasCtx.setLineDash([6, 6]);
+    canvasCtx.beginPath();
+    canvasCtx.moveTo(cutW, 0);
+    canvasCtx.lineTo(cutW, canvas.height);
+    canvasCtx.moveTo(canvas.width - cutW, 0);
+    canvasCtx.lineTo(canvas.width - cutW, canvas.height);
+    canvasCtx.stroke();
+    canvasCtx.restore();
+  }
 
   const fingerConfig = FINGER_CONFIGS[currentFingerKey] || FINGER_CONFIGS.THUMB;
   const width = canvas.width;
@@ -6548,6 +6607,26 @@ if (handSideBtns.length) {
     setActiveHandSide(next);
     updateHandSideUI();
     try { localStorage.setItem(HAND_SIDE_STORAGE_KEY, next); } catch { /* 保存できない環境 */ }
+  }));
+}
+
+// 検知範囲（左右クロップ）の切り替え（広め 100% / 標準 70% / 狭め 50%）
+const detectRoiModeBtns = document.querySelectorAll("[data-detect-roi-mode]");
+if (detectRoiModeBtns.length) {
+  try {
+    const saved = localStorage.getItem(DETECT_ROI_STORAGE_KEY);
+    if (saved && Object.prototype.hasOwnProperty.call(DETECT_ROI_RATIOS, saved)) detectRoiMode = saved;
+  } catch { /* 保存できない環境 */ }
+  const applyDetectRoiMode = (mode) => {
+    detectRoiMode = Object.prototype.hasOwnProperty.call(DETECT_ROI_RATIOS, mode) ? mode : "medium";
+    detectRoiModeBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.detectRoiMode === detectRoiMode)));
+  };
+  applyDetectRoiMode(detectRoiMode);
+  detectRoiModeBtns.forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const mode = b.dataset.detectRoiMode;
+    applyDetectRoiMode(mode);
+    try { localStorage.setItem(DETECT_ROI_STORAGE_KEY, mode); } catch { /* 保存できない環境 */ }
   }));
 }
 
