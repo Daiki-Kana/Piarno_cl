@@ -2268,6 +2268,9 @@ body.settings-open .settings-btn {
   border-radius: 11px;
   background: rgba(0, 0, 0, 0.45);
 }
+.sp-seg.sp-seg-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
 .sp-seg button {
   font: inherit;
   font-size: 15px;
