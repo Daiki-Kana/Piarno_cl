@@ -397,7 +397,8 @@
       <!-- 検知範囲（左右クロップ）調整オーバーレイ（ボーダーレス・アイコンファースト） -->
       <div id="roi-editor-overlay" class="roi-editor-overlay hidden" role="dialog" aria-label="Detection area">
         <div class="roi-editor-stage" id="roi-editor-stage">
-          <canvas id="roi-editor-canvas" class="roi-editor-canvas"></canvas>
+          <video id="roi-editor-video" class="roi-editor-video" playsinline autoplay muted></video>
+          <div id="roi-editor-status" class="roi-editor-status hidden"></div>
           <div id="roi-shade-left" class="roi-shade roi-shade-left"></div>
           <div id="roi-shade-right" class="roi-shade roi-shade-right"></div>
           <div

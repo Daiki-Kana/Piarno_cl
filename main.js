@@ -6643,7 +6643,8 @@ const detectRoiModeBtns = document.querySelectorAll("[data-detect-roi-mode]");
 const roiEditorOpenBtn = document.getElementById("roi-editor-open-btn");
 const roiEditorOverlay = document.getElementById("roi-editor-overlay");
 const roiEditorStage = document.getElementById("roi-editor-stage");
-const roiEditorCanvas = document.getElementById("roi-editor-canvas");
+const roiEditorVideo = document.getElementById("roi-editor-video");
+const roiEditorStatus = document.getElementById("roi-editor-status");
 const roiShadeLeft = document.getElementById("roi-shade-left");
 const roiShadeRight = document.getElementById("roi-shade-right");
 const roiHandleLeft = document.getElementById("roi-handle-left");
@@ -6689,75 +6690,98 @@ if (detectRoiModeBtns.length) {
   }));
 }
 
-// ライブカメラ映像上で左右2本のバーをドラッグして検知範囲を自由に決めるオーバーレイ
-if (roiEditorOpenBtn && roiEditorOverlay && roiEditorStage && roiEditorCanvas && roiHandleLeft && roiHandleRight) {
-  const roiCtx = roiEditorCanvas.getContext("2d");
-  let roiEditorRafId = 0;
+// ライブカメラ映像（<video>直接表示）上で左右2本のバーをドラッグして検知範囲を自由に決めるオーバーレイ
+if (roiEditorOpenBtn && roiEditorOverlay && roiEditorStage && roiEditorVideo && roiHandleLeft && roiHandleRight) {
   let roiDrawRect = { x: 0, y: 0, w: 1, h: 1 };
   let activeHandle = null; // "left" | "right" | null
+  let roiEditorOpenedCamera = false;
 
-  const updateRoiEditorHandles = () => {
-    const { rawLeft, rawRight } = getDetectRoiRawBounds();
-    // カメラは鏡像反転（scaleX(-1)）表示のため、画面上の左右は生座標と反転する
-    const viewLeft = 1 - rawRight;
-    const viewRight = 1 - rawLeft;
-    const leftPx = roiDrawRect.x + roiDrawRect.w * viewLeft;
-    const rightPx = roiDrawRect.x + roiDrawRect.w * viewRight;
-    const stageW = roiEditorStage.clientWidth || window.innerWidth;
-    roiHandleLeft.style.left = `${leftPx}px`;
-    roiHandleRight.style.left = `${rightPx}px`;
-    if (roiShadeLeft) roiShadeLeft.style.width = `${Math.max(0, leftPx)}px`;
-    if (roiShadeRight) roiShadeRight.style.width = `${Math.max(0, stageW - rightPx)}px`;
+  const setRoiStatus = (text) => {
+    if (!roiEditorStatus) return;
+    if (!text) {
+      roiEditorStatus.textContent = "";
+      roiEditorStatus.classList.add("hidden");
+    } else {
+      roiEditorStatus.textContent = text;
+      roiEditorStatus.classList.remove("hidden");
+    }
   };
 
-  const renderRoiEditorFrame = () => {
-    if (roiEditorOverlay.classList.contains("hidden")) {
-      roiEditorRafId = 0;
-      return;
-    }
+  const computeVideoRect = () => {
     const stageW = roiEditorStage.clientWidth || window.innerWidth;
     const stageH = roiEditorStage.clientHeight || window.innerHeight;
-    if (roiEditorCanvas.width !== stageW || roiEditorCanvas.height !== stageH) {
-      roiEditorCanvas.width = stageW;
-      roiEditorCanvas.height = stageH;
-    }
-    roiCtx.fillStyle = "#000000";
-    roiCtx.fillRect(0, 0, stageW, stageH);
-
-    if (video && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
-      const ar = video.videoWidth / video.videoHeight;
+    const vw = roiEditorVideo.videoWidth || (video && video.videoWidth) || 0;
+    const vh = roiEditorVideo.videoHeight || (video && video.videoHeight) || 0;
+    if (vw > 0 && vh > 0) {
+      const ar = vw / vh;
       let dw = stageW;
       let dh = dw / ar;
       if (dh > stageH) {
         dh = stageH;
         dw = dh * ar;
       }
-      const dx = (stageW - dw) * 0.5;
-      const dy = (stageH - dh) * 0.5;
-      roiDrawRect = { x: dx, y: dy, w: dw, h: dh };
-      roiCtx.save();
-      roiCtx.translate(dx + dw, dy);
-      roiCtx.scale(-1, 1);
-      roiCtx.drawImage(video, 0, 0, dw, dh);
-      roiCtx.restore();
+      roiDrawRect = { x: (stageW - dw) * 0.5, y: (stageH - dh) * 0.5, w: dw, h: dh };
     } else {
       roiDrawRect = { x: 0, y: 0, w: stageW, h: stageH };
     }
-    updateRoiEditorHandles();
-    roiEditorRafId = requestAnimationFrame(renderRoiEditorFrame);
+    return stageW;
   };
 
-  let roiEditorOpenedCamera = false;
+  const updateRoiEditorHandles = () => {
+    const stageW = computeVideoRect();
+    const { rawLeft, rawRight } = getDetectRoiRawBounds();
+    // カメラは鏡像反転（scaleX(-1)）表示のため、画面上の左右は生座標と反転する
+    const viewLeft = 1 - rawRight;
+    const viewRight = 1 - rawLeft;
+    const leftPx = roiDrawRect.x + roiDrawRect.w * viewLeft;
+    const rightPx = roiDrawRect.x + roiDrawRect.w * viewRight;
+    roiHandleLeft.style.left = `${leftPx}px`;
+    roiHandleRight.style.left = `${rightPx}px`;
+    if (roiShadeLeft) roiShadeLeft.style.width = `${Math.max(0, leftPx)}px`;
+    if (roiShadeRight) roiShadeRight.style.width = `${Math.max(0, stageW - rightPx)}px`;
+  };
+
+  const attachStreamToRoiVideo = async (stream) => {
+    if (!stream) return false;
+    try {
+      if (roiEditorVideo.srcObject !== stream) {
+        roiEditorVideo.srcObject = stream;
+      }
+      const p = roiEditorVideo.play();
+      if (p && typeof p.catch === "function") await p.catch(() => {});
+      setRoiStatus("");
+      updateRoiEditorHandles();
+      return true;
+    } catch (err) {
+      console.warn("[ROI] プレビュー映像の再生に失敗:", err);
+      return false;
+    }
+  };
+
+  roiEditorVideo.addEventListener("loadedmetadata", () => {
+    setRoiStatus("");
+    updateRoiEditorHandles();
+  });
+  roiEditorVideo.addEventListener("resize", updateRoiEditorHandles);
+  roiEditorVideo.addEventListener("playing", () => {
+    setRoiStatus("");
+    updateRoiEditorHandles();
+  });
+  window.addEventListener("resize", () => {
+    if (!roiEditorOverlay.classList.contains("hidden")) updateRoiEditorHandles();
+  });
 
   const closeRoiEditor = () => {
     roiEditorOverlay.classList.add("hidden");
     activeHandle = null;
     roiHandleLeft.classList.remove("is-dragging");
     roiHandleRight.classList.remove("is-dragging");
-    if (roiEditorRafId) {
-      cancelAnimationFrame(roiEditorRafId);
-      roiEditorRafId = 0;
-    }
+    setRoiStatus("");
+    try {
+      roiEditorVideo.pause();
+    } catch { /* 無視 */ }
+    roiEditorVideo.srcObject = null;
+
     // スタート前の設定画面から調整用に起動したカメラは、閉じるときに停止して省電力・プライバシーを確保する
     if (roiEditorOpenedCamera && !playMode && currentStream) {
       try {
@@ -6777,25 +6801,44 @@ if (roiEditorOpenBtn && roiEditorOverlay && roiEditorStage && roiEditorCanvas &&
     applyDetectRoiMode("custom");
     setSettingsOpen(false);
     roiEditorOverlay.classList.remove("hidden");
-    renderRoiEditorFrame();
+    updateRoiEditorHandles();
+
+    const hasLiveTrack = Boolean(
+      currentStream &&
+      currentStream.getVideoTracks &&
+      currentStream.getVideoTracks().some((t) => t.readyState === "live")
+    );
+
+    if (hasLiveTrack) {
+      setRoiStatus("");
+      await attachStreamToRoiVideo(currentStream);
+      return;
+    }
 
     // スタート前などカメラ未起動の状態から開いた場合は、その場でカメラを起動する
-    const cameraRunning = Boolean(currentStream && video && video.readyState >= 2 && video.videoWidth > 0);
-    if (!cameraRunning) {
-      try {
-        roiEditorOpenedCamera = true;
-        await startFrontCamera();
-        // 起動完了前に閉じられていたら即停止する
-        if (roiEditorOverlay.classList.contains("hidden") && roiEditorOpenedCamera && !playMode && currentStream) {
+    setRoiStatus("Starting camera...");
+    try {
+      roiEditorOpenedCamera = true;
+      await startFrontCamera();
+      // 起動完了前に閉じられていたら即停止する
+      if (roiEditorOverlay.classList.contains("hidden")) {
+        if (roiEditorOpenedCamera && !playMode && currentStream) {
           currentStream.getTracks().forEach((t) => t.stop());
           currentStream = null;
           if (video) video.srcObject = null;
-          roiEditorOpenedCamera = false;
         }
-      } catch (err) {
         roiEditorOpenedCamera = false;
-        console.warn("[ROI] 調整画面でのカメラ起動に失敗:", err);
+        return;
       }
+      if (currentStream) {
+        await attachStreamToRoiVideo(currentStream);
+      } else {
+        setRoiStatus("Camera unavailable");
+      }
+    } catch (err) {
+      roiEditorOpenedCamera = false;
+      setRoiStatus("Camera unavailable");
+      console.warn("[ROI] 調整画面でのカメラ起動に失敗:", err);
     }
   });
 
