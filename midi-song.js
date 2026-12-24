@@ -1,8 +1,10 @@
 /**
  * Standard MIDI File (.mid) から、アプリで弾く右手の音の列・伴奏・楽器・拍子・テンポを作る
  *
- * - トラック名に "melody" を含むトラック（無ければ最初のノート入りトラック）を右手メロディとして扱う
- * - それ以外のノート入りトラックは伴奏（accomp）として各打鍵に紐づける
+ * - トラックの役割:
+ *   - "main_melody"（無ければ "melody" → 最初のノート入りトラックへフォールバック）: ノーツ表示・歌詞・ユーザー演奏
+ *   - "melody"（main_melody が別にある場合）: ノーツ非表示・歌詞なし・自動再生のみ
+ *   - "accompaniment"（その他トラック）: ノーツ非表示・歌詞なし・自動再生のみ
  * - トラック名（例: "melody:violin" / "accompaniment:piano"）または Program Change（GM音色番号）から楽器を判別する
  * - 音価・開始時刻は 32分音符単位（0.25 八分音符）へ丸め、DAW 特有のわずかなゲートタイム短縮を吸収する
  * - 運指番号（1〜5）は、曲の音域と前後の音の流れから動的計画法（DP）で自然な指使いを推察する
@@ -325,12 +327,26 @@ export function parseMidiMelody(midiInput, opt = {}) {
     }
   }
 
-  // メロディトラックの選定（piarno_rules: "main_melody" を最優先、無ければ "melody"、無ければ最初のトラック）
-  let melodyIdx = tracks.findIndex((tr) => /main_melody/i.test(tr.name));
-  if (melodyIdx < 0) melodyIdx = tracks.findIndex((tr) => /melody/i.test(tr.name));
+  // トラックの役割を明示的に分類する
+  // - main_melody: ノーツ表示・歌詞・ユーザー演奏（無ければ互換のため melody → 先頭トラック）
+  // - melody: main_melody が別にある場合は、ノーツ非表示・歌詞なし・自動再生のみ
+  // - accompaniment: ノーツ非表示・歌詞なし・自動再生のみ
+  let melodyIdx = tracks.findIndex((tr) => /^main_melody\b|main_melody/i.test(tr.name));
+  if (melodyIdx < 0) melodyIdx = tracks.findIndex((tr) => /\bmelody\b/i.test(tr.name) || /melody/i.test(tr.name));
   if (melodyIdx < 0) melodyIdx = 0;
   const melodyTrack = tracks[melodyIdx];
-  const accompTracks = tracks.filter((_, idx) => idx !== melodyIdx);
+  const subMelodyTracks = [];
+  const accompanimentTracks = [];
+  tracks.forEach((tr, idx) => {
+    if (idx === melodyIdx) return;
+    if (/melody/i.test(tr.name)) {
+      subMelodyTracks.push(tr);
+    } else {
+      accompanimentTracks.push(tr);
+    }
+  });
+  // 自動再生対象のトラック一覧（melody と accompaniment を明示的に分けた上で統合）
+  const autoPlayTracks = [...subMelodyTracks, ...accompanimentTracks];
 
   // メロディに和音がある場合は一番上の音（トップノート）を打鍵音とし、下の音は伴奏へ回す
   const melodyEvents = [];
@@ -376,9 +392,9 @@ export function parseMidiMelody(midiInput, opt = {}) {
     };
   });
 
-  // 伴奏トラックの音＋メロディ内の和音（トップ以外）を、前奏（1音目より前）と各打鍵の伴奏へ分ける
+  // 自動再生イベント（melody・accompaniment トラック＋メインメロディ内の和音）を、前奏と各打鍵の伴奏へ分ける
   const accEvents = [
-    ...accompTracks.flatMap((tr) => {
+    ...autoPlayTracks.flatMap((tr) => {
       const inst = resolveInstrument(tr.name, tr.program);
       return tr.notes.map((ev) => ({ ...ev, inst }));
     }),
@@ -387,24 +403,54 @@ export function parseMidiMelody(midiInput, opt = {}) {
     .map((ev) => ({ start: ev.onset, dur: ev.dur, note: noteNameOfMidi(ev.midi), midi: ev.midi, inst: ev.inst }))
     .sort((a, b) => a.start - b.start);
 
+  // lyrics.json の intro（start_tick / end_tick / has_intro）があればそれを優先し、
+  // 無ければ従来の自前生成（最初の main_melody 音より前の自動再生イベント）を使う
   const firstMelodyOnset = notes.length > 0 ? notes[0].onset : 0;
+  const shiftOnset = Number.isFinite(minOnset) && minOnset > 0 ? minOnset : 0;
+  const jsonIntro = opt && opt.intro && typeof opt.intro === "object" ? opt.intro : null;
+  let hasIntroRange = false;
+  let introStartOnset = 0;
+  let introEndOnset = firstMelodyOnset;
+
+  if (jsonIntro) {
+    const startTick = Number(jsonIntro.start_tick);
+    const endTick = Number(jsonIntro.end_tick);
+    if (jsonIntro.has_intro === false) {
+      hasIntroRange = false;
+      introStartOnset = 0;
+      introEndOnset = 0;
+    } else if (Number.isFinite(startTick) && Number.isFinite(endTick) && endTick > startTick) {
+      introStartOnset = Math.max(0, snapEighth(startTick / perEighth) - shiftOnset);
+      introEndOnset = Math.max(introStartOnset, snapEighth(endTick / perEighth) - shiftOnset);
+      hasIntroRange = introEndOnset > introStartOnset;
+    } else {
+      hasIntroRange = firstMelodyOnset > 0;
+    }
+  } else {
+    hasIntroRange = firstMelodyOnset > 0;
+  }
+
   const intro = [];
-  const introDuration = firstMelodyOnset;
-  const introDurationSec = firstMelodyOnset > 0 ? secondsBetween(tempoEvents, baseBpm, 0, firstMelodyOnset) : 0;
+  const introDuration = hasIntroRange ? (introEndOnset - introStartOnset) : 0;
+  const introDurationSec = hasIntroRange
+    ? secondsBetween(tempoEvents, baseBpm, introStartOnset, introEndOnset)
+    : 0;
 
   if (accEvents.length > 0) {
     let j = 0;
-    while (j < accEvents.length && accEvents[j].start < firstMelodyOnset) {
+    while (j < accEvents.length && accEvents[j].start < (hasIntroRange ? introEndOnset : firstMelodyOnset)) {
       const e = accEvents[j++];
-      intro.push({
-        note: e.note,
-        midi: e.midi,
-        inst: e.inst,
-        offset: e.start,
-        dur: e.dur,
-        offsetSec: e.start > 0 ? secondsBetween(tempoEvents, baseBpm, 0, e.start) : 0,
-        durSec: secondsBetween(tempoEvents, baseBpm, e.start, e.start + e.dur)
-      });
+      if (hasIntroRange && e.start >= introStartOnset) {
+        intro.push({
+          note: e.note,
+          midi: e.midi,
+          inst: e.inst,
+          offset: e.start - introStartOnset,
+          dur: e.dur,
+          offsetSec: e.start > introStartOnset ? secondsBetween(tempoEvents, baseBpm, introStartOnset, e.start) : 0,
+          durSec: secondsBetween(tempoEvents, baseBpm, e.start, e.start + e.dur)
+        });
+      }
     }
 
     notes.forEach((n, i) => {
@@ -431,7 +477,8 @@ export function parseMidiMelody(midiInput, opt = {}) {
   }
 
   const melodyInst = resolveInstrument(melodyTrack.name, melodyTrack.program);
-  const accompInst = accompTracks.length > 0 ? resolveInstrument(accompTracks[0].name, accompTracks[0].program) : "piano";
+  const primaryAccompTrack = accompanimentTracks[0] || subMelodyTracks[0] || null;
+  const accompInst = primaryAccompTrack ? resolveInstrument(primaryAccompTrack.name, primaryAccompTrack.program) : "piano";
   const lastMeasure = notes.length > 0 ? notes[notes.length - 1].measure : 1;
 
   return {
@@ -444,6 +491,11 @@ export function parseMidiMelody(midiInput, opt = {}) {
     measures: [1, lastMeasure],
     bpm: baseBpm,
     meter,
-    instruments: { melody: [melodyInst], chord: accompInst }
+    instruments: { melody: [melodyInst], chord: accompInst },
+    trackRoles: {
+      mainMelody: melodyTrack.name,
+      melody: subMelodyTracks.map((tr) => tr.name),
+      accompaniment: accompanimentTracks.map((tr) => tr.name)
+    }
   };
 }

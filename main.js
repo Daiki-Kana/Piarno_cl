@@ -1008,28 +1008,30 @@ const MIDI_SONGS = [
   { id: "the_entertainer", title: "エンターテイナー", midi: entertainerMidi },
   { id: "saints", title: "聖者の行進", midi: saintsMidi },
   { id: "happy_birthday", title: "ハッピーバースデー", midi: happyBirthdayMidi },
-  { id: "furusato", title: "ふるさと", midi: furusatoMidi, lyrics: lyricsFromJson(furusatoLyricsJson) },
+  { id: "furusato", title: "ふるさと", midi: furusatoMidi, lyricsJson: furusatoLyricsJson },
   { id: "jinglebells", title: "ジングルベル", midi: jinglebellsMidi },
-  { id: "oshogatsu", title: "お正月", midi: oshogatsuMidi, lyrics: lyricsFromJson(oshogatsuLyricsJson) },
-  { id: "takibi", title: "たきび", midi: takibiMidi, lyrics: lyricsFromJson(takibiLyricsJson) },
-  { id: "akatonbo", title: "赤とんぼ", midi: akatonboMidi, lyrics: lyricsFromJson(akatonboLyricsJson) },
-  { id: "aogebatoutoshi", title: "仰げば尊し", midi: aogebatoutoshiMidi, lyrics: lyricsFromJson(aogebatoutoshiLyricsJson) },
-  { id: "dongurikorokoro", title: "どんぐりころころ", midi: dongurikorokoroMidi, lyrics: lyricsFromJson(dongurikorokoroLyricsJson) },
-  { id: "fujinoyama", title: "ふじの山", midi: fujinoyamaMidi, lyrics: lyricsFromJson(fujinoyamaLyricsJson) },
-  { id: "kiyoshikonoyoru", title: "きよしこの夜", midi: kiyoshikonoyoruMidi, lyrics: lyricsFromJson(kiyoshikonoyoruLyricsJson) },
-  { id: "mushinokoe", title: "虫のこえ", midi: mushinokoeMidi, lyrics: lyricsFromJson(mushinokoeLyricsJson) },
-  { id: "nanatsunoko", title: "七つの子", midi: nanatsunokoMidi, lyrics: lyricsFromJson(nanatsunokoLyricsJson) },
-  { id: "shabondama", title: "しゃぼん玉", midi: shabondamaMidi, lyrics: lyricsFromJson(shabondamaLyricsJson) },
-  { id: "uminoko", title: "われは海の子", midi: uminokoMidi, lyrics: lyricsFromJson(uminokoLyricsJson) },
+  { id: "oshogatsu", title: "お正月", midi: oshogatsuMidi, lyricsJson: oshogatsuLyricsJson },
+  { id: "takibi", title: "たきび", midi: takibiMidi, lyricsJson: takibiLyricsJson },
+  { id: "akatonbo", title: "赤とんぼ", midi: akatonboMidi, lyricsJson: akatonboLyricsJson },
+  { id: "aogebatoutoshi", title: "仰げば尊し", midi: aogebatoutoshiMidi, lyricsJson: aogebatoutoshiLyricsJson },
+  { id: "dongurikorokoro", title: "どんぐりころころ", midi: dongurikorokoroMidi, lyricsJson: dongurikorokoroLyricsJson },
+  { id: "fujinoyama", title: "ふじの山", midi: fujinoyamaMidi, lyricsJson: fujinoyamaLyricsJson },
+  { id: "kiyoshikonoyoru", title: "きよしこの夜", midi: kiyoshikonoyoruMidi, lyricsJson: kiyoshikonoyoruLyricsJson },
+  { id: "mushinokoe", title: "虫のこえ", midi: mushinokoeMidi, lyricsJson: mushinokoeLyricsJson },
+  { id: "nanatsunoko", title: "七つの子", midi: nanatsunokoMidi, lyricsJson: nanatsunokoLyricsJson },
+  { id: "shabondama", title: "しゃぼん玉", midi: shabondamaMidi, lyricsJson: shabondamaLyricsJson },
+  { id: "uminoko", title: "われは海の子", midi: uminokoMidi, lyricsJson: uminokoLyricsJson },
   { id: "happy_birthday_piano", title: "ハッピーバースデー（ピアノ）", midi: happyBirthdayMidi }
 ].map((def) => {
-  const score = parseMidiMelody(def.midi, { title: def.title });
-  if (Array.isArray(def.lyrics)) {
+  const lyrics = lyricsFromJson(def.lyricsJson);
+  const intro = def.lyricsJson && def.lyricsJson.intro ? def.lyricsJson.intro : null;
+  const score = parseMidiMelody(def.midi, { title: def.title, intro });
+  if (Array.isArray(lyrics)) {
     score.notes.forEach((n, i) => {
-      if (def.lyrics[i]) n.lyric = def.lyrics[i];
+      if (lyrics[i]) n.lyric = lyrics[i];
     });
   }
-  return { ...def, score, sequence: score.notes, bpm: score.bpm || 90 };
+  return { ...def, lyrics, score, sequence: score.notes, bpm: score.bpm || 90 };
 });
 
 // ふるさと（岡野貞一 作曲／平吉毅州 編曲）— ステップデータ + MusicXML のリズム・拍子・テンポを統合
