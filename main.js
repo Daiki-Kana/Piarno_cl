@@ -51,20 +51,15 @@ import { setupDataLogButton, isDataLogging, logFrame, logFire } from "./datalog.
 import { TapDetector } from "./tap-detector.js";
 
 const TAP_SENSITIVITY_PRESETS = {
-  high:   { strokeOnsetRy: 0.11, strokeMinVelocity: 1.2, tipStrokeMin: 0.08, tipSpeedMin: 2.1 },
-  normal: { strokeOnsetRy: 0.14, strokeMinVelocity: 1.7, tipStrokeMin: 0.10, tipSpeedMin: 2.6 },
-  low:    { strokeOnsetRy: 0.19, strokeMinVelocity: 2.3, tipStrokeMin: 0.14, tipSpeedMin: 3.3 }
+  high:   { strokeOnsetRy: 0.14, strokeMinVelocity: 1.0, tipStrokeMin: 0.10, tipSpeedMin: 2.0 },
+  normal: { strokeOnsetRy: 0.17, strokeMinVelocity: 1.3, tipStrokeMin: 0.13, tipSpeedMin: 2.5 },
+  low:    { strokeOnsetRy: 0.22, strokeMinVelocity: 1.7, tipStrokeMin: 0.17, tipSpeedMin: 3.4 }
 };
 const tapDetector = new TapDetector({
   ...TAP_SENSITIVITY_PRESETS.normal,
-  hitLockoutMs: 220,
-  dominanceRatio: 0.35,
-  thumbScale: 0.55,
-  contactMin: 0.0,
-  landingMode: true,
-  landingVelRatio: 0.0,
-  landingBounceRy: 0.04,
-  landingMaxWaitMs: 250
+  hitLockoutMs: 240,
+  dominanceRatio: 0.7,
+  thumbScale: 0.68
 });
 let palmMode = false;
 
