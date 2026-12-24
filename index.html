@@ -232,6 +232,41 @@
                 </button>
               </div>
             </div>
+            <div
+              class="sp-choice"
+              role="radiogroup"
+              aria-labelledby="early-hit-mode-label"
+            >
+              <span id="early-hit-mode-label" class="sp-choice-label"
+                >先行受付（早押し）</span
+              >
+              <div class="sp-seg">
+                <button
+                  type="button"
+                  role="radio"
+                  data-early-hit-mode="off"
+                  aria-checked="false"
+                >
+                  なし<small>0ms</small>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  data-early-hit-mode="64th"
+                  aria-checked="true"
+                >
+                  64分音符<small>テンポ連動</small>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  data-early-hit-mode="50ms"
+                  aria-checked="false"
+                >
+                  50ms<small>固定</small>
+                </button>
+              </div>
+            </div>
           </div>
           <div class="sp-section">
             <div class="sp-title">表示</div>

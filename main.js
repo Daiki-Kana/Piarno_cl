@@ -2710,6 +2710,8 @@ const PLAYBACK_TEMPO_SCALE = 1.25; // 演奏テンポ倍率（1.25倍速）
 const NOTE_PX_PER_SEC = 360; // 1秒あたりの縦スケール（短い音も等比で伸ばし、軽快なスピード感を確保）
 // 先行受付の分割数（64分音符 = 4分音符の 1/16）
 const EARLY_HIT_NOTE_DIV = 16;
+const EARLY_HIT_MODES = new Set(["off", "64th", "50ms"]);
+let earlyHitMode = "64th";
 let viewOnset = 0;
 let activeStepPlayback = null;
 let activeStepTimerId = null;
@@ -2717,11 +2719,16 @@ let activeIntroPlayback = null;
 let activeIntroTimers = [];
 
 /**
- * 現在の曲の既定テンポにおける64分音符1個分の長さ（ms）を返す（先行受付の幅）
+ * 先行受付（早押し）の幅（ms）を返す
+ * - "off": 0ms（無効）
+ * - "50ms": 固定 50ms
+ * - "64th": 既定テンポにおける64分音符1個分
  * @param {"intro"|"step"} kind
  * @returns {number}
  */
 function getEarlyHitWindowMs(kind) {
+  if (earlyHitMode === "off") return 0;
+  if (earlyHitMode === "50ms") return 50;
   const song = SONGS[currentSongId];
   const rawBpm = Number(song && song.bpm);
   const bpm = rawBpm > 0 ? rawBpm : 90;
@@ -2737,12 +2744,16 @@ function getEarlyHitWindowMs(kind) {
  */
 function getEarlyHitKind(now = performance.now()) {
   if (activeIntroPlayback) {
+    const winMs = getEarlyHitWindowMs("intro");
+    if (winMs <= 0) return null;
     const remainMs = activeIntroPlayback.durSec * 1000 - (now - activeIntroPlayback.startAtMs);
-    return remainMs <= getEarlyHitWindowMs("intro") ? "intro" : null;
+    return remainMs <= winMs ? "intro" : null;
   }
   if (activeStepPlayback && !activeStepPlayback.isLastStep) {
+    const winMs = getEarlyHitWindowMs("step");
+    if (winMs <= 0) return null;
     const remainMs = activeStepPlayback.ioiSec * 1000 - (now - activeStepPlayback.startAtMs);
-    return remainMs <= getEarlyHitWindowMs("step") ? "step" : null;
+    return remainMs <= winMs ? "step" : null;
   }
   return null;
 }
@@ -6537,6 +6548,27 @@ if (handSideBtns.length) {
     setActiveHandSide(next);
     updateHandSideUI();
     try { localStorage.setItem(HAND_SIDE_STORAGE_KEY, next); } catch { /* 保存できない環境 */ }
+  }));
+}
+
+// 先行受付（早押し）モードの切り替え（なし / 64分音符 / 50ms）
+const EARLY_HIT_MODE_STORAGE_KEY = "piarno_early_hit_mode";
+const earlyHitModeBtns = document.querySelectorAll("[data-early-hit-mode]");
+if (earlyHitModeBtns.length) {
+  try {
+    const saved = localStorage.getItem(EARLY_HIT_MODE_STORAGE_KEY);
+    if (saved && EARLY_HIT_MODES.has(saved)) earlyHitMode = saved;
+  } catch { /* 保存できない環境 */ }
+  const applyEarlyHitMode = (mode) => {
+    earlyHitMode = EARLY_HIT_MODES.has(mode) ? mode : "64th";
+    earlyHitModeBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.earlyHitMode === earlyHitMode)));
+  };
+  applyEarlyHitMode(earlyHitMode);
+  earlyHitModeBtns.forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const mode = b.dataset.earlyHitMode;
+    applyEarlyHitMode(mode);
+    try { localStorage.setItem(EARLY_HIT_MODE_STORAGE_KEY, mode); } catch { /* 保存できない環境 */ }
   }));
 }
 
