@@ -6747,6 +6747,8 @@ if (roiEditorOpenBtn && roiEditorOverlay && roiEditorStage && roiEditorCanvas &&
     roiEditorRafId = requestAnimationFrame(renderRoiEditorFrame);
   };
 
+  let roiEditorOpenedCamera = false;
+
   const closeRoiEditor = () => {
     roiEditorOverlay.classList.add("hidden");
     activeHandle = null;
@@ -6756,10 +6758,19 @@ if (roiEditorOpenBtn && roiEditorOverlay && roiEditorStage && roiEditorCanvas &&
       cancelAnimationFrame(roiEditorRafId);
       roiEditorRafId = 0;
     }
+    // スタート前の設定画面から調整用に起動したカメラは、閉じるときに停止して省電力・プライバシーを確保する
+    if (roiEditorOpenedCamera && !playMode && currentStream) {
+      try {
+        currentStream.getTracks().forEach((t) => t.stop());
+      } catch { /* 無視 */ }
+      currentStream = null;
+      if (video) video.srcObject = null;
+    }
+    roiEditorOpenedCamera = false;
     saveRoiState();
   };
 
-  roiEditorOpenBtn.addEventListener("click", (e) => {
+  roiEditorOpenBtn.addEventListener("click", async (e) => {
     e.stopPropagation();
     // 現在のプリセット／カスタム範囲を編集対象として引き継ぐ
     detectRoiCustomBounds = getDetectRoiRawBounds();
@@ -6767,6 +6778,25 @@ if (roiEditorOpenBtn && roiEditorOverlay && roiEditorStage && roiEditorCanvas &&
     setSettingsOpen(false);
     roiEditorOverlay.classList.remove("hidden");
     renderRoiEditorFrame();
+
+    // スタート前などカメラ未起動の状態から開いた場合は、その場でカメラを起動する
+    const cameraRunning = Boolean(currentStream && video && video.readyState >= 2 && video.videoWidth > 0);
+    if (!cameraRunning) {
+      try {
+        roiEditorOpenedCamera = true;
+        await startFrontCamera();
+        // 起動完了前に閉じられていたら即停止する
+        if (roiEditorOverlay.classList.contains("hidden") && roiEditorOpenedCamera && !playMode && currentStream) {
+          currentStream.getTracks().forEach((t) => t.stop());
+          currentStream = null;
+          if (video) video.srcObject = null;
+          roiEditorOpenedCamera = false;
+        }
+      } catch (err) {
+        roiEditorOpenedCamera = false;
+        console.warn("[ROI] 調整画面でのカメラ起動に失敗:", err);
+      }
+    }
   });
 
   if (roiEditorDoneBtn) {
