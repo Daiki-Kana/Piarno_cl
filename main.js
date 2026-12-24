@@ -4684,55 +4684,68 @@ document.body.classList.toggle("portrait-mode", initialPortrait);
  * インカメラ（フロントカメラ）の自動起動
  */
 /** 映像の最初のデータが届いたか（大きさが分かれば、映像が来ている） */
-function videoHasFrames() {
-  return video.readyState >= 1 && video.videoWidth > 0;
+function videoHasFrames(targetVideo = video) {
+  return Boolean(targetVideo && targetVideo.readyState >= 1 && targetVideo.videoWidth > 0);
+}
+
+// ROI調整画面専用のプレビューストリームを外部（startFrontCamera）からも確実に解放できるように保持
+let roiPreviewStream = null;
+let predictLoopGen = 0;
+function stopRoiPreviewStream() {
+  if (roiPreviewStream) {
+    try {
+      roiPreviewStream.getTracks().forEach((t) => t.stop());
+    } catch { /* 無視 */ }
+    roiPreviewStream = null;
+  }
 }
 
 /**
  * カメラの映像を video につないで再生し、映像が届くまで待つ
- * - つないだらすぐに再生を始める。iPhone の Safari などは、再生を始めないと「準備ができた」合図（loadedmetadata）が来ない
- *   （以前は合図を待ってから再生していたため、合図が来ない端末では 10 秒待って「映像が届きませんでした」になっていた）
- * - 合図だけに頼らず、映像の大きさが分かった時点でも進む（合図を取りこぼしても止まらない）
- * - 5 秒待っても届かなければ一度つなぎ直し、さらに 5 秒待つ。それでもだめなら CameraTimeoutError（detail にカメラの状態）
+ * - つないだらすぐに再生を始める（Safari/Chrome の自動再生・メタデータ待機を共通化）
+ * - 合図だけに頼らず、映像の大きさが分かった時点でも進む
+ * - firstWaitMs 待っても届かなければ一度つなぎ直し、さらに retryWaitMs 待つ。それでもだめなら CameraTimeoutError
  */
-async function attachAndPlay(stream) {
+async function attachAndPlay(stream, targetVideo = video, firstWaitMs = 3500, retryWaitMs = 2500) {
   const waitFrames = (ms) => new Promise((resolve) => {
-    if (videoHasFrames()) { resolve(true); return; }
+    if (videoHasFrames(targetVideo)) { resolve(true); return; }
     const events = ["loadedmetadata", "loadeddata", "canplay", "playing", "resize"];
-    const check = () => { if (videoHasFrames()) finish(true); };
-    const poll = setInterval(check, 200);
+    const check = () => { if (videoHasFrames(targetVideo)) finish(true); };
+    const poll = setInterval(check, 150);
     const timer = setTimeout(() => finish(false), ms);
     function finish(ok) {
       clearInterval(poll);
       clearTimeout(timer);
-      events.forEach((ev) => video.removeEventListener(ev, check));
+      events.forEach((ev) => targetVideo.removeEventListener(ev, check));
       resolve(ok);
     }
-    events.forEach((ev) => video.addEventListener(ev, check));
+    events.forEach((ev) => targetVideo.addEventListener(ev, check));
   });
 
   let playError = null;
   const startPlay = () => {
-    const pr = video.play();
+    targetVideo.muted = true;
+    targetVideo.playsInline = true;
+    const pr = targetVideo.play();
     if (pr && typeof pr.catch === "function") {
       pr.catch((e) => { playError = e; console.warn("[CAM] video.play() エラー:", e); });
     }
   };
 
-  video.srcObject = stream;
+  targetVideo.srcObject = stream;
   startPlay();
-  let ok = await waitFrames(5000);
+  let ok = await waitFrames(firstWaitMs);
   if (!ok) {
-    console.warn("[CAM] 5 秒待っても映像が届かないため、つなぎ直します");
-    video.srcObject = null;
-    video.srcObject = stream;
+    console.warn(`[CAM] ${Math.round(firstWaitMs / 1000)} 秒待っても映像が届かないため、つなぎ直します`);
+    targetVideo.srcObject = null;
+    targetVideo.srcObject = stream;
     startPlay();
-    ok = await waitFrames(5000);
+    ok = await waitFrames(retryWaitMs);
   }
   if (!ok) {
     const track = stream.getVideoTracks()[0];
     const detail = track
-      ? `track=${track.readyState}${track.muted ? ",muted" : ""}${track.enabled ? "" : ",disabled"} video=${video.readyState}`
+      ? `track=${track.readyState}${track.muted ? ",muted" : ""}${track.enabled ? "" : ",disabled"} video=${targetVideo.readyState}`
       : "no-track";
     const e = new Error(`カメラの映像が届きませんでした（${detail}）`);
     e.name = "CameraTimeoutError";
@@ -4743,14 +4756,14 @@ async function attachAndPlay(stream) {
   }
 
   // 映像は来ている。再生が始まっていなければ、もう一度試す（自動再生が止められた場合は画面タップで再開してもらう）
-  if (video.paused) {
+  if (targetVideo.paused) {
     try {
-      await video.play();
+      await targetVideo.play();
     } catch (playErr) {
       playError = playErr;
     }
   }
-  if (video.paused && playError) {
+  if (targetVideo.paused && playError) {
     const isAutoplayBlocked =
       playError.name === "NotAllowedError" ||
       playError.name === "AbortError" ||
@@ -4762,26 +4775,113 @@ async function attachAndPlay(stream) {
     }
     throw playError;
   }
-  console.log(`[CAM] 映像が届きました: ${video.videoWidth}x${video.videoHeight}`);
+  console.log(`[CAM] 映像が届きました: ${targetVideo.videoWidth}x${targetVideo.videoHeight}`);
+  // 注意: 映像開始後に track.applyConstraints({ frameRate / zoom }) を呼ぶと
+  // PC の USB Web カメラや UVC ドライバでストリームがリセット・停止する事例があるため呼ばない
+}
 
-  // ハードウェアがサポートする最大フレームレートの適用を試みる（映像が届いてから。届く前に変えると止まる端末がある）
-  const track = stream.getVideoTracks()[0];
-  if (track && typeof track.getCapabilities === "function" && typeof track.applyConstraints === "function") {
+/**
+ * 複数制約＋別デバイス自動フォールバックで確実に映像フレームが届くカメラストリームを取得する共通処理
+ * （メイン画面・ROI調整画面の両方で共用し、仮想カメラ/IRカメラ混在PCでも自動で実カメラへ切り替える）
+ */
+async function acquireCameraStream(targetVideo, tryConstraints, onAssignStream = null) {
+  const timedOutDeviceIds = new Set();
+  const attemptedEnumIds = new Set();
+  let lastError = null;
+  let timedOutCount = 0;
+
+  const tryOpenAndPlay = async (constraints, skipTimedOut = true) => {
+    const s = await getCompatibleUserMedia(constraints);
+    if (!s) return null;
+    const track = s.getVideoTracks()[0];
+    const devId = (track && typeof track.getSettings === "function" && track.getSettings().deviceId) || "";
+    if (skipTimedOut && devId && timedOutDeviceIds.has(devId)) {
+      try { s.getTracks().forEach((t) => t.stop()); } catch { /* 無視 */ }
+      const dupErr = new Error("既に無映像だったカメラデバイスと同一のためスキップ");
+      dupErr.name = "CameraDuplicateTimeoutError";
+      dupErr.deviceId = devId;
+      throw dupErr;
+    }
     try {
-      const caps = track.getCapabilities();
-      console.log("[CAM CAPABILITIES]", caps);
-      const targetFps = caps.frameRate && caps.frameRate.max ? Math.min(60, caps.frameRate.max) : 60;
-      await track.applyConstraints({ frameRate: { ideal: targetFps } });
+      if (onAssignStream) onAssignStream(s);
+      await attachAndPlay(s, targetVideo);
+      return s;
     } catch (err) {
-      console.warn("FPS制約適用スキップ（端末非対応または制約適用不可）:", err);
+      if (err.name === "AutoplayBlockedError") throw err;
+      err.deviceId = devId;
+      try { s.getTracks().forEach((t) => t.stop()); } catch { /* 無視 */ }
+      if (onAssignStream) onAssignStream(null);
+      if (targetVideo.srcObject === s) targetVideo.srcObject = null;
+      throw err;
+    }
+  };
+
+  for (const constraints of tryConstraints) {
+    try {
+      const s = await tryOpenAndPlay(constraints, true);
+      if (s) return s;
+    } catch (e) {
+      if (e.name === "CameraDuplicateTimeoutError") {
+        // 既定カメラが同一の無映像デバイスのため、直ちに別デバイス探索へ移る
+        break;
+      }
+      lastError = e;
+      if (
+        e.name === "NotAllowedError" ||
+        e.name === "PermissionDeniedError" ||
+        e.name === "SecurityError" ||
+        e.name === "AutoplayBlockedError"
+      ) {
+        throw e;
+      }
+      if (e.name === "CameraTimeoutError") {
+        if (e.deviceId) timedOutDeviceIds.add(e.deviceId);
+        timedOutCount += 1;
+        console.warn("[CAM] 映像タイムアウト、別デバイス探索へ移行:", e.detail || e.message);
+        if (e.deviceId || timedOutCount >= 2) break;
+      } else {
+        console.warn("[CAM] 制約でのカメラ起動失敗、次を試行:", e);
+      }
     }
   }
+
+  // 全制約または既定カメラで映像が来なかった場合、別デバイス（内蔵＋外付けUSB＋仮想カメラ混在PC対策）を順に試す
+  if (navigator.mediaDevices && typeof navigator.mediaDevices.enumerateDevices === "function") {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const videoInputs = devices.filter(
+        (d) => d.kind === "videoinput" && d.deviceId && !timedOutDeviceIds.has(d.deviceId) && !attemptedEnumIds.has(d.deviceId)
+      );
+      for (const dev of videoInputs) {
+        attemptedEnumIds.add(dev.deviceId);
+        try {
+          console.log(`[CAM] 別カメラデバイスを試行: ${dev.label || dev.deviceId}`);
+          const s = await tryOpenAndPlay({ video: { deviceId: { exact: dev.deviceId } }, audio: false }, false);
+          if (s) return s;
+        } catch (devErr) {
+          lastError = devErr;
+          if (devErr.name === "AutoplayBlockedError") throw devErr;
+          console.warn(`[CAM] デバイス起動失敗 (${dev.label || dev.deviceId}):`, devErr);
+        }
+      }
+    } catch (enumErr) {
+      console.warn("[CAM] デバイス列挙スキップ:", enumErr);
+    }
+  }
+
+  throw lastError || new Error("カメラの起動に失敗しました。カメラの接続とアクセス許可を確認してください。");
 }
 
 async function startFrontCamera() {
-  let stream = null;
-
-  // 前回の起動で開いたカメラが残っていたら閉じる（開いたままだと Android などで「使用中」になり失敗する）
+  // 前回の起動や ROI 調整プレビューで開いたカメラが残っていたら確実に閉じる
+  isPredicting = false;
+  predictLoopGen += 1;
+  stopRoiPreviewStream();
+  const roiVid = document.getElementById("roi-editor-video");
+  if (roiVid && roiVid.srcObject) {
+    try { roiVid.pause(); } catch { /* 無視 */ }
+    roiVid.srcObject = null;
+  }
   if (currentStream) {
     try { currentStream.getTracks().forEach((t) => t.stop()); } catch { /* 閉じられなくても続ける */ }
     currentStream = null;
@@ -4874,131 +4974,51 @@ async function startFrontCamera() {
         }
       ]
     : [
-        // 1. 540p (960x540, 16:9) 60fps志向（PC/スマホ向け・画質と軽量性の最良バランス）
+        // 1. 480p (640x480) 任意fps（PC Webカメラ・外付けUSBカメラで最も安定する標準制約）
         {
           video: {
-            facingMode: "user",
+            width: { ideal: 640 },
+            height: { ideal: 480 }
+          },
+          audio: false
+        },
+        // 2. 540p (960x540, 16:9) 任意fps
+        {
+          video: {
             width: { ideal: 960 },
-            height: { ideal: 540 },
-            aspectRatio: { ideal: 16 / 9 },
-            frameRate: { ideal: 60 }
+            height: { ideal: 540 }
           },
           audio: false
         },
-        // 2. 360p (640x360, 16:9) 60fps志向（超軽量・最高レスポンス重視）
+        // 3. 720p (1280x720) 任意fps
         {
           video: {
-            facingMode: "user",
-            width: { ideal: 640 },
-            height: { ideal: 360 },
-            aspectRatio: { ideal: 16 / 9 },
-            frameRate: { ideal: 60 }
-          },
-          audio: false
-        },
-        // 3. 360p (640x360, 16:9) 任意fps
-        {
-          video: {
-            facingMode: "user",
-            width: { ideal: 640 },
-            height: { ideal: 360 },
-            aspectRatio: { ideal: 16 / 9 }
-          },
-          audio: false
-        },
-        // 4. 540p (960x540, 16:9) 任意fps
-        {
-          video: {
-            facingMode: "user",
-            width: { ideal: 960 },
-            height: { ideal: 540 },
-            aspectRatio: { ideal: 16 / 9 }
-          },
-          audio: false
-        },
-        // 5. 480p (640x480, 4:3) フォールバック
-        {
-          video: {
-            facingMode: "user",
-            width: { ideal: 640 },
-            height: { ideal: 480 },
-            aspectRatio: { ideal: 4 / 3 }
-          },
-          audio: false
-        },
-        // 6. 720p (1280x720, 16:9) 60fps志向
-        {
-          video: {
-            facingMode: "user",
             width: { ideal: 1280 },
-            height: { ideal: 720 },
-            aspectRatio: { ideal: 16 / 9 },
-            frameRate: { ideal: 60 }
+            height: { ideal: 720 }
           },
           audio: false
         },
-        // 7. インカメラ指定のみ
+        // 4. インカメラ指定のみ
         {
           video: {
             facingMode: "user"
           },
           audio: false
         },
-        // 8. 最終フォールバック
+        // 5. 最終フォールバック（制約なし）
         {
           video: true,
           audio: false
         }
       ])];
 
-  let lastError = null;
-  for (const constraints of tryConstraints) {
-    try {
-      stream = await getCompatibleUserMedia(constraints);
-      if (stream) break;
-    } catch (e) {
-      lastError = e;
-      // ユーザーによる権限拒否やセキュアコンテキスト違反は制約変更で解決しないため即座にスロー
-      if (
-        e.name === "NotAllowedError" ||
-        e.name === "PermissionDeniedError" ||
-        e.name === "SecurityError"
-      ) {
-        throw e;
-      }
-      console.warn("制約でのカメラ起動失敗、次を試行:", e);
-    }
-  }
+  const stream = await acquireCameraStream(video, tryConstraints, (s) => {
+    currentStream = s;
+  });
 
-  if (!stream) {
-    throw lastError || new Error("インカメラの取得に失敗しました。カメラのアクセス許可を確認してください。");
-  }
-
-  currentStream = stream;
-  try {
-    await attachAndPlay(stream);
-  } catch (err) {
-    if (err.name !== "CameraTimeoutError") throw err;
-    // 映像が届かない：カメラを一度閉じて、いちばん簡単な条件で開き直す（端末によっては細かい条件で開くと映像が来ないことがある）
-    console.warn("[CAM] 映像が届かないため、カメラを開き直します", err.detail || "");
-    try { stream.getTracks().forEach((t) => t.stop()); } catch { /* 続ける */ }
-    video.srcObject = null;
-    stream = await getCompatibleUserMedia({ video: { facingMode: "user" }, audio: false });
-    currentStream = stream;
-    await attachAndPlay(stream);
-  }
-
-  // 実効カメラ設定（解像度・アスペクト比・fps）をHUDに反映＋ズーム対応端末は最小倍率（最広角）へ設定
+  // 実効カメラ設定（解像度・アスペクト比・fps）をHUDに反映
   const track = stream.getVideoTracks()[0];
   if (track) {
-    try {
-      if (typeof track.getCapabilities === "function") {
-        const caps = track.getCapabilities();
-        if (caps && caps.zoom && typeof caps.zoom.min === "number") {
-          await track.applyConstraints({ advanced: [{ zoom: caps.zoom.min }] });
-        }
-      }
-    } catch { /* 非対応端末では無視 */ }
     try {
       if (typeof track.getSettings === "function") {
         const settings = track.getSettings();
@@ -5136,22 +5156,24 @@ function processVideoFrame(frameTime, metadata = null) {
  * requestVideoFrameCallback または requestAnimationFrame による推論ループ
  * （カメラの物理フレーム到着に直接同期して60fpsを安定維持）
  */
-function schedulePredictLoop() {
-  if (!isPredicting) return;
+function schedulePredictLoop(gen = ++predictLoopGen) {
+  if (!isPredicting || gen !== predictLoopGen) return;
 
   if ("requestVideoFrameCallback" in HTMLVideoElement.prototype) {
     video.requestVideoFrameCallback((now, metadata) => {
+      if (!isPredicting || gen !== predictLoopGen) return;
       const frameTime = (metadata && metadata.presentationTime) ? metadata.presentationTime * 1000 : now;
       processVideoFrame(frameTime, metadata);
-      schedulePredictLoop();
+      schedulePredictLoop(gen);
     });
   } else {
     requestAnimationFrame((now) => {
+      if (!isPredicting || gen !== predictLoopGen) return;
       if (video.currentTime !== lastVideoTime && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
         lastVideoTime = video.currentTime;
         processVideoFrame(now);
       }
-      schedulePredictLoop();
+      schedulePredictLoop(gen);
     });
   }
 }
@@ -6694,7 +6716,7 @@ if (detectRoiModeBtns.length) {
 if (roiEditorOpenBtn && roiEditorOverlay && roiEditorStage && roiEditorVideo && roiHandleLeft && roiHandleRight) {
   let roiDrawRect = { x: 0, y: 0, w: 1, h: 1 };
   let activeHandle = null; // "left" | "right" | null
-  let roiEditorOpenedCamera = false;
+  let roiOpenToken = 0;
 
   const setRoiStatus = (text) => {
     if (!roiEditorStatus) return;
@@ -6771,7 +6793,17 @@ if (roiEditorOpenBtn && roiEditorOverlay && roiEditorStage && roiEditorVideo && 
     if (!roiEditorOverlay.classList.contains("hidden")) updateRoiEditorHandles();
   });
 
+  const openRoiPreviewStream = () => {
+    const candidates = [
+      { video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
+      { video: { facingMode: "user" }, audio: false },
+      { video: true, audio: false }
+    ];
+    return acquireCameraStream(roiEditorVideo, candidates);
+  };
+
   const closeRoiEditor = () => {
+    roiOpenToken += 1;
     roiEditorOverlay.classList.add("hidden");
     activeHandle = null;
     roiHandleLeft.classList.remove("is-dragging");
@@ -6781,21 +6813,13 @@ if (roiEditorOpenBtn && roiEditorOverlay && roiEditorStage && roiEditorVideo && 
       roiEditorVideo.pause();
     } catch { /* 無視 */ }
     roiEditorVideo.srcObject = null;
-
-    // スタート前の設定画面から調整用に起動したカメラは、閉じるときに停止して省電力・プライバシーを確保する
-    if (roiEditorOpenedCamera && !playMode && currentStream) {
-      try {
-        currentStream.getTracks().forEach((t) => t.stop());
-      } catch { /* 無視 */ }
-      currentStream = null;
-      if (video) video.srcObject = null;
-    }
-    roiEditorOpenedCamera = false;
+    stopRoiPreviewStream();
     saveRoiState();
   };
 
   roiEditorOpenBtn.addEventListener("click", async (e) => {
     e.stopPropagation();
+    const myToken = ++roiOpenToken;
     // 現在のプリセット／カスタム範囲を編集対象として引き継ぐ
     detectRoiCustomBounds = getDetectRoiRawBounds();
     applyDetectRoiMode("custom");
@@ -6815,29 +6839,33 @@ if (roiEditorOpenBtn && roiEditorOverlay && roiEditorStage && roiEditorVideo && 
       return;
     }
 
-    // スタート前などカメラ未起動の状態から開いた場合は、その場でカメラを起動する
+    // スタート前などカメラ未起動の状態から開いた場合は、調整専用の軽量ストリームだけを開く
+    // （メインの推論ループや #webcam を動かさないため、終了後のスタート処理と競合しない）
+    stopRoiPreviewStream();
     setRoiStatus("Starting camera...");
     try {
-      roiEditorOpenedCamera = true;
-      await startFrontCamera();
-      // 起動完了前に閉じられていたら即停止する
-      if (roiEditorOverlay.classList.contains("hidden")) {
-        if (roiEditorOpenedCamera && !playMode && currentStream) {
-          currentStream.getTracks().forEach((t) => t.stop());
-          currentStream = null;
-          if (video) video.srcObject = null;
-        }
-        roiEditorOpenedCamera = false;
+      const s = await openRoiPreviewStream();
+      if (myToken !== roiOpenToken || roiEditorOverlay.classList.contains("hidden")) {
+        try { s.getTracks().forEach((t) => t.stop()); } catch { /* 無視 */ }
+        if (roiEditorVideo.srcObject === s) roiEditorVideo.srcObject = null;
         return;
       }
-      if (currentStream) {
-        await attachStreamToRoiVideo(currentStream);
-      } else {
-        setRoiStatus("Camera unavailable");
-      }
+      roiPreviewStream = s;
+      setRoiStatus("");
+      updateRoiEditorHandles();
     } catch (err) {
-      roiEditorOpenedCamera = false;
-      setRoiStatus("Camera unavailable");
+      if (myToken !== roiOpenToken) return;
+      stopRoiPreviewStream();
+      const reason = err && err.name === "NotReadableError"
+        ? "Camera in use by another app"
+        : (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError"))
+          ? "Camera permission denied"
+          : (err && err.name === "NotFoundError")
+            ? "No camera found"
+            : (err && err.name === "CameraTimeoutError")
+              ? "Camera video timed out"
+              : `Camera error (${(err && err.name) || "unknown"})`;
+      setRoiStatus(reason);
       console.warn("[ROI] 調整画面でのカメラ起動に失敗:", err);
     }
   });
