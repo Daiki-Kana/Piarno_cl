@@ -1679,7 +1679,7 @@ let driftDismissedSong = null;      // 矢印をタップして非表示にし�
 let shinSound = "synth";             // 設定パネルの「新宝島の音」（"piano" / "synth" / "ep1" / "ep2"）
 // 「新宝島の音」の選択肢 → 鳴らす楽器（instruments.js）。piano は前と同じピアノ
 const SHIN_SOUND_INSTRUMENT = { synth: "shin_keys", ep1: "shin_ep1", ep2: "shin_ep2" };
-let driftWarningsEnabled = true;    // 設定パネルの「手のずれの警告」
+let driftWarningsEnabled = false;   // 設定パネルの「手のずれの警告」（既定オフ）
 const DRIFT_SHOW_MS = 2200;          // 演奏中に手が画角外へ出てこの時間続いたら知らせる
 const LOST_SHOW_MS = 2200;           // 演奏中に手を見失ってこの時間たったら知らせる
 const COUNTDOWN_DRIFT_SHOW_MS = 600; // カウントダウン中の瞬間的な検出ブレを無視する猶予(ms)
@@ -2825,7 +2825,7 @@ const NOTE_PX_PER_SEC = 360; // 1秒あたりの縦スケール（短い音も�
 // 先行受付の分割数（64分音符 = 4分音符の 1/16）
 const EARLY_HIT_NOTE_DIV = 16;
 const EARLY_HIT_MODES = new Set(["off", "64th", "50ms"]);
-let earlyHitMode = "64th";
+let earlyHitMode = "off";
 let viewOnset = 0;
 let activeStepPlayback = null;
 let activeStepTimerId = null;
@@ -5298,7 +5298,7 @@ const DETECT_ROI_RATIOS = { full: 1.0, medium: 0.7, narrow: 0.5 };
 const DETECT_ROI_STORAGE_KEY = "piarno_detect_roi_mode";
 const DETECT_ROI_BOUNDS_KEY = "piarno_detect_roi_bounds";
 const MIN_ROI_WIDTH = 0.25;
-let detectRoiMode = "medium"; // "full" | "medium" | "narrow" | "custom"
+let detectRoiMode = "full"; // "full" | "medium" | "narrow" | "custom"
 let detectRoiCustomBounds = { rawLeft: 0.15, rawRight: 0.85 };
 let detectCropCanvas = null;
 let detectCropCtx = null;
@@ -6666,9 +6666,9 @@ const DRIFT_WARNING_STORAGE_KEY = "piarno_drift_warning";
 const driftToggleBtn = document.getElementById("drift-toggle-btn");
 if (driftToggleBtn) {
   try {
-    driftWarningsEnabled = localStorage.getItem(DRIFT_WARNING_STORAGE_KEY) !== "false";
+    driftWarningsEnabled = localStorage.getItem(DRIFT_WARNING_STORAGE_KEY) === "true";
   } catch {
-    driftWarningsEnabled = true;
+    driftWarningsEnabled = false;
   }
   const updateDriftUI = () => driftToggleBtn.setAttribute("aria-pressed", String(driftWarningsEnabled));
   updateDriftUI();
@@ -6729,7 +6729,7 @@ const applyDetectRoiMode = (mode) => {
   if (mode === "custom" || Object.prototype.hasOwnProperty.call(DETECT_ROI_RATIOS, mode)) {
     detectRoiMode = mode;
   } else {
-    detectRoiMode = "medium";
+    detectRoiMode = "full";
   }
   detectRoiModeBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.detectRoiMode === detectRoiMode)));
 };
@@ -6973,7 +6973,7 @@ if (roiEditorOpenBtn && roiEditorOverlay && roiEditorStage && roiEditorVideo && 
   window.addEventListener("pointercancel", endDrag);
 }
 
-// 先行受付（早押し）モードの切り替え（なし / 64分音符 / 50ms）
+// 先行受付（早押し）モードの切り替え（オフ / 64分音符 / 50ms）
 const EARLY_HIT_MODE_STORAGE_KEY = "piarno_early_hit_mode";
 const earlyHitModeBtns = document.querySelectorAll("[data-early-hit-mode]");
 if (earlyHitModeBtns.length) {
@@ -6982,7 +6982,7 @@ if (earlyHitModeBtns.length) {
     if (saved && EARLY_HIT_MODES.has(saved)) earlyHitMode = saved;
   } catch { /* 保存できない環境 */ }
   const applyEarlyHitMode = (mode) => {
-    earlyHitMode = EARLY_HIT_MODES.has(mode) ? mode : "64th";
+    earlyHitMode = EARLY_HIT_MODES.has(mode) ? mode : "off";
     earlyHitModeBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.earlyHitMode === earlyHitMode)));
   };
   applyEarlyHitMode(earlyHitMode);

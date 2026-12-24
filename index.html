@@ -227,22 +227,25 @@
               <span id="early-hit-mode-label" class="sp-choice-label"
                 >先行受付（早押し）</span
               >
+              <p class="sp-choice-desc">
+                音符が判定ラインに届く少し前の打鍵を受け付ける設定です。「オフ」は到着後のみ反応します。
+              </p>
               <div class="sp-seg sp-seg-3">
                 <button
                   type="button"
                   role="radio"
                   data-early-hit-mode="off"
-                  aria-checked="false"
+                  aria-checked="true"
                 >
-                  なし<small>0ms</small>
+                  オフ<small>到着後のみ</small>
                 </button>
                 <button
                   type="button"
                   role="radio"
                   data-early-hit-mode="64th"
-                  aria-checked="true"
+                  aria-checked="false"
                 >
-                  64分音符<small>テンポ連動</small>
+                  64分音符<small>曲の速さに連動</small>
                 </button>
                 <button
                   type="button"
@@ -250,7 +253,7 @@
                   data-early-hit-mode="50ms"
                   aria-checked="false"
                 >
-                  50ms<small>固定</small>
+                  50ms<small>0.05秒固定</small>
                 </button>
               </div>
             </div>
@@ -267,7 +270,7 @@
                   type="button"
                   role="radio"
                   data-detect-roi-mode="full"
-                  aria-checked="false"
+                  aria-checked="true"
                 >
                   広め<small>100%</small>
                 </button>
@@ -275,7 +278,7 @@
                   type="button"
                   role="radio"
                   data-detect-roi-mode="medium"
-                  aria-checked="true"
+                  aria-checked="false"
                 >
                   標準<small>70%</small>
                 </button>
@@ -324,7 +327,7 @@
               id="drift-toggle-btn"
               class="sp-row sp-toggle"
               type="button"
-              aria-pressed="true"
+              aria-pressed="false"
             >
               <span>手のずれの警告（矢印）</span
               ><span class="sp-switch" aria-hidden="true"></span>
