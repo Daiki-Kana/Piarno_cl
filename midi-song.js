@@ -327,19 +327,21 @@ export function parseMidiMelody(midiInput, opt = {}) {
     }
   }
 
-  // トラックの役割を明示的に分類する
-  // - main_melody: ノーツ表示・歌詞・ユーザー演奏（無ければ互換のため melody → 先頭トラック）
+  // トラックの役割を先頭接頭辞（main_melody: / melody: / accompaniment:）で厳密に分類する
+  // - main_melody: ノーツ表示・歌詞・ユーザー演奏（無ければ互換のため melody: → 先頭トラック）
   // - melody: main_melody が別にある場合は、ノーツ非表示・歌詞なし・自動再生のみ
-  // - accompaniment: ノーツ非表示・歌詞なし・自動再生のみ
-  let melodyIdx = tracks.findIndex((tr) => /^main_melody\b|main_melody/i.test(tr.name));
-  if (melodyIdx < 0) melodyIdx = tracks.findIndex((tr) => /\bmelody\b/i.test(tr.name) || /melody/i.test(tr.name));
+  // - accompaniment（および上記接頭辞が付かない全トラック）: ノーツ非表示・歌詞なし・自動再生のみ
+  const isMainMelodyPrefix = (name) => /^main_melody(:|$)/i.test((name || "").trim());
+  const isMelodyPrefix = (name) => /^melody(:|$)/i.test((name || "").trim());
+  let melodyIdx = tracks.findIndex((tr) => isMainMelodyPrefix(tr.name));
+  if (melodyIdx < 0) melodyIdx = tracks.findIndex((tr) => isMelodyPrefix(tr.name));
   if (melodyIdx < 0) melodyIdx = 0;
   const melodyTrack = tracks[melodyIdx];
   const subMelodyTracks = [];
   const accompanimentTracks = [];
   tracks.forEach((tr, idx) => {
     if (idx === melodyIdx) return;
-    if (/melody/i.test(tr.name)) {
+    if (isMelodyPrefix(tr.name)) {
       subMelodyTracks.push(tr);
     } else {
       accompanimentTracks.push(tr);

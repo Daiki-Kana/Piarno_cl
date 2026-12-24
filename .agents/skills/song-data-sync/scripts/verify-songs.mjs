@@ -74,7 +74,7 @@ function readRawMainMelodyCount(midiBytes) {
       }
     }
     pos = end;
-    if (/main_melody/i.test(name)) return count;
+    if (/^main_melody(:|$)/i.test(name.trim())) return count;
   }
   return null;
 }
@@ -121,8 +121,8 @@ for (const file of midiFiles) {
     }
   }
 
-  // 旧互換曲（entertainer）以外は main_melody の存在を想定
-  if (!/main_melody/i.test(score.trackRoles.mainMelody) && !Object.values(FILE_ALIAS).includes(id)) {
+  // 旧互換曲（entertainer）以外は main_melody 接頭辞の存在を想定
+  if (!/^main_melody(:|$)/i.test((score.trackRoles.mainMelody || "").trim()) && !Object.values(FILE_ALIAS).includes(id)) {
     warnings.push(`main_melody無し(${score.trackRoles.mainMelody}を主メロディとしてフォールバック)`);
   }
 
@@ -144,3 +144,4 @@ if (hasError) {
   process.exit(1);
 }
 console.log("\n全曲の整合チェックを通過しました。");
+
