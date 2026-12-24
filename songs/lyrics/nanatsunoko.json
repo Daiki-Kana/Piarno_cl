@@ -27,13 +27,13 @@
    "index": 2,
    "start_tick": 12240,
    "end_tick": 12461,
-   "syllable": "す"
+   "syllable": "ー"
   },
   {
    "index": 3,
    "start_tick": 12480,
    "end_tick": 13363,
-   "syllable": "ー"
+   "syllable": "す"
   },
   {
    "index": 4,
@@ -147,19 +147,19 @@
    "index": 22,
    "start_tick": 21840,
    "end_tick": 22061,
-   "syllable": "つ"
+   "syllable": "ー"
   },
   {
    "index": 23,
    "start_tick": 22080,
    "end_tick": 22522,
-   "syllable": "の"
+   "syllable": "つ"
   },
   {
    "index": 24,
    "start_tick": 22560,
    "end_tick": 23002,
-   "syllable": "ー"
+   "syllable": "の"
   },
   {
    "index": 25,
@@ -393,19 +393,19 @@
    "index": 63,
    "start_tick": 44400,
    "end_tick": 44621,
-   "syllable": "る"
+   "syllable": "ー"
   },
   {
    "index": 64,
    "start_tick": 44640,
    "end_tick": 44861,
-   "syllable": "す"
+   "syllable": "る"
   },
   {
    "index": 65,
    "start_tick": 44880,
    "end_tick": 45101,
-   "syllable": "ー"
+   "syllable": "す"
   },
   {
    "index": 66,
@@ -417,43 +417,43 @@
    "index": 67,
    "start_tick": 46080,
    "end_tick": 46301,
-   "syllable": "いっ"
+   "syllable": "い"
   },
   {
    "index": 68,
    "start_tick": 46320,
    "end_tick": 46541,
-   "syllable": "て"
+   "syllable": "っ"
   },
   {
    "index": 69,
    "start_tick": 46560,
    "end_tick": 46781,
-   "syllable": "み"
+   "syllable": "て"
   },
   {
    "index": 70,
    "start_tick": 46800,
    "end_tick": 47021,
-   "syllable": "て"
+   "syllable": "み"
   },
   {
    "index": 71,
    "start_tick": 47040,
    "end_tick": 47482,
-   "syllable": "ご"
+   "syllable": "て"
   },
   {
    "index": 72,
    "start_tick": 47520,
    "end_tick": 47962,
-   "syllable": "ら"
+   "syllable": "ご"
   },
   {
    "index": 73,
    "start_tick": 48000,
    "end_tick": 49325,
-   "syllable": "ん"
+   "syllable": "らん"
   },
   {
    "index": 74,
@@ -465,19 +465,19 @@
    "index": 75,
    "start_tick": 50640,
    "end_tick": 50861,
-   "syllable": "る"
+   "syllable": "ー"
   },
   {
    "index": 76,
    "start_tick": 50880,
    "end_tick": 51322,
-   "syllable": "い"
+   "syllable": "る"
   },
   {
    "index": 77,
    "start_tick": 51360,
    "end_tick": 51802,
-   "syllable": "ー"
+   "syllable": "い"
   },
   {
    "index": 78,
@@ -495,19 +495,19 @@
    "index": 80,
    "start_tick": 52560,
    "end_tick": 52781,
-   "syllable": "し"
+   "syllable": "ー"
   },
   {
    "index": 81,
    "start_tick": 52800,
    "end_tick": 53242,
-   "syllable": "た"
+   "syllable": "し"
   },
   {
    "index": 82,
    "start_tick": 53280,
    "end_tick": 53722,
-   "syllable": "ー"
+   "syllable": "た"
   },
   {
    "index": 83,
@@ -565,8 +565,8 @@
    "syllables": [
     "か",
     "ら",
-    "す",
     "ー",
+    "す",
     "な",
     "ぜ",
     "な",
@@ -609,9 +609,9 @@
     "い",
     "な",
     "な",
+    "ー",
     "つ",
-    "の",
-    "ー"
+    "の"
    ]
   },
   {
@@ -722,9 +722,9 @@
     "ー",
     "の",
     "ふ",
+    "ー",
     "る",
     "す",
-    "ー",
     "へ"
    ]
   },
@@ -738,13 +738,13 @@
    ],
    "note_count": 7,
    "syllables": [
-    "いっ",
+    "い",
+    "っ",
     "て",
     "み",
     "て",
     "ご",
-    "ら",
-    "ん"
+    "らん"
    ]
   },
   {
@@ -758,14 +758,14 @@
    "note_count": 9,
    "syllables": [
     "ま",
+    "ー",
     "る",
     "い",
-    "ー",
     "め",
     "を",
+    "ー",
     "し",
-    "た",
-    "ー"
+    "た"
    ]
   },
   {

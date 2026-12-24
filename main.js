@@ -1628,10 +1628,14 @@ export function startCountdown(callback) {
       }, 60);
       playCountClick(i === 0);
       if (i === labels.length - 1) {
-        // START! の時点で打鍵を受け付け開始（次の拍で弾き始められるように）
-        isCountingDown = false;
-        markStepReady();
-        updateStateHud("IDLE", false);
+        // 前奏がある曲は「START!」中の打鍵で1音目が消費され前奏が飛ばないよう、前奏開始まで受付を保留する
+        const curSong = SONGS[currentSongId];
+        const hasIntro = Boolean(curSong && Array.isArray(curSong.intro) && curSong.intro.length > 0 && curSong.introDuration > 0);
+        if (!hasIntro) {
+          isCountingDown = false;
+          markStepReady();
+          updateStateHud("IDLE", false);
+        }
       }
       countdownTimerId = setTimeout(() => tick(i + 1), beatMs);
     } else {
@@ -2957,6 +2961,7 @@ function startSongIntro(song) {
     if (activeIntroPlayback) {
       viewOnset = activeIntroPlayback.endOnset;
       clearActiveIntroPlayback();
+      if (stepReadyAtMs === 0) markStepReady();
     }
   }, Math.round(totalSec * 1000));
   activeIntroTimers.push(endId);

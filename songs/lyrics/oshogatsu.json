@@ -289,71 +289,71 @@
    "index": 39,
    "start_tick": 26640,
    "end_tick": 26861,
-   "syllable": "こ",
-   "syllable_verse2": "こ"
+   "syllable": "ー",
+   "syllable_verse2": "ー"
   },
   {
    "index": 40,
    "start_tick": 26880,
    "end_tick": 27322,
-   "syllable": "い",
-   "syllable_verse2": "い"
+   "syllable": "こ",
+   "syllable_verse2": "こ"
   },
   {
    "index": 41,
    "start_tick": 27360,
    "end_tick": 27802,
-   "syllable": "こ",
-   "syllable_verse2": "こ"
+   "syllable": "い",
+   "syllable_verse2": "い"
   },
   {
    "index": 42,
    "start_tick": 27840,
    "end_tick": 28282,
-   "syllable": "い",
-   "syllable_verse2": "い"
+   "syllable": "こ",
+   "syllable_verse2": "こ"
   },
   {
    "index": 43,
    "start_tick": 28320,
    "end_tick": 28762,
-   "syllable": "お",
-   "syllable_verse2": "お"
+   "syllable": "い",
+   "syllable_verse2": "い"
   },
   {
    "index": 44,
    "start_tick": 28800,
    "end_tick": 29242,
-   "syllable": "しょ",
-   "syllable_verse2": "しょ"
+   "syllable": "お",
+   "syllable_verse2": "お"
   },
   {
    "index": 45,
    "start_tick": 29280,
    "end_tick": 29722,
-   "syllable": "う",
-   "syllable_verse2": "う"
+   "syllable": "しょ",
+   "syllable_verse2": "しょ"
   },
   {
    "index": 46,
    "start_tick": 29760,
    "end_tick": 30202,
-   "syllable": "が",
-   "syllable_verse2": "が"
+   "syllable": "う",
+   "syllable_verse2": "う"
   },
   {
    "index": 47,
    "start_tick": 30240,
    "end_tick": 30682,
-   "syllable": "つ",
-   "syllable_verse2": "つ"
+   "syllable": "が",
+   "syllable_verse2": "が"
   },
   {
    "index": 48,
    "start_tick": 30720,
    "end_tick": 32486,
-   "syllable": "ー",
-   "syllable_verse2": "ー"
+   "syllable": "つ",
+   "syllable_verse2": "つ"
   }
  ],
  "lines": [
@@ -442,6 +442,7 @@
     "は",
     "や",
     "く",
+    "ー",
     "こ",
     "い",
     "こ",
@@ -450,8 +451,7 @@
     "しょ",
     "う",
     "が",
-    "つ",
-    "ー"
+    "つ"
    ]
   }
  ],
@@ -541,6 +541,7 @@
     "は",
     "や",
     "く",
+    "ー",
     "こ",
     "い",
     "こ",
@@ -549,8 +550,7 @@
     "しょ",
     "う",
     "が",
-    "つ",
-    "ー"
+    "つ"
    ]
   }
  ]
