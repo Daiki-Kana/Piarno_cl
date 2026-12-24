@@ -66,7 +66,7 @@ const tapDetector = new TapDetector({
   ...TAP_SENSITIVITY_PRESETS.normal,
   hitLockoutMs: 240,
   dominanceRatio: 0.75,
-  thumbScale: 0.68,
+  thumbScale: 0.55,
   contactMin: 0.0,
   landingMode: true,
   landingVelRatio: 0.0,
