@@ -3196,10 +3196,16 @@ function drawRhythmHighway(now) {
       completeActiveStepPlayback();
     }
   } else {
-    const lead = seq[Math.min(currentSongStep, seq.length - 1)];
-    const target = typeof lead.onset === "number" ? lead.onset : 0;
-    viewOnset += (target - viewOnset) * 0.25;
-    if (Math.abs(target - viewOnset) < 0.01) viewOnset = target;
+    // カウントダウン中は前奏あり曲のノーツが先に降りてこないよう前奏開始位置（0）に固定する
+    const hasIntro = Boolean(activeSong && Array.isArray(activeSong.intro) && activeSong.intro.length > 0 && activeSong.introDuration > 0);
+    if (isCountingDown && currentSongStep === 0 && hasIntro) {
+      viewOnset = 0;
+    } else {
+      const lead = seq[Math.min(currentSongStep, seq.length - 1)];
+      const target = typeof lead.onset === "number" ? lead.onset : 0;
+      viewOnset += (target - viewOnset) * 0.25;
+      if (Math.abs(target - viewOnset) < 0.01) viewOnset = target;
+    }
   }
   const yOf = (onset) => hitY - (onset - viewOnset) * ppe;
 
