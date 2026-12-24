@@ -146,6 +146,11 @@ export const HIT_LOCKOUT_MS = 100;
 // (2) 対象指の下降速度が、ほかの指の最大下降速度のこの割合に満たなければ打鍵としない
 //     （ほかの指を叩いたときのつられた動きは、叩いた指より遅い）
 export const DOMINANCE_RATIO = 0.5;
+// 着地発火モード（下降開始で即発火せず、減速・最下点到達を待ってから HIT を出す）
+export const LANDING_MODE = false;
+export const LANDING_VEL_RATIO = 0.0;
+export const LANDING_BOUNCE_RY = 0.04;
+export const LANDING_MAX_WAIT_MS = 250;
 
 // 手の基準長 L：手首〜付け根の距離の、直近 SCALE_WINDOW_MS の中央値。
 // 低いカメラ位置では手首と付け根が重なって瞬間値が大きく揺れるため、時間方向の中央値で安定させる
@@ -294,8 +299,14 @@ export class TapDetector {
       tipSpeedMin: TIP_SPEED_MIN,
       thumbScale: 1.0,
       lossHoldoffMs: LOSS_HOLDOFF_MS,
+      landingMode: LANDING_MODE,
+      landingVelRatio: LANDING_VEL_RATIO,
+      landingBounceRy: LANDING_BOUNCE_RY,
+      landingMaxWaitMs: LANDING_MAX_WAIT_MS,
       ...opt
     };
+    // 着地発火モード時の下降待機状態（{ finger, startAt, peakRy, maxVel } | null）
+    this.armed = null;
     // 骨格描画用：手の全21ランドマークの 1 Euro Filter と平滑化座標のオブジェクトプール
     this.landmarkFilters = Array.from({ length: 21 }, () => new PointFilter(1.2, 0.008));
     this.smoothed = Array.from({ length: 21 }, () => ({ x: 0, y: 0 }));
@@ -320,13 +331,32 @@ export class TapDetector {
 
   /** 全指・手のひらの打鍵ステートを待機へ戻す（カウントダウン開始時など）。TOUCHED があったら true */
   resetTapStates() {
-    let hadTouched = this.palm.state !== "IDLE";
+    let hadTouched = this.palm.state !== "IDLE" || this.armed !== null;
     this.palm.state = "IDLE";
     this.palm.peakY = -Infinity;
+    this.armed = null;
     for (const key of FINGER_KEYS) {
       if (this.fingers[key].resetState()) hadTouched = true;
     }
     return hadTouched;
+  }
+
+  /** ステート・平滑化フィルター・特徴量履歴を全初期化する（手切替・解像度変更時用） */
+  reset() {
+    this.resetTapStates();
+    this.landmarkFilters.forEach((f) => f.reset());
+    for (const key of FINGER_KEYS) this.fingers[key].resetFeatures();
+    this.palm.y = null;
+    this.palm.speed = 0;
+    this.palm.prevRawY = null;
+    this.palm.prevTime = null;
+    this.palm.yHistory = [];
+    this.palm.speedHistory = [];
+    this.lostFrames = 0;
+    this.hasValidSmoothed = false;
+    this.lastRawLandmarks = null;
+    this.lastHitAt = -Infinity;
+    this.lastLossAt = -Infinity;
   }
 
   /** 指定した指の現在の打鍵ステート */
@@ -459,6 +489,33 @@ export class TapDetector {
       };
     }
 
+    if (this.armed && this.armed.finger !== p.fingerKey) {
+      this.armed = null;
+    }
+
+    // 着地発火モード：下げ始めで ARMED に入り、最下点（減速停止・反発・最大待機時間）で HIT を発火する
+    if (this.opt.landingMode && this.armed && this.armed.finger === p.fingerKey) {
+      if (target.ry > this.armed.peakRy) this.armed.peakRy = target.ry;
+      if (target.vel > this.armed.maxVel) this.armed.maxVel = target.vel;
+      const slowed = target.vel <= this.armed.maxVel * this.opt.landingVelRatio;
+      const bounced = (this.armed.peakRy - target.ry) >= this.opt.landingBounceRy;
+      const timedOut = (p.now - this.armed.startAt) >= this.opt.landingMaxWaitMs;
+      if (!p.gateOpen || isReacquired) {
+        this.armed = null;
+      } else if (slowed || bounced || timedOut) {
+        this.armed = null;
+        target.state = "TOUCHED";
+        target.peakRy = target.ry;
+        this.lastHitAt = p.now;
+        this._clearHitHistories(p.now);
+        event = "HIT";
+      }
+      return {
+        tracking: "TRACKING", event, state: target.state, landmarks: hand, isReacquired,
+        ry: target.ry, vel: target.vel, stroke: target.stroke, smoothed: this.smoothed, stateReset: false
+      };
+    }
+
     if (
       target.state === "IDLE" && event === null && p.gateOpen && !isReacquired &&
       p.now - this.lastHitAt >= this.opt.hitLockoutMs &&
@@ -471,11 +528,20 @@ export class TapDetector {
           if (key !== p.fingerKey && this.fingers[key].vel > maxOtherVel) maxOtherVel = this.fingers[key].vel;
         }
         if (target.vel >= this.opt.dominanceRatio * maxOtherVel) {
-          target.state = "TOUCHED";
-          target.peakRy = target.ry;
-          this.lastHitAt = p.now;
-          this._clearHitHistories(p.now);
-          event = "HIT";
+          if (this.opt.landingMode) {
+            this.armed = {
+              finger: p.fingerKey,
+              startAt: p.now,
+              peakRy: target.ry,
+              maxVel: Math.max(target.vel, 0.1)
+            };
+          } else {
+            target.state = "TOUCHED";
+            target.peakRy = target.ry;
+            this.lastHitAt = p.now;
+            this._clearHitHistories(p.now);
+            event = "HIT";
+          }
         }
       }
     }
@@ -576,6 +642,7 @@ export class TapDetector {
       f.peakRy = f.ry;
     }
     this.lastHitAt = now;
+    this._clearHitHistories(now);
     return candidates[0].key;
   }
 }

@@ -17,6 +17,27 @@ import jinglebellsMidi from "./songs/jinglebells.mid";
 import oshogatsuMidi from "./songs/oshogatsu.mid";
 import saintsMidi from "./songs/saints.mid";
 import takibiMidi from "./songs/takibi.mid";
+import akatonboMidi from "./songs/akatonbo.mid";
+import aogebatoutoshiMidi from "./songs/aogebatoutoshi.mid";
+import dongurikorokoroMidi from "./songs/dongurikorokoro.mid";
+import fujinoyamaMidi from "./songs/fujinoyama.mid";
+import kiyoshikonoyoruMidi from "./songs/kiyoshikonoyoru.mid";
+import mushinokoeMidi from "./songs/mushinokoe.mid";
+import nanatsunokoMidi from "./songs/nanatsunoko.mid";
+import shabondamaMidi from "./songs/shabondama.mid";
+import uminokoMidi from "./songs/uminoko.mid";
+import akatonboLyricsJson from "./songs/lyrics/akatonbo.json";
+import furusatoLyricsJson from "./songs/lyrics/furusato.json";
+import oshogatsuLyricsJson from "./songs/lyrics/oshogatsu.json";
+import takibiLyricsJson from "./songs/lyrics/takibi.json";
+import aogebatoutoshiLyricsJson from "./songs/lyrics/aogebatoutoshi.json";
+import dongurikorokoroLyricsJson from "./songs/lyrics/dongurikorokoro.json";
+import fujinoyamaLyricsJson from "./songs/lyrics/fujinoyama.json";
+import kiyoshikonoyoruLyricsJson from "./songs/lyrics/kiyoshikonoyoru.json";
+import mushinokoeLyricsJson from "./songs/lyrics/mushinokoe.json";
+import nanatsunokoLyricsJson from "./songs/lyrics/nanatsunoko.json";
+import shabondamaLyricsJson from "./songs/lyrics/shabondama.json";
+import uminokoLyricsJson from "./songs/lyrics/uminoko.json";
 import shinTakarajimaXml from "./songs/shin_takarajima.musicxml?raw";
 import canonXml from "./songs/canon.musicxml?raw";
 import furEliseXml from "./songs/fur_elise.musicxml?raw";
@@ -30,15 +51,20 @@ import { setupDataLogButton, isDataLogging, logFrame, logFire } from "./datalog.
 import { TapDetector } from "./tap-detector.js";
 
 const TAP_SENSITIVITY_PRESETS = {
-  high:   { strokeOnsetRy: 0.14, strokeMinVelocity: 1.0, tipStrokeMin: 0.10, tipSpeedMin: 2.0 },
-  normal: { strokeOnsetRy: 0.17, strokeMinVelocity: 1.3, tipStrokeMin: 0.13, tipSpeedMin: 2.5 },
-  low:    { strokeOnsetRy: 0.22, strokeMinVelocity: 1.7, tipStrokeMin: 0.17, tipSpeedMin: 3.4 }
+  high:   { strokeOnsetRy: 0.11, strokeMinVelocity: 1.2, tipStrokeMin: 0.08, tipSpeedMin: 2.1 },
+  normal: { strokeOnsetRy: 0.14, strokeMinVelocity: 1.7, tipStrokeMin: 0.10, tipSpeedMin: 2.6 },
+  low:    { strokeOnsetRy: 0.19, strokeMinVelocity: 2.3, tipStrokeMin: 0.14, tipSpeedMin: 3.3 }
 };
 const tapDetector = new TapDetector({
   ...TAP_SENSITIVITY_PRESETS.normal,
-  hitLockoutMs: 240,
-  dominanceRatio: 0.7,
-  thumbScale: 0.68
+  hitLockoutMs: 220,
+  dominanceRatio: 0.35,
+  thumbScale: 0.55,
+  contactMin: 0.0,
+  landingMode: true,
+  landingVelRatio: 0.0,
+  landingBounceRy: 0.04,
+  landingMaxWaitMs: 250
 });
 let palmMode = false;
 
@@ -964,30 +990,41 @@ const SCORE_SONGS = [
 });
 
 // ---- MIDI ファイル (.mid) から読み込む曲（楽器・ノーツ長・GM音程・運指を自動判別） ----
-const FURUSATO_LYRICS = [
-  "う", "さ", "ぎ", "お", "い", "し", "か", "の", "や", "ま",
-  "こ", "ぶ", "な", "つ", "り", "し", "か", "の", "か", "わ",
-  "ゆ", "ー", "め", "は", "い", "ー", "ま", "も", "め", "ー", "ぐ", "ー", "り", "ー", "て",
-  "わ", "す", "れ", "が", "た", "き", "ふ", "る", "さ", "と"
-];
+// v2.5 歌詞 JSON（granularity: "note"）から1音ごとの歌詞配列を取り出す（日本語歌詞のみ適用）
+const lyricsFromJson = (json) => (
+  json && json.language === "ja" && Array.isArray(json.notes)
+    ? json.notes.map((n) => n.syllable || "")
+    : null
+);
 
 const MIDI_SONGS = [
   { id: "the_entertainer", title: "エンターテイナー", midi: entertainerMidi },
   { id: "saints", title: "聖者の行進", midi: saintsMidi },
   { id: "happy_birthday", title: "ハッピーバースデー", midi: happyBirthdayMidi },
-  { id: "furusato", title: "ふるさと", midi: furusatoMidi, lyrics: FURUSATO_LYRICS },
+  { id: "furusato", title: "ふるさと", midi: furusatoMidi, lyricsJson: furusatoLyricsJson },
   { id: "jinglebells", title: "ジングルベル", midi: jinglebellsMidi },
-  { id: "oshogatsu", title: "お正月", midi: oshogatsuMidi },
-  { id: "takibi", title: "たきび", midi: takibiMidi },
+  { id: "oshogatsu", title: "お正月", midi: oshogatsuMidi, lyricsJson: oshogatsuLyricsJson },
+  { id: "takibi", title: "たきび", midi: takibiMidi, lyricsJson: takibiLyricsJson },
+  { id: "akatonbo", title: "赤とんぼ", midi: akatonboMidi, lyricsJson: akatonboLyricsJson },
+  { id: "aogebatoutoshi", title: "仰げば尊し", midi: aogebatoutoshiMidi, lyricsJson: aogebatoutoshiLyricsJson },
+  { id: "dongurikorokoro", title: "どんぐりころころ", midi: dongurikorokoroMidi, lyricsJson: dongurikorokoroLyricsJson },
+  { id: "fujinoyama", title: "ふじの山", midi: fujinoyamaMidi, lyricsJson: fujinoyamaLyricsJson },
+  { id: "kiyoshikonoyoru", title: "きよしこの夜", midi: kiyoshikonoyoruMidi, lyricsJson: kiyoshikonoyoruLyricsJson },
+  { id: "mushinokoe", title: "虫のこえ", midi: mushinokoeMidi, lyricsJson: mushinokoeLyricsJson },
+  { id: "nanatsunoko", title: "七つの子", midi: nanatsunokoMidi, lyricsJson: nanatsunokoLyricsJson },
+  { id: "shabondama", title: "しゃぼん玉", midi: shabondamaMidi, lyricsJson: shabondamaLyricsJson },
+  { id: "uminoko", title: "われは海の子", midi: uminokoMidi, lyricsJson: uminokoLyricsJson },
   { id: "happy_birthday_piano", title: "ハッピーバースデー（ピアノ）", midi: happyBirthdayMidi }
 ].map((def) => {
-  const score = parseMidiMelody(def.midi, { title: def.title });
-  if (Array.isArray(def.lyrics)) {
+  const lyrics = lyricsFromJson(def.lyricsJson);
+  const intro = def.lyricsJson && def.lyricsJson.intro ? def.lyricsJson.intro : null;
+  const score = parseMidiMelody(def.midi, { title: def.title, intro });
+  if (Array.isArray(lyrics)) {
     score.notes.forEach((n, i) => {
-      if (def.lyrics[i]) n.lyric = def.lyrics[i];
+      if (lyrics[i]) n.lyric = lyrics[i];
     });
   }
-  return { ...def, score, sequence: score.notes, bpm: score.bpm || 90 };
+  return { ...def, lyrics, score, sequence: score.notes, bpm: score.bpm || 90 };
 });
 
 // ふるさと（岡野貞一 作曲／平吉毅州 編曲）— ステップデータ + MusicXML のリズム・拍子・テンポを統合
@@ -2162,8 +2199,22 @@ let lastRawLandmarks = null;
 
 // 右手トラッキングロック用：追従中の右手手首（Landmark 0）の正規化座標
 let lastTrackedWrist = null;
-// 演奏者の手の普段の位置と大きさ（背景の別の手に奪われないための長期アンカー）
-let homeHandAnchor = null; // { wristX, wristY, size, samples }
+// 演奏者の手の普段の位置と大きさ・AI左右ラベル（背景の別の手に奪われないための長期アンカー）
+let homeHandAnchor = null; // { wristX, wristY, size, samples, handednessVotes }
+// 完全ロスト開始時刻（一定時間以上見失ったらアンカーを解除して復帰を妨げない）
+let handLostSinceAt = null;
+const HOME_ANCHOR_RESET_MS = 3000;
+// 動的 numHands 切替（通常時は1で高fps維持、別手に吸われたときだけ一時的に2へ切替えて救出）
+let activeNumHands = 1;
+let isUpdatingNumHands = false;
+let lastNumHandsSwitchAt = 0;
+let rejectedRawHandFrames = 0;
+let singleHandStableFrames = 0;
+let rescueModeEnteredAt = 0;
+const NUM_HANDS_RESCUE_REJECT_FRAMES = 8;
+const NUM_HANDS_RETURN_STABLE_FRAMES = 25;
+const NUM_HANDS_SWITCH_COOLDOWN_MS = 1500;
+const NUM_HANDS_RESCUE_IDLE_TIMEOUT_MS = 5000;
 // 平滑化対象指の切り替え検知用（指変更時にスナップ初期化）
 let lastFilteredFingerKey = null;
 const ALL_JOINT_INDICES = Array.from({ length: 21 }, (_, i) => i);
@@ -2544,7 +2595,12 @@ function setActiveHandSide(side) {
       if (currentSequence[idx]) setTargetFinger(currentSequence[idx].fingerKey);
     }
   }
-  tapDetector.resetTapStates();
+  tapDetector.reset();
+  lastTrackedWrist = null;
+  homeHandAnchor = null;
+  handLostSinceAt = null;
+  rejectedRawHandFrames = 0;
+  singleHandStableFrames = 0;
   layoutPlayView();
   resetNoteView();
   renderSongGuideUI();
@@ -2768,6 +2824,8 @@ const PLAYBACK_TEMPO_SCALE = 1.25; // 演奏テンポ倍率（1.25倍速）
 const NOTE_PX_PER_SEC = 360; // 1秒あたりの縦スケール（短い音も等比で伸ばし、軽快なスピード感を確保）
 // 先行受付の分割数（64分音符 = 4分音符の 1/16）
 const EARLY_HIT_NOTE_DIV = 16;
+const EARLY_HIT_MODES = new Set(["off", "64th", "50ms"]);
+let earlyHitMode = "64th";
 let viewOnset = 0;
 let activeStepPlayback = null;
 let activeStepTimerId = null;
@@ -2775,11 +2833,16 @@ let activeIntroPlayback = null;
 let activeIntroTimers = [];
 
 /**
- * 現在の曲の既定テンポにおける64分音符1個分の長さ（ms）を返す（先行受付の幅）
+ * 先行受付（早押し）の幅（ms）を返す
+ * - "off": 0ms（無効）
+ * - "50ms": 固定 50ms
+ * - "64th": 既定テンポにおける64分音符1個分
  * @param {"intro"|"step"} kind
  * @returns {number}
  */
 function getEarlyHitWindowMs(kind) {
+  if (earlyHitMode === "off") return 0;
+  if (earlyHitMode === "50ms") return 50;
   const song = SONGS[currentSongId];
   const rawBpm = Number(song && song.bpm);
   const bpm = rawBpm > 0 ? rawBpm : 90;
@@ -2795,12 +2858,16 @@ function getEarlyHitWindowMs(kind) {
  */
 function getEarlyHitKind(now = performance.now()) {
   if (activeIntroPlayback) {
+    const winMs = getEarlyHitWindowMs("intro");
+    if (winMs <= 0) return null;
     const remainMs = activeIntroPlayback.durSec * 1000 - (now - activeIntroPlayback.startAtMs);
-    return remainMs <= getEarlyHitWindowMs("intro") ? "intro" : null;
+    return remainMs <= winMs ? "intro" : null;
   }
   if (activeStepPlayback && !activeStepPlayback.isLastStep) {
+    const winMs = getEarlyHitWindowMs("step");
+    if (winMs <= 0) return null;
     const remainMs = activeStepPlayback.ioiSec * 1000 - (now - activeStepPlayback.startAtMs);
-    return remainMs <= getEarlyHitWindowMs("step") ? "step" : null;
+    return remainMs <= winMs ? "step" : null;
   }
   return null;
 }
@@ -4068,9 +4135,39 @@ function runSplash() {
 // ==========================================================================
 // 曲選択メニューでのプレビュー自動再生（中央拡大中の曲をループ再生）
 // ==========================================================================
+const MENU_PREVIEW_MUTE_KEY = "piarno.menuPreviewMuted";
+const MENU_PREVIEW_VOL_SCALE = 0.38;
 let menuPreviewToken = 0;
 let menuPreviewSongId = null;
 let menuPreviewTimers = [];
+let menuPreviewMuted = (() => {
+  try {
+    return localStorage.getItem(MENU_PREVIEW_MUTE_KEY) === "1";
+  } catch {
+    return false;
+  }
+})();
+
+function updateMenuPreviewMuteUI() {
+  const btn = document.getElementById("start-preview-mute-btn");
+  if (!btn) return;
+  btn.setAttribute("aria-pressed", menuPreviewMuted ? "true" : "false");
+  btn.setAttribute("aria-label", menuPreviewMuted ? "Unmute preview" : "Mute preview");
+}
+
+function setMenuPreviewMuted(muted) {
+  menuPreviewMuted = Boolean(muted);
+  try {
+    localStorage.setItem(MENU_PREVIEW_MUTE_KEY, menuPreviewMuted ? "1" : "0");
+  } catch {}
+  updateMenuPreviewMuteUI();
+  if (menuPreviewMuted) {
+    stopMenuPreview(true);
+  } else if (startModal && !startModal.classList.contains("hidden") && !playMode && !isStartingPlay) {
+    ensureAudioContext();
+    startMenuPreview(selectedStartSongId, 120);
+  }
+}
 
 function stopMenuPreview(releaseAudio = true) {
   menuPreviewToken++;
@@ -4083,11 +4180,11 @@ function stopMenuPreview(releaseAudio = true) {
 }
 
 function playPreviewStep(target, song) {
-  if (!target || !song) return;
+  if (!target || !song || menuPreviewMuted) return;
   const secPerEighth = 60 / (song.bpm || 90) / 2;
   const now = Tone.now();
   const ins = song.instruments;
-  const volScale = 0.72;
+  const volScale = MENU_PREVIEW_VOL_SCALE;
 
   if (ins) {
     const melodySec = Math.min(4, Math.max(0.25, target.durSec ?? ((target.dur || 2) * secPerEighth)));
@@ -4121,7 +4218,10 @@ function playPreviewStep(target, song) {
 }
 
 async function startMenuPreview(songId, delayMs = 700) {
-  if (document.hidden || !startModal || startModal.classList.contains("hidden") || playMode || isStartingPlay) return;
+  if (menuPreviewMuted || document.hidden || !startModal || startModal.classList.contains("hidden") || playMode || isStartingPlay) {
+    if (menuPreviewMuted) stopMenuPreview(true);
+    return;
+  }
   const song = SONGS[songId];
   if (!song || song.free || !Array.isArray(song.sequence) || song.sequence.length === 0) {
     stopMenuPreview(true);
@@ -4175,8 +4275,8 @@ async function startMenuPreview(songId, delayMs = 700) {
         const offsetMs = Math.max(0, Math.round((a.offsetSec ?? (a.offset * secPerEighth)) * 1000));
         const durSec = Math.min(8, Math.max(0.08, a.durSec ?? (a.dur * secPerEighth)));
         const id = setTimeout(() => {
-          if (token !== menuPreviewToken || !startModal || startModal.classList.contains("hidden") || playMode) return;
-          playOn(a.inst || chordInst, a.note, durSec, Tone.now(), CHORD_VELOCITY * 0.72);
+          if (menuPreviewMuted || token !== menuPreviewToken || !startModal || startModal.classList.contains("hidden") || playMode) return;
+          playOn(a.inst || chordInst, a.note, durSec, Tone.now(), CHORD_VELOCITY * MENU_PREVIEW_VOL_SCALE);
         }, offsetMs);
         menuPreviewTimers.push(id);
       });
@@ -4390,9 +4490,25 @@ function setupStartModal() {
     }
   });
 
+  // メニュープレビュー消音切替ボタンの初期化とクリック処理
+  updateMenuPreviewMuteUI();
+  const startPreviewMuteBtn = document.getElementById("start-preview-mute-btn");
+  if (startPreviewMuteBtn) {
+    startPreviewMuteBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      ensureAudioContext();
+      const willMute = !menuPreviewMuted;
+      if (!willMute && Tone.context.state !== "running") {
+        Tone.start().then(() => setMenuPreviewMuted(false)).catch(() => setMenuPreviewMuted(false));
+        return;
+      }
+      setMenuPreviewMuted(willMute);
+    });
+  }
+
   // 音声コンテキストが running になった瞬間にプレビューを自動開始する
   Tone.getContext().on("statechange", (state) => {
-    if (state === "running" && startModal && !startModal.classList.contains("hidden") && !playMode && !isStartingPlay && !menuPreviewSongId) {
+    if (state === "running" && !menuPreviewMuted && startModal && !startModal.classList.contains("hidden") && !playMode && !isStartingPlay && !menuPreviewSongId) {
       startMenuPreview(selectedStartSongId);
     }
   });
@@ -4400,14 +4516,15 @@ function setupStartModal() {
   // 画面のどこをタップ／操作しても音声コンテキストを有効化し、プレビュー開始する
   const unlockAndPreview = (e) => {
     if (!startModal || startModal.classList.contains("hidden") || isStartingPlay) return;
-    if (e && e.target && e.target.closest && e.target.closest("#start-play-btn")) return;
+    if (e && e.target && e.target.closest && (e.target.closest("#start-play-btn") || e.target.closest("#start-preview-mute-btn"))) return;
+    if (menuPreviewMuted) return;
     ensureAudioContext();
     if (Tone.context.state === "running") {
       if (!menuPreviewSongId) startMenuPreview(selectedStartSongId);
       return;
     }
     Tone.start().then(() => {
-      if (Tone.context.state === "running" && !startModal.classList.contains("hidden") && !playMode && !isStartingPlay && !menuPreviewSongId) {
+      if (Tone.context.state === "running" && !menuPreviewMuted && !startModal.classList.contains("hidden") && !playMode && !isStartingPlay && !menuPreviewSongId) {
         startMenuPreview(selectedStartSongId);
       }
     }).catch(() => {});
@@ -4577,14 +4694,16 @@ async function initHandLandmarker() {
 
   for (const modelPath of modelPaths) {
     try {
-      // 背景の別の手が映り込んでも演奏者の手を同時に検出できるよう numHands: 2 に設定
+      // numHands=2 にすると毎フレーム「もう1本の手」を探す重い手のひら検出が走り
+      // 実効fpsが約23fps→14fpsまで低下して打鍵を取りこぼすため、numHands=1 を維持する。
+      // ローアングルの手を確実に拾うため信頼度閾値は実績のある 0.3/0.3/0.25 に戻す
       handLandmarker = await HandLandmarker.createFromOptions(vision, {
         baseOptions: {
           modelAssetPath: modelPath,
           delegate: "GPU"
         },
         runningMode: "VIDEO",
-        numHands: 2,
+        numHands: 1,
         minHandDetectionConfidence: 0.3,
         minHandPresenceConfidence: 0.3,
         minTrackingConfidence: 0.25
@@ -4600,7 +4719,7 @@ async function initHandLandmarker() {
             delegate: "CPU"
           },
           runningMode: "VIDEO",
-          numHands: 2,
+          numHands: 1,
           minHandDetectionConfidence: 0.3,
           minHandPresenceConfidence: 0.3,
           minTrackingConfidence: 0.25
@@ -4680,55 +4799,68 @@ document.body.classList.toggle("portrait-mode", initialPortrait);
  * インカメラ（フロントカメラ）の自動起動
  */
 /** 映像の最初のデータが届いたか（大きさが分かれば、映像が来ている） */
-function videoHasFrames() {
-  return video.readyState >= 1 && video.videoWidth > 0;
+function videoHasFrames(targetVideo = video) {
+  return Boolean(targetVideo && targetVideo.readyState >= 1 && targetVideo.videoWidth > 0);
+}
+
+// ROI調整画面専用のプレビューストリームを外部（startFrontCamera）からも確実に解放できるように保持
+let roiPreviewStream = null;
+let predictLoopGen = 0;
+function stopRoiPreviewStream() {
+  if (roiPreviewStream) {
+    try {
+      roiPreviewStream.getTracks().forEach((t) => t.stop());
+    } catch { /* 無視 */ }
+    roiPreviewStream = null;
+  }
 }
 
 /**
  * カメラの映像を video につないで再生し、映像が届くまで待つ
- * - つないだらすぐに再生を始める。iPhone の Safari などは、再生を始めないと「準備ができた」合図（loadedmetadata）が来ない
- *   （以前は合図を待ってから再生していたため、合図が来ない端末では 10 秒待って「映像が届きませんでした」になっていた）
- * - 合図だけに頼らず、映像の大きさが分かった時点でも進む（合図を取りこぼしても止まらない）
- * - 5 秒待っても届かなければ一度つなぎ直し、さらに 5 秒待つ。それでもだめなら CameraTimeoutError（detail にカメラの状態）
+ * - つないだらすぐに再生を始める（Safari/Chrome の自動再生・メタデータ待機を共通化）
+ * - 合図だけに頼らず、映像の大きさが分かった時点でも進む
+ * - firstWaitMs 待っても届かなければ一度つなぎ直し、さらに retryWaitMs 待つ。それでもだめなら CameraTimeoutError
  */
-async function attachAndPlay(stream) {
+async function attachAndPlay(stream, targetVideo = video, firstWaitMs = 3500, retryWaitMs = 2500) {
   const waitFrames = (ms) => new Promise((resolve) => {
-    if (videoHasFrames()) { resolve(true); return; }
+    if (videoHasFrames(targetVideo)) { resolve(true); return; }
     const events = ["loadedmetadata", "loadeddata", "canplay", "playing", "resize"];
-    const check = () => { if (videoHasFrames()) finish(true); };
-    const poll = setInterval(check, 200);
+    const check = () => { if (videoHasFrames(targetVideo)) finish(true); };
+    const poll = setInterval(check, 150);
     const timer = setTimeout(() => finish(false), ms);
     function finish(ok) {
       clearInterval(poll);
       clearTimeout(timer);
-      events.forEach((ev) => video.removeEventListener(ev, check));
+      events.forEach((ev) => targetVideo.removeEventListener(ev, check));
       resolve(ok);
     }
-    events.forEach((ev) => video.addEventListener(ev, check));
+    events.forEach((ev) => targetVideo.addEventListener(ev, check));
   });
 
   let playError = null;
   const startPlay = () => {
-    const pr = video.play();
+    targetVideo.muted = true;
+    targetVideo.playsInline = true;
+    const pr = targetVideo.play();
     if (pr && typeof pr.catch === "function") {
       pr.catch((e) => { playError = e; console.warn("[CAM] video.play() エラー:", e); });
     }
   };
 
-  video.srcObject = stream;
+  targetVideo.srcObject = stream;
   startPlay();
-  let ok = await waitFrames(5000);
+  let ok = await waitFrames(firstWaitMs);
   if (!ok) {
-    console.warn("[CAM] 5 秒待っても映像が届かないため、つなぎ直します");
-    video.srcObject = null;
-    video.srcObject = stream;
+    console.warn(`[CAM] ${Math.round(firstWaitMs / 1000)} 秒待っても映像が届かないため、つなぎ直します`);
+    targetVideo.srcObject = null;
+    targetVideo.srcObject = stream;
     startPlay();
-    ok = await waitFrames(5000);
+    ok = await waitFrames(retryWaitMs);
   }
   if (!ok) {
     const track = stream.getVideoTracks()[0];
     const detail = track
-      ? `track=${track.readyState}${track.muted ? ",muted" : ""}${track.enabled ? "" : ",disabled"} video=${video.readyState}`
+      ? `track=${track.readyState}${track.muted ? ",muted" : ""}${track.enabled ? "" : ",disabled"} video=${targetVideo.readyState}`
       : "no-track";
     const e = new Error(`カメラの映像が届きませんでした（${detail}）`);
     e.name = "CameraTimeoutError";
@@ -4739,14 +4871,14 @@ async function attachAndPlay(stream) {
   }
 
   // 映像は来ている。再生が始まっていなければ、もう一度試す（自動再生が止められた場合は画面タップで再開してもらう）
-  if (video.paused) {
+  if (targetVideo.paused) {
     try {
-      await video.play();
+      await targetVideo.play();
     } catch (playErr) {
       playError = playErr;
     }
   }
-  if (video.paused && playError) {
+  if (targetVideo.paused && playError) {
     const isAutoplayBlocked =
       playError.name === "NotAllowedError" ||
       playError.name === "AbortError" ||
@@ -4758,26 +4890,113 @@ async function attachAndPlay(stream) {
     }
     throw playError;
   }
-  console.log(`[CAM] 映像が届きました: ${video.videoWidth}x${video.videoHeight}`);
+  console.log(`[CAM] 映像が届きました: ${targetVideo.videoWidth}x${targetVideo.videoHeight}`);
+  // 注意: 映像開始後に track.applyConstraints({ frameRate / zoom }) を呼ぶと
+  // PC の USB Web カメラや UVC ドライバでストリームがリセット・停止する事例があるため呼ばない
+}
 
-  // ハードウェアがサポートする最大フレームレートの適用を試みる（映像が届いてから。届く前に変えると止まる端末がある）
-  const track = stream.getVideoTracks()[0];
-  if (track && typeof track.getCapabilities === "function" && typeof track.applyConstraints === "function") {
+/**
+ * 複数制約＋別デバイス自動フォールバックで確実に映像フレームが届くカメラストリームを取得する共通処理
+ * （メイン画面・ROI調整画面の両方で共用し、仮想カメラ/IRカメラ混在PCでも自動で実カメラへ切り替える）
+ */
+async function acquireCameraStream(targetVideo, tryConstraints, onAssignStream = null) {
+  const timedOutDeviceIds = new Set();
+  const attemptedEnumIds = new Set();
+  let lastError = null;
+  let timedOutCount = 0;
+
+  const tryOpenAndPlay = async (constraints, skipTimedOut = true) => {
+    const s = await getCompatibleUserMedia(constraints);
+    if (!s) return null;
+    const track = s.getVideoTracks()[0];
+    const devId = (track && typeof track.getSettings === "function" && track.getSettings().deviceId) || "";
+    if (skipTimedOut && devId && timedOutDeviceIds.has(devId)) {
+      try { s.getTracks().forEach((t) => t.stop()); } catch { /* 無視 */ }
+      const dupErr = new Error("既に無映像だったカメラデバイスと同一のためスキップ");
+      dupErr.name = "CameraDuplicateTimeoutError";
+      dupErr.deviceId = devId;
+      throw dupErr;
+    }
     try {
-      const caps = track.getCapabilities();
-      console.log("[CAM CAPABILITIES]", caps);
-      const targetFps = caps.frameRate && caps.frameRate.max ? Math.min(60, caps.frameRate.max) : 60;
-      await track.applyConstraints({ frameRate: { ideal: targetFps } });
+      if (onAssignStream) onAssignStream(s);
+      await attachAndPlay(s, targetVideo);
+      return s;
     } catch (err) {
-      console.warn("FPS制約適用スキップ（端末非対応または制約適用不可）:", err);
+      if (err.name === "AutoplayBlockedError") throw err;
+      err.deviceId = devId;
+      try { s.getTracks().forEach((t) => t.stop()); } catch { /* 無視 */ }
+      if (onAssignStream) onAssignStream(null);
+      if (targetVideo.srcObject === s) targetVideo.srcObject = null;
+      throw err;
+    }
+  };
+
+  for (const constraints of tryConstraints) {
+    try {
+      const s = await tryOpenAndPlay(constraints, true);
+      if (s) return s;
+    } catch (e) {
+      if (e.name === "CameraDuplicateTimeoutError") {
+        // 既定カメラが同一の無映像デバイスのため、直ちに別デバイス探索へ移る
+        break;
+      }
+      lastError = e;
+      if (
+        e.name === "NotAllowedError" ||
+        e.name === "PermissionDeniedError" ||
+        e.name === "SecurityError" ||
+        e.name === "AutoplayBlockedError"
+      ) {
+        throw e;
+      }
+      if (e.name === "CameraTimeoutError") {
+        if (e.deviceId) timedOutDeviceIds.add(e.deviceId);
+        timedOutCount += 1;
+        console.warn("[CAM] 映像タイムアウト、別デバイス探索へ移行:", e.detail || e.message);
+        if (e.deviceId || timedOutCount >= 2) break;
+      } else {
+        console.warn("[CAM] 制約でのカメラ起動失敗、次を試行:", e);
+      }
     }
   }
+
+  // 全制約または既定カメラで映像が来なかった場合、別デバイス（内蔵＋外付けUSB＋仮想カメラ混在PC対策）を順に試す
+  if (navigator.mediaDevices && typeof navigator.mediaDevices.enumerateDevices === "function") {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const videoInputs = devices.filter(
+        (d) => d.kind === "videoinput" && d.deviceId && !timedOutDeviceIds.has(d.deviceId) && !attemptedEnumIds.has(d.deviceId)
+      );
+      for (const dev of videoInputs) {
+        attemptedEnumIds.add(dev.deviceId);
+        try {
+          console.log(`[CAM] 別カメラデバイスを試行: ${dev.label || dev.deviceId}`);
+          const s = await tryOpenAndPlay({ video: { deviceId: { exact: dev.deviceId } }, audio: false }, false);
+          if (s) return s;
+        } catch (devErr) {
+          lastError = devErr;
+          if (devErr.name === "AutoplayBlockedError") throw devErr;
+          console.warn(`[CAM] デバイス起動失敗 (${dev.label || dev.deviceId}):`, devErr);
+        }
+      }
+    } catch (enumErr) {
+      console.warn("[CAM] デバイス列挙スキップ:", enumErr);
+    }
+  }
+
+  throw lastError || new Error("カメラの起動に失敗しました。カメラの接続とアクセス許可を確認してください。");
 }
 
 async function startFrontCamera() {
-  let stream = null;
-
-  // 前回の起動で開いたカメラが残っていたら閉じる（開いたままだと Android などで「使用中」になり失敗する）
+  // 前回の起動や ROI 調整プレビューで開いたカメラが残っていたら確実に閉じる
+  isPredicting = false;
+  predictLoopGen += 1;
+  stopRoiPreviewStream();
+  const roiVid = document.getElementById("roi-editor-video");
+  if (roiVid && roiVid.srcObject) {
+    try { roiVid.pause(); } catch { /* 無視 */ }
+    roiVid.srcObject = null;
+  }
   if (currentStream) {
     try { currentStream.getTracks().forEach((t) => t.stop()); } catch { /* 閉じられなくても続ける */ }
     currentStream = null;
@@ -4870,131 +5089,51 @@ async function startFrontCamera() {
         }
       ]
     : [
-        // 1. 540p (960x540, 16:9) 60fps志向（PC/スマホ向け・画質と軽量性の最良バランス）
+        // 1. 480p (640x480) 任意fps（PC Webカメラ・外付けUSBカメラで最も安定する標準制約）
         {
           video: {
-            facingMode: "user",
+            width: { ideal: 640 },
+            height: { ideal: 480 }
+          },
+          audio: false
+        },
+        // 2. 540p (960x540, 16:9) 任意fps
+        {
+          video: {
             width: { ideal: 960 },
-            height: { ideal: 540 },
-            aspectRatio: { ideal: 16 / 9 },
-            frameRate: { ideal: 60 }
+            height: { ideal: 540 }
           },
           audio: false
         },
-        // 2. 360p (640x360, 16:9) 60fps志向（超軽量・最高レスポンス重視）
+        // 3. 720p (1280x720) 任意fps
         {
           video: {
-            facingMode: "user",
-            width: { ideal: 640 },
-            height: { ideal: 360 },
-            aspectRatio: { ideal: 16 / 9 },
-            frameRate: { ideal: 60 }
-          },
-          audio: false
-        },
-        // 3. 360p (640x360, 16:9) 任意fps
-        {
-          video: {
-            facingMode: "user",
-            width: { ideal: 640 },
-            height: { ideal: 360 },
-            aspectRatio: { ideal: 16 / 9 }
-          },
-          audio: false
-        },
-        // 4. 540p (960x540, 16:9) 任意fps
-        {
-          video: {
-            facingMode: "user",
-            width: { ideal: 960 },
-            height: { ideal: 540 },
-            aspectRatio: { ideal: 16 / 9 }
-          },
-          audio: false
-        },
-        // 5. 480p (640x480, 4:3) フォールバック
-        {
-          video: {
-            facingMode: "user",
-            width: { ideal: 640 },
-            height: { ideal: 480 },
-            aspectRatio: { ideal: 4 / 3 }
-          },
-          audio: false
-        },
-        // 6. 720p (1280x720, 16:9) 60fps志向
-        {
-          video: {
-            facingMode: "user",
             width: { ideal: 1280 },
-            height: { ideal: 720 },
-            aspectRatio: { ideal: 16 / 9 },
-            frameRate: { ideal: 60 }
+            height: { ideal: 720 }
           },
           audio: false
         },
-        // 7. インカメラ指定のみ
+        // 4. インカメラ指定のみ
         {
           video: {
             facingMode: "user"
           },
           audio: false
         },
-        // 8. 最終フォールバック
+        // 5. 最終フォールバック（制約なし）
         {
           video: true,
           audio: false
         }
       ])];
 
-  let lastError = null;
-  for (const constraints of tryConstraints) {
-    try {
-      stream = await getCompatibleUserMedia(constraints);
-      if (stream) break;
-    } catch (e) {
-      lastError = e;
-      // ユーザーによる権限拒否やセキュアコンテキスト違反は制約変更で解決しないため即座にスロー
-      if (
-        e.name === "NotAllowedError" ||
-        e.name === "PermissionDeniedError" ||
-        e.name === "SecurityError"
-      ) {
-        throw e;
-      }
-      console.warn("制約でのカメラ起動失敗、次を試行:", e);
-    }
-  }
+  const stream = await acquireCameraStream(video, tryConstraints, (s) => {
+    currentStream = s;
+  });
 
-  if (!stream) {
-    throw lastError || new Error("インカメラの取得に失敗しました。カメラのアクセス許可を確認してください。");
-  }
-
-  currentStream = stream;
-  try {
-    await attachAndPlay(stream);
-  } catch (err) {
-    if (err.name !== "CameraTimeoutError") throw err;
-    // 映像が届かない：カメラを一度閉じて、いちばん簡単な条件で開き直す（端末によっては細かい条件で開くと映像が来ないことがある）
-    console.warn("[CAM] 映像が届かないため、カメラを開き直します", err.detail || "");
-    try { stream.getTracks().forEach((t) => t.stop()); } catch { /* 続ける */ }
-    video.srcObject = null;
-    stream = await getCompatibleUserMedia({ video: { facingMode: "user" }, audio: false });
-    currentStream = stream;
-    await attachAndPlay(stream);
-  }
-
-  // 実効カメラ設定（解像度・アスペクト比・fps）をHUDに反映＋ズーム対応端末は最小倍率（最広角）へ設定
+  // 実効カメラ設定（解像度・アスペクト比・fps）をHUDに反映
   const track = stream.getVideoTracks()[0];
   if (track) {
-    try {
-      if (typeof track.getCapabilities === "function") {
-        const caps = track.getCapabilities();
-        if (caps && caps.zoom && typeof caps.zoom.min === "number") {
-          await track.applyConstraints({ advanced: [{ zoom: caps.zoom.min }] });
-        }
-      }
-    } catch { /* 非対応端末では無視 */ }
     try {
       if (typeof track.getSettings === "function") {
         const settings = track.getSettings();
@@ -5044,6 +5183,8 @@ function updateCanvasResolution() {
     if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
+      // 解像度変更直後に旧スケールの履歴が混ざるのを防ぐため判定器を初期化
+      tapDetector.reset();
       console.log(`[CANVAS] ビデオ解像度・アスペクト比を同期: ${canvas.width}x${canvas.height} (表示比率 ${displayAspect.toFixed(3)}:1)`);
       if (playMode) layoutPlayView();
     }
@@ -5071,11 +5212,43 @@ function processVideoFrame(frameTime, metadata = null) {
 
   const startTime = performance.now();
 
-  // 手の認識モデルがまだ無い（読み込み失敗など）ときは、このコマを飛ばす（例外で推論ループが止まらないように）
-  if (!handLandmarker) return;
+  // 手の認識モデルがまだ無い、または numHands オプション切替中はフレームを安全にスキップする
+  if (!handLandmarker || isUpdatingNumHands) return;
 
-  // VIDEOモードでの同期推論（正確なタイムスタンプにより内部トラッキング予測器が安定化）
-  const results = handLandmarker.detectForVideo(video, timestampMs);
+  // 検知範囲（左右クロップ）が全幅未満のときは指定領域だけをオフスクリーン描画して AI に渡す
+  const { rawLeft, rawRight } = getDetectRoiRawBounds();
+  let results;
+  if ((rawLeft > 0.001 || rawRight < 0.999) && video.videoWidth > 0 && video.videoHeight > 0) {
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    const cropX = Math.max(0, Math.round(vw * rawLeft));
+    const cropW = Math.max(1, Math.min(vw - cropX, Math.round(vw * (rawRight - rawLeft))));
+    if (!detectCropCanvas) {
+      detectCropCanvas = document.createElement("canvas");
+      detectCropCtx = detectCropCanvas.getContext("2d");
+    }
+    if (detectCropCanvas.width !== cropW || detectCropCanvas.height !== vh) {
+      detectCropCanvas.width = cropW;
+      detectCropCanvas.height = vh;
+    }
+    detectCropCtx.drawImage(video, cropX, 0, cropW, vh, 0, 0, cropW, vh);
+    results = handLandmarker.detectForVideo(detectCropCanvas, timestampMs);
+    // AI が返したクロップ座標系（0..1）を元動画の正規化座標系（0..1）へ逆変換する
+    if (results && Array.isArray(results.landmarks)) {
+      const offsetNorm = cropX / vw;
+      const scaleNorm = cropW / vw;
+      for (let i = 0; i < results.landmarks.length; i++) {
+        const hand = results.landmarks[i];
+        if (!hand) continue;
+        for (let j = 0; j < hand.length; j++) {
+          hand[j].x = offsetNorm + hand[j].x * scaleNorm;
+        }
+      }
+    }
+  } else {
+    // VIDEOモードでの同期推論（正確なタイムスタンプにより内部トラッキング予測器が安定化）
+    results = handLandmarker.detectForVideo(video, timestampMs);
+  }
 
   const calcDuration = performance.now() - startTime;
   if (isDebugPanelVisible) {
@@ -5098,40 +5271,68 @@ function processVideoFrame(frameTime, metadata = null) {
  * requestVideoFrameCallback または requestAnimationFrame による推論ループ
  * （カメラの物理フレーム到着に直接同期して60fpsを安定維持）
  */
-function schedulePredictLoop() {
-  if (!isPredicting) return;
+function schedulePredictLoop(gen = ++predictLoopGen) {
+  if (!isPredicting || gen !== predictLoopGen) return;
 
   if ("requestVideoFrameCallback" in HTMLVideoElement.prototype) {
     video.requestVideoFrameCallback((now, metadata) => {
+      if (!isPredicting || gen !== predictLoopGen) return;
       const frameTime = (metadata && metadata.presentationTime) ? metadata.presentationTime * 1000 : now;
       processVideoFrame(frameTime, metadata);
-      schedulePredictLoop();
+      schedulePredictLoop(gen);
     });
   } else {
     requestAnimationFrame((now) => {
+      if (!isPredicting || gen !== predictLoopGen) return;
       if (video.currentTime !== lastVideoTime && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
         lastVideoTime = video.currentTime;
         processVideoFrame(now);
       }
-      schedulePredictLoop();
+      schedulePredictLoop(gen);
     });
   }
 }
 
+// 検知範囲（左右クロップ）：横の人の手が AI（MediaPipe）の視界に入らないよう指定領域だけを切り出して推論する
+const DETECT_ROI_RATIOS = { full: 1.0, medium: 0.7, narrow: 0.5 };
+const DETECT_ROI_STORAGE_KEY = "piarno_detect_roi_mode";
+const DETECT_ROI_BOUNDS_KEY = "piarno_detect_roi_bounds";
+const MIN_ROI_WIDTH = 0.25;
+let detectRoiMode = "medium"; // "full" | "medium" | "narrow" | "custom"
+let detectRoiCustomBounds = { rawLeft: 0.15, rawRight: 0.85 };
+let detectCropCanvas = null;
+let detectCropCtx = null;
+
+function clampRoiBounds(rawLeft, rawRight) {
+  let l = Number.isFinite(rawLeft) ? Math.max(0, Math.min(1 - MIN_ROI_WIDTH, rawLeft)) : 0;
+  let r = Number.isFinite(rawRight) ? Math.max(MIN_ROI_WIDTH, Math.min(1, rawRight)) : 1;
+  if (r - l < MIN_ROI_WIDTH) {
+    const mid = (l + r) * 0.5;
+    l = Math.max(0, Math.min(1 - MIN_ROI_WIDTH, mid - MIN_ROI_WIDTH * 0.5));
+    r = l + MIN_ROI_WIDTH;
+  }
+  return { rawLeft: l, rawRight: r };
+}
+
+function getDetectRoiRawBounds() {
+  if (detectRoiMode === "custom") {
+    return clampRoiBounds(detectRoiCustomBounds.rawLeft, detectRoiCustomBounds.rawRight);
+  }
+  const ratio = DETECT_ROI_RATIOS[detectRoiMode] || 1.0;
+  const margin = (1 - ratio) * 0.5;
+  return { rawLeft: margin, rawRight: 1 - margin };
+}
+
 // 追従時の最大許容移動距離（正規化座標系：画面幅の25%）
-// 1フレーム（約16ms）で右手手首がこれ以上離れることは物理的にあり得ないため、左手への飛び移りを完全遮断
+// 1フレームで演奏者の手首がこれ以上離れることは稀なため、別手への飛び移りを遮断
 const MAX_WRIST_TRACK_DISTANCE = 0.25;
 
-// ナックル外積の明確な判定閾値（ゼロ近傍の不感帯用）
-const CROSS_RIGHT_THRESHOLD = -0.002;
-const CROSS_LEFT_THRESHOLD = 0.002;
-
-// 画面左端のセーフティ境界（生カメラ画像で x < 0.02 等の極端な欠損フレームのみ除外）
+// 画面左右端のセーフティ境界（生カメラ画像で x < 0.02 等の極端な欠損フレームのみ除外）
 const MIN_SAFETY_X = 0.02;
 // 背景に映り込む遠方の小さな手を除外するための最小サイズ（正規化座標）
 const MIN_PLAYER_HAND_SIZE = 0.14;
 // ホームアンカー復帰時に許容する最大距離（画面幅に対する割合）
-const MAX_HOME_REACQUIRE_DISTANCE = 0.42;
+const MAX_HOME_REACQUIRE_DISTANCE = 0.38;
 
 /**
  * 21ランドマークから手の大きさ（幅と手首〜中指付け根長）と中心を計算する
@@ -5152,156 +5353,212 @@ function measureHandMetrics(hand) {
 }
 
 /**
- * 演奏者の手の長期ホームアンカー（普段の位置と大きさ）をゆっくり更新する
+ * 動的 numHands 切替ヘルパー（1 ⇔ 2）
+ * - 通常時は numHands: 1 で高fpsを維持
+ * - 別手に吸われて弾かれ続けた場合のみ一時的に numHands: 2 へ切替えて本物の手を救出
  */
-function updateHomeHandAnchor(hand) {
+function requestNumHands(target, now) {
+  if (!handLandmarker || isUpdatingNumHands || activeNumHands === target) return;
+  if (now - lastNumHandsSwitchAt < NUM_HANDS_SWITCH_COOLDOWN_MS) return;
+  isUpdatingNumHands = true;
+  lastNumHandsSwitchAt = now;
+  handLandmarker.setOptions({ numHands: target })
+    .then(() => {
+      activeNumHands = target;
+      if (target === 2) {
+        rescueModeEnteredAt = performance.now();
+        singleHandStableFrames = 0;
+      } else {
+        rejectedRawHandFrames = 0;
+      }
+      console.log(`[HAND] numHands を ${target} へ自動切替`);
+    })
+    .catch((err) => {
+      console.warn(`[HAND] numHands=${target} 切替失敗:`, err);
+    })
+    .finally(() => {
+      isUpdatingNumHands = false;
+    });
+}
+
+/**
+ * 学習済み handedness（端末・カメラの鏡像有無に依存しない演奏者の手のAI左右ラベル）を返す
+ */
+function getLearnedHandedness(anchor) {
+  if (!anchor || !anchor.handednessVotes) return null;
+  const left = anchor.handednessVotes.Left || 0;
+  const right = anchor.handednessVotes.Right || 0;
+  const total = left + right;
+  if (total < 12) return null;
+  if (left / total >= 0.8) return "Left";
+  if (right / total >= 0.8) return "Right";
+  return null;
+}
+
+/**
+ * 演奏者の手の長期ホームアンカー（普段の位置・大きさ・AI左右ラベル）をゆっくり更新する
+ */
+function updateHomeHandAnchor(hand, handednessEntry = null) {
   if (!hand) return;
   const m = measureHandMetrics(hand);
   if (m.sizeScore < MIN_PLAYER_HAND_SIZE) return;
   const wx = hand[0].x;
   const wy = hand[0].y;
   if (!homeHandAnchor) {
-    homeHandAnchor = { wristX: wx, wristY: wy, size: m.sizeScore, samples: 1 };
-    return;
+    homeHandAnchor = {
+      wristX: wx,
+      wristY: wy,
+      size: m.sizeScore,
+      samples: 1,
+      handednessVotes: { Left: 0, Right: 0 }
+    };
+  } else {
+    const alpha = homeHandAnchor.samples < 15 ? 0.12 : 0.04;
+    homeHandAnchor.wristX += (wx - homeHandAnchor.wristX) * alpha;
+    homeHandAnchor.wristY += (wy - homeHandAnchor.wristY) * alpha;
+    homeHandAnchor.size += (m.sizeScore - homeHandAnchor.size) * alpha;
+    homeHandAnchor.samples += 1;
   }
-  const alpha = homeHandAnchor.samples < 15 ? 0.12 : 0.04;
-  homeHandAnchor.wristX += (wx - homeHandAnchor.wristX) * alpha;
-  homeHandAnchor.wristY += (wy - homeHandAnchor.wristY) * alpha;
-  homeHandAnchor.size += (m.sizeScore - homeHandAnchor.size) * alpha;
-  homeHandAnchor.samples += 1;
+  if (
+    handednessEntry &&
+    handednessEntry.score >= 0.75 &&
+    (handednessEntry.categoryName === "Left" || handednessEntry.categoryName === "Right")
+  ) {
+    homeHandAnchor.handednessVotes[handednessEntry.categoryName] += 1;
+  }
 }
 
 /**
- * 手のひらナックルの幾何学的向き（2Dベクトル外積）による右手判定（ヒステリシス対応）
- * 手首(0)→人差し指付け根(5) と 手首(0)→小指付け根(17) の外積を計算
- * 生カメラ画像（CSS scaleX(-1)反転前）において、手の甲が上（机面打鍵姿勢）の場合：
- * - 物理的な右手: 人差し指(5)が右(+X)、小指(17)が左(-X) → cross < 0
- * - 物理的な左手: 人差し指(5)が左(-X)、小指(17)が右(+X) → cross > 0
- * @param {Array<object>} hand 手の全21ランドマーク配列
- * @param {boolean} isCurrentlyTracked 現在追従中の右手候補（位置が近い）かどうか
- * @returns {boolean} 物理的な右手であれば true、左手であれば false
- */
-function isAnatomicallyRightHand(hand, isCurrentlyTracked = false) {
-  if (!hand || hand.length < 21) return false;
-
-  const p0 = hand[0];   // 手首 (WRIST)
-  const p5 = hand[5];   // 人差し指付け根 (INDEX_FINGER_MCP)
-  const p17 = hand[17]; // 小指付け根 (PINKY_MCP)
-
-  const vIndexX = p5.x - p0.x;
-  const vIndexY = p5.y - p0.y;
-  const vPinkyX = p17.x - p0.x;
-  const vPinkyY = p17.y - p0.y;
-
-  // 2D外積（Cross Product）
-  const cross = vIndexX * vPinkyY - vIndexY * vPinkyX;
-
-  // 明確に右手（人差し指が右、小指が左）
-  if (cross < CROSS_RIGHT_THRESHOLD) {
-    return true;
-  }
-  // 明確に左手（人差し指が左、小指が右）
-  if (cross > CROSS_LEFT_THRESHOLD) {
-    return false;
-  }
-
-  // ゼロ近傍の不感帯（ローアングルでの揺らぎ）：
-  // 現在追従中の右手（前回の右手位置に近い）であれば、打鍵時の指屈伸によるブレとみなして右手判定を維持
-  if (isCurrentlyTracked) {
-    return true;
-  }
-
-  // 未追従時のゼロ近傍は、負側であれば右手候補として扱う
-  return cross < 0;
-}
-
-/**
- * 位置連続性（Nearest-Neighbor）とナックル外積ヒステリシスに基づく右手セレクター
- * - 追従中は候補数に関わらず画面幅25%以上の距離ジャンプを無条件遮断（左手飛び移り防止）
- * - ナックル外積のヒステリシスにより、ローアングル打鍵時のチャタリング（判定点滅）を解消
- * - 右手が画面から消えた場合は左手に乗り換えず、右手が戻るまで待機（null返却）
+ * 位置連続性（Nearest-Neighbor）・サイズ制約・左右領域・AI左右ラベル一貫性による演奏手のセレクター
+ * - 机面スレスレのローアングルでは2D外積の符号が反転するため外積は使わず、
+ *   左右領域・サイズ・位置連続性・学習済み handedness（端末非依存）で選別する
+ * - 追従中は中央少し反対側への移動も許容し、未追従時は反対側へのフォールバックを禁止する
  * @param {object} results MediaPipe HandLandmarkerの検出結果
- * @returns {Array<object> | null} 追従対象の右手の全21ランドマーク配列（未検出時はnull）
+ * @returns {{ hand: Array<object>, handedness: object | null } | null}
  */
 function selectRightHandLandmarks(results) {
   if (!results || !results.landmarks || results.landmarks.length === 0) {
     return null;
   }
 
-  // 遠方に小さく映る背景の手と画面端の欠損を除外したうえで指標を計算
+  const rawHandedness = results.handedness || results.handednesses || [];
   const stableHome = homeHandAnchor && homeHandAnchor.samples >= 10 ? homeHandAnchor : null;
+  const learnedLabel = getLearnedHandedness(stableHome);
+
+  // 画面端の欠損・遠方の背景の小さな手を除外する
   const candidates = [];
   for (let i = 0; i < results.landmarks.length; i++) {
     const hand = results.landmarks[i];
     if (!hand || hand.length < 21) continue;
-    if (hand[0].x < MIN_SAFETY_X) continue;
+    const wx = hand[0].x;
+    if (wx < MIN_SAFETY_X || wx > 1 - MIN_SAFETY_X) continue;
     const metrics = measureHandMetrics(hand);
     if (metrics.sizeScore < MIN_PLAYER_HAND_SIZE) continue;
-    if (stableHome && metrics.sizeScore < stableHome.size * 0.5) continue;
-    candidates.push({ hand, metrics });
+    if (stableHome && metrics.sizeScore < stableHome.size * 0.55) continue;
+    const hEntry = rawHandedness[i] && rawHandedness[i][0] ? rawHandedness[i][0] : null;
+    candidates.push({ hand, metrics, handedness: hEntry });
   }
   if (candidates.length === 0) {
     return null;
   }
+
+  // 未追従時の有効領域（生カメラ画像で右手＝左側、左手＝右側）と、追従中の緩やかな許容領域
+  const isAcquireSide = (wx) => (activeHandSide === "left" ? wx >= 0.32 : wx <= 0.68);
+  const isTrackSide = (wx) => (activeHandSide === "left" ? wx >= 0.22 : wx <= 0.78);
+  const isOppositeLearnedHand = (c, minScore) => (
+    Boolean(learnedLabel && c.handedness && c.handedness.score >= minScore && c.handedness.categoryName !== learnedLabel)
+  );
 
   // ========================================================
   // 1. 追従中（lastTrackedWrist が存在する場合）：
   // ========================================================
   if (lastTrackedWrist) {
     let closest = null;
-    let minDistance = Infinity;
+    let bestCost = Infinity;
+    let closestDist = Infinity;
 
     for (let i = 0; i < candidates.length; i++) {
       const c = candidates[i];
       const wrist = c.hand[0];
       const dist = Math.hypot(wrist.x - lastTrackedWrist.x, wrist.y - lastTrackedWrist.y);
-      if (dist < minDistance) {
-        minDistance = dist;
+      if (dist > MAX_WRIST_TRACK_DISTANCE) continue;
+      if (!isTrackSide(wrist.x)) continue;
+      // 複数候補があるときは、学習済み handedness と逆の高確信度候補に大きなペナルティを与える
+      const labelPenalty = isOppositeLearnedHand(c, 0.85) ? 0.25 : 0;
+      const cost = dist + labelPenalty;
+      if (cost < bestCost) {
+        bestCost = cost;
+        closestDist = dist;
         closest = c;
       }
     }
 
-    // 前回の手首位置から画面幅25%以上離れている手は採用しない（別の手への飛び移りを遮断）
-    if (!closest || minDistance > MAX_WRIST_TRACK_DISTANCE) {
+    if (!closest || closestDist > MAX_WRIST_TRACK_DISTANCE) {
+      return null;
+    }
+    // 追従中でも反対領域寄りで明確に別手ラベルなら飛び移りとみなして遮断
+    if (!isAcquireSide(closest.hand[0].x) && isOppositeLearnedHand(closest, 0.85)) {
       return null;
     }
 
-    return closest.hand;
+    return { hand: closest.hand, handedness: closest.handedness };
   }
 
   // ========================================================
   // 2. 未追従状態（初回出現時またはロスト後の復帰時）：
   // ========================================================
-  // 長期ホームアンカーがある場合は、ホーム位置・サイズに近い演奏者の手のみ復帰を許可する
-  if (stableHome) {
+  // 有効領域内の候補のみを許可する（反対側へのフォールバック禁止）
+  let pool = candidates.filter((c) => isAcquireSide(c.hand[0].x));
+  if (pool.length === 0) {
+    return null;
+  }
+
+  // 学習済み handedness がある場合、反対ラベルの高確信度候補を除外する
+  if (learnedLabel) {
+    const labelMatched = pool.filter((c) => !isOppositeLearnedHand(c, 0.85));
+    if (labelMatched.length > 0) {
+      pool = labelMatched;
+    } else if (stableHome) {
+      // 全候補が明確に反対ラベルかつホーム位置からも離れている場合は別手とみなして拒否
+      const nearHome = pool.filter(
+        (c) => Math.hypot(c.hand[0].x - stableHome.wristX, c.hand[0].y - stableHome.wristY) <= 0.16
+      );
+      if (nearHome.length === 0) return null;
+      pool = nearHome;
+    }
+  }
+
+  if (stableHome && isAcquireSide(stableHome.wristX)) {
     let best = null;
     let bestScore = Infinity;
-    for (let i = 0; i < candidates.length; i++) {
-      const c = candidates[i];
+    for (let i = 0; i < pool.length; i++) {
+      const c = pool[i];
       const dist = Math.hypot(c.hand[0].x - stableHome.wristX, c.hand[0].y - stableHome.wristY);
       if (dist > MAX_HOME_REACQUIRE_DISTANCE) continue;
       const sizePenalty = Math.abs(c.metrics.sizeScore - stableHome.size) / Math.max(stableHome.size, 0.01);
-      const score = dist + sizePenalty * 0.35;
+      const labelPenalty = isOppositeLearnedHand(c, 0.75) ? 0.35 : 0;
+      const score = dist + sizePenalty * 0.35 + labelPenalty;
       if (score < bestScore) {
         bestScore = score;
         best = c;
       }
     }
-    return best ? best.hand : null;
+    return best ? { hand: best.hand, handedness: best.handedness } : null;
   }
 
-  // 初回出現時は、最も大きく手前にある手（同程度なら画面下側）を選択する
-  let best = candidates[0];
-  let bestPriority = best.metrics.sizeScore + best.metrics.cy * 0.25;
-  for (let i = 1; i < candidates.length; i++) {
-    const c = candidates[i];
-    const priority = c.metrics.sizeScore + c.metrics.cy * 0.25;
-    if (priority > bestPriority) {
-      bestPriority = priority;
+  // 初回出現時は、右手なら左側（minX）・左手なら右側（maxX）を優先しつつ手前（大きい手）を選ぶ
+  let best = pool[0];
+  let bestScore = -Infinity;
+  for (let i = 0; i < pool.length; i++) {
+    const c = pool[i];
+    const sideBias = activeHandSide === "left" ? c.hand[0].x : (1 - c.hand[0].x);
+    const score = c.metrics.sizeScore + sideBias * 0.35;
+    if (score > bestScore) {
+      bestScore = score;
       best = c;
     }
   }
-  return best.hand;
+  return { hand: best.hand, handedness: best.handedness };
 }
 
 /**
@@ -5436,7 +5693,6 @@ function returnToSongMenu({ fromPopState = false } = {}) {
     clearTimerId = null;
   }
   isClearing = false;
-  resetSongScore();
   stopClearConfetti();
   const clearOverlay = document.getElementById("clear-overlay");
   if (clearOverlay) {
@@ -5461,6 +5717,7 @@ function returnToSongMenu({ fromPopState = false } = {}) {
   resetAccompaniment();
   noteProgressMap.clear();
   resetNoteView();
+  resetSongScore();
   releaseAllNotes();
   tapDetector.resetTapStates();
   lastTrackedWrist = null;
@@ -5599,20 +5856,55 @@ let lastSelectedHand = null; // 直近のコマで選んだ右手の関節（生
 /** 毎コマ：データを集めているときだけ記録する */
 function afterFrame(procStart, frameTime, metadata) {
   if (!isDataLogging()) return;
-  const feats = hasValidSmoothedLandmarks ? computeAllFingerFeatures(canvas.width, canvas.height) : null;
+  let ry = null;
+  let vy = null;
+  if (tapDetector.hasValidSmoothed) {
+    ry = {};
+    vy = {};
+    Object.keys(FINGER_CONFIGS).forEach((k) => {
+      const f = tapDetector.fingers[k];
+      ry[k] = f && Number.isFinite(f.ry) ? f.ry : null;
+      vy[k] = f && Number.isFinite(f.vel) ? f.vel : null;
+    });
+  }
   logFrame({
     proc: procStart,
     pt: frameTime,
     ct: metadata && typeof metadata.captureTime === "number" ? metadata.captureTime : null,
     hand: !!lastSelectedHand,
     lm: lastSelectedHand,
-    ry: feats ? feats.ry : null,
-    vy: feats ? feats.vy : null
+    ry,
+    vy
   });
 }
 
 function drawRawHandLandmarks(results) {
   canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 左右クロップ有効時は、検知対象外の左右端をうっすら暗くして有効範囲を視覚表示する
+  const { rawLeft, rawRight } = getDetectRoiRawBounds();
+  if ((rawLeft > 0.001 || rawRight < 0.999) && canvas.width > 0 && canvas.height > 0) {
+    const leftPx = canvas.width * rawLeft;
+    const rightPx = canvas.width * rawRight;
+    canvasCtx.save();
+    canvasCtx.fillStyle = "rgba(0, 0, 0, 0.36)";
+    if (leftPx > 0) canvasCtx.fillRect(0, 0, leftPx, canvas.height);
+    if (rightPx < canvas.width) canvasCtx.fillRect(rightPx, 0, canvas.width - rightPx, canvas.height);
+    canvasCtx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+    canvasCtx.lineWidth = 1.5;
+    canvasCtx.setLineDash([6, 6]);
+    canvasCtx.beginPath();
+    if (leftPx > 0) {
+      canvasCtx.moveTo(leftPx, 0);
+      canvasCtx.lineTo(leftPx, canvas.height);
+    }
+    if (rightPx < canvas.width) {
+      canvasCtx.moveTo(rightPx, 0);
+      canvasCtx.lineTo(rightPx, canvas.height);
+    }
+    canvasCtx.stroke();
+    canvasCtx.restore();
+  }
 
   const fingerConfig = FINGER_CONFIGS[currentFingerKey] || FINGER_CONFIGS.THUMB;
   const width = canvas.width;
@@ -5620,7 +5912,36 @@ function drawRawHandLandmarks(results) {
   const now = performance.now();
 
   // 位置連続性による右手セレクターを実行（左手は完全除外）
-  const selectedRightHand = selectRightHandLandmarks(results);
+  const selected = selectRightHandLandmarks(results);
+  const selectedRightHand = selected ? selected.hand : null;
+  const selectedHandedness = selected ? selected.handedness : null;
+  const totalDetectedRaw = results && results.landmarks ? results.landmarks.length : 0;
+
+  // 動的 numHands 制御：
+  // 1) numHands=1 で別手に吸われて弾かれ続けている場合 → numHands=2 へ一時切替して本物の手を救出
+  // 2) numHands=2 で演奏者の手のみ安定追従、または長時間未検出が続いたら → numHands=1 へ戻してfps回復
+  if (activeNumHands === 1) {
+    if (selectedRightHand === null && totalDetectedRaw > 0) {
+      rejectedRawHandFrames += 1;
+      if (rejectedRawHandFrames >= NUM_HANDS_RESCUE_REJECT_FRAMES) {
+        requestNumHands(2, now);
+      }
+    } else {
+      rejectedRawHandFrames = 0;
+    }
+  } else {
+    if (selectedRightHand !== null && totalDetectedRaw === 1) {
+      singleHandStableFrames += 1;
+      if (singleHandStableFrames >= NUM_HANDS_RETURN_STABLE_FRAMES) {
+        requestNumHands(1, now);
+      }
+    } else {
+      singleHandStableFrames = 0;
+      if (selectedRightHand === null && totalDetectedRaw === 0 && now - rescueModeEnteredAt >= NUM_HANDS_RESCUE_IDLE_TIMEOUT_MS) {
+        requestNumHands(1, now);
+      }
+    }
+  }
   lastSelectedHand = selectedRightHand;
 
   // 手の位置合わせ（起動時の枠表示）と、演奏中の小窓の枠の色
@@ -5653,6 +5974,12 @@ function drawRawHandLandmarks(results) {
       updateStateHud("IDLE", false);
     }
     lastTrackedWrist = null;
+    if (handLostSinceAt === null) {
+      handLostSinceAt = now;
+    } else if (now - handLostSinceAt >= HOME_ANCHOR_RESET_MS) {
+      // 長時間見失った場合は古いホームアンカーを解除し、別手ロックからの復帰を妨げない
+      homeHandAnchor = null;
+    }
     resetDebugMetrics();
     if (isRecording()) {
       recordFrame(video, { lost: true, step: currentSongStep, target: currentFingerKey, state: tapState, hit: false });
@@ -5667,8 +5994,12 @@ function drawRawHandLandmarks(results) {
   }
 
   if (res.landmarks) {
+    handLostSinceAt = null;
     lastTrackedWrist = { x: res.landmarks[0].x, y: res.landmarks[0].y };
-    updateHomeHandAnchor(selectedRightHand || res.landmarks);
+    // 補間フレームではなく実測フレームでのみ長期ホームアンカー（位置・大きさ・AI左右ラベル）を更新する
+    if (selectedRightHand) {
+      updateHomeHandAnchor(selectedRightHand, selectedHandedness);
+    }
   }
 
   const smoothedLandmarks = res.smoothed;
@@ -5686,9 +6017,19 @@ function drawRawHandLandmarks(results) {
 
   // フリー演奏：5本すべての指から最も強く叩いた指を鳴らす
   if (isFreePlay()) {
-    if (!isCountingDown && !isClearing && !res.isReacquired && !isPositioning()) {
+    let freeHitKey = null;
+    if (
+      !isStartModalOpen &&
+      res.tracking === "TRACKING" &&
+      !isCountingDown &&
+      !isClearing &&
+      !res.isReacquired &&
+      !isPositioning() &&
+      now - freeLastAnyHit >= 60
+    ) {
       const hitKey = tapDetector.detectFreeHit(now);
-      if (hitKey && now - freeLastAnyHit >= 60) {
+      if (hitKey) {
+        freeHitKey = hitKey;
         freePlayHit(hitKey, now, "camera");
       }
     }
@@ -6360,6 +6701,296 @@ if (handSideBtns.length) {
     setActiveHandSide(next);
     updateHandSideUI();
     try { localStorage.setItem(HAND_SIDE_STORAGE_KEY, next); } catch { /* 保存できない環境 */ }
+  }));
+}
+
+// 検知範囲（左右クロップ）の切り替え（広め 100% / 標準 70% / 狭め 50% / カスタム調整）
+const detectRoiModeBtns = document.querySelectorAll("[data-detect-roi-mode]");
+const roiEditorOpenBtn = document.getElementById("roi-editor-open-btn");
+const roiEditorOverlay = document.getElementById("roi-editor-overlay");
+const roiEditorStage = document.getElementById("roi-editor-stage");
+const roiEditorVideo = document.getElementById("roi-editor-video");
+const roiEditorStatus = document.getElementById("roi-editor-status");
+const roiShadeLeft = document.getElementById("roi-shade-left");
+const roiShadeRight = document.getElementById("roi-shade-right");
+const roiHandleLeft = document.getElementById("roi-handle-left");
+const roiHandleRight = document.getElementById("roi-handle-right");
+const roiEditorResetBtn = document.getElementById("roi-editor-reset-btn");
+const roiEditorDoneBtn = document.getElementById("roi-editor-done-btn");
+
+const saveRoiState = () => {
+  try {
+    localStorage.setItem(DETECT_ROI_STORAGE_KEY, detectRoiMode);
+    localStorage.setItem(DETECT_ROI_BOUNDS_KEY, JSON.stringify(detectRoiCustomBounds));
+  } catch { /* 保存できない環境 */ }
+};
+
+const applyDetectRoiMode = (mode) => {
+  if (mode === "custom" || Object.prototype.hasOwnProperty.call(DETECT_ROI_RATIOS, mode)) {
+    detectRoiMode = mode;
+  } else {
+    detectRoiMode = "medium";
+  }
+  detectRoiModeBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.detectRoiMode === detectRoiMode)));
+};
+
+if (detectRoiModeBtns.length) {
+  try {
+    const savedBounds = localStorage.getItem(DETECT_ROI_BOUNDS_KEY);
+    if (savedBounds) {
+      const parsed = JSON.parse(savedBounds);
+      if (parsed && typeof parsed.rawLeft === "number" && typeof parsed.rawRight === "number") {
+        detectRoiCustomBounds = clampRoiBounds(parsed.rawLeft, parsed.rawRight);
+      }
+    }
+    const saved = localStorage.getItem(DETECT_ROI_STORAGE_KEY);
+    if (saved === "custom" || (saved && Object.prototype.hasOwnProperty.call(DETECT_ROI_RATIOS, saved))) {
+      detectRoiMode = saved;
+    }
+  } catch { /* 保存できない環境 */ }
+  applyDetectRoiMode(detectRoiMode);
+  detectRoiModeBtns.forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    applyDetectRoiMode(b.dataset.detectRoiMode);
+    saveRoiState();
+  }));
+}
+
+// ライブカメラ映像（<video>直接表示）上で左右2本のバーをドラッグして検知範囲を自由に決めるオーバーレイ
+if (roiEditorOpenBtn && roiEditorOverlay && roiEditorStage && roiEditorVideo && roiHandleLeft && roiHandleRight) {
+  let roiDrawRect = { x: 0, y: 0, w: 1, h: 1 };
+  let activeHandle = null; // "left" | "right" | null
+  let roiOpenToken = 0;
+
+  const setRoiStatus = (text) => {
+    if (!roiEditorStatus) return;
+    if (!text) {
+      roiEditorStatus.textContent = "";
+      roiEditorStatus.classList.add("hidden");
+    } else {
+      roiEditorStatus.textContent = text;
+      roiEditorStatus.classList.remove("hidden");
+    }
+  };
+
+  const computeVideoRect = () => {
+    const stageW = roiEditorStage.clientWidth || window.innerWidth;
+    const stageH = roiEditorStage.clientHeight || window.innerHeight;
+    const vw = roiEditorVideo.videoWidth || (video && video.videoWidth) || 0;
+    const vh = roiEditorVideo.videoHeight || (video && video.videoHeight) || 0;
+    if (vw > 0 && vh > 0) {
+      const ar = vw / vh;
+      let dw = stageW;
+      let dh = dw / ar;
+      if (dh > stageH) {
+        dh = stageH;
+        dw = dh * ar;
+      }
+      roiDrawRect = { x: (stageW - dw) * 0.5, y: (stageH - dh) * 0.5, w: dw, h: dh };
+    } else {
+      roiDrawRect = { x: 0, y: 0, w: stageW, h: stageH };
+    }
+    return stageW;
+  };
+
+  const updateRoiEditorHandles = () => {
+    const stageW = computeVideoRect();
+    const { rawLeft, rawRight } = getDetectRoiRawBounds();
+    // カメラは鏡像反転（scaleX(-1)）表示のため、画面上の左右は生座標と反転する
+    const viewLeft = 1 - rawRight;
+    const viewRight = 1 - rawLeft;
+    const leftPx = roiDrawRect.x + roiDrawRect.w * viewLeft;
+    const rightPx = roiDrawRect.x + roiDrawRect.w * viewRight;
+    roiHandleLeft.style.left = `${leftPx}px`;
+    roiHandleRight.style.left = `${rightPx}px`;
+    if (roiShadeLeft) roiShadeLeft.style.width = `${Math.max(0, leftPx)}px`;
+    if (roiShadeRight) roiShadeRight.style.width = `${Math.max(0, stageW - rightPx)}px`;
+  };
+
+  const attachStreamToRoiVideo = async (stream) => {
+    if (!stream) return false;
+    try {
+      if (roiEditorVideo.srcObject !== stream) {
+        roiEditorVideo.srcObject = stream;
+      }
+      const p = roiEditorVideo.play();
+      if (p && typeof p.catch === "function") await p.catch(() => {});
+      setRoiStatus("");
+      updateRoiEditorHandles();
+      return true;
+    } catch (err) {
+      console.warn("[ROI] プレビュー映像の再生に失敗:", err);
+      return false;
+    }
+  };
+
+  roiEditorVideo.addEventListener("loadedmetadata", () => {
+    setRoiStatus("");
+    updateRoiEditorHandles();
+  });
+  roiEditorVideo.addEventListener("resize", updateRoiEditorHandles);
+  roiEditorVideo.addEventListener("playing", () => {
+    setRoiStatus("");
+    updateRoiEditorHandles();
+  });
+  window.addEventListener("resize", () => {
+    if (!roiEditorOverlay.classList.contains("hidden")) updateRoiEditorHandles();
+  });
+
+  const openRoiPreviewStream = () => {
+    const candidates = [
+      { video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
+      { video: { facingMode: "user" }, audio: false },
+      { video: true, audio: false }
+    ];
+    return acquireCameraStream(roiEditorVideo, candidates);
+  };
+
+  const closeRoiEditor = () => {
+    roiOpenToken += 1;
+    roiEditorOverlay.classList.add("hidden");
+    activeHandle = null;
+    roiHandleLeft.classList.remove("is-dragging");
+    roiHandleRight.classList.remove("is-dragging");
+    setRoiStatus("");
+    try {
+      roiEditorVideo.pause();
+    } catch { /* 無視 */ }
+    roiEditorVideo.srcObject = null;
+    stopRoiPreviewStream();
+    saveRoiState();
+  };
+
+  roiEditorOpenBtn.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    const myToken = ++roiOpenToken;
+    // 現在のプリセット／カスタム範囲を編集対象として引き継ぐ
+    detectRoiCustomBounds = getDetectRoiRawBounds();
+    applyDetectRoiMode("custom");
+    setSettingsOpen(false);
+    roiEditorOverlay.classList.remove("hidden");
+    updateRoiEditorHandles();
+
+    const hasLiveTrack = Boolean(
+      currentStream &&
+      currentStream.getVideoTracks &&
+      currentStream.getVideoTracks().some((t) => t.readyState === "live")
+    );
+
+    if (hasLiveTrack) {
+      setRoiStatus("");
+      await attachStreamToRoiVideo(currentStream);
+      return;
+    }
+
+    // スタート前などカメラ未起動の状態から開いた場合は、調整専用の軽量ストリームだけを開く
+    // （メインの推論ループや #webcam を動かさないため、終了後のスタート処理と競合しない）
+    stopRoiPreviewStream();
+    setRoiStatus("Starting camera...");
+    try {
+      const s = await openRoiPreviewStream();
+      if (myToken !== roiOpenToken || roiEditorOverlay.classList.contains("hidden")) {
+        try { s.getTracks().forEach((t) => t.stop()); } catch { /* 無視 */ }
+        if (roiEditorVideo.srcObject === s) roiEditorVideo.srcObject = null;
+        return;
+      }
+      roiPreviewStream = s;
+      setRoiStatus("");
+      updateRoiEditorHandles();
+    } catch (err) {
+      if (myToken !== roiOpenToken) return;
+      stopRoiPreviewStream();
+      const reason = err && err.name === "NotReadableError"
+        ? "Camera in use by another app"
+        : (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError"))
+          ? "Camera permission denied"
+          : (err && err.name === "NotFoundError")
+            ? "No camera found"
+            : (err && err.name === "CameraTimeoutError")
+              ? "Camera video timed out"
+              : `Camera error (${(err && err.name) || "unknown"})`;
+      setRoiStatus(reason);
+      console.warn("[ROI] 調整画面でのカメラ起動に失敗:", err);
+    }
+  });
+
+  if (roiEditorDoneBtn) {
+    roiEditorDoneBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeRoiEditor();
+    });
+  }
+  if (roiEditorResetBtn) {
+    roiEditorResetBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      detectRoiCustomBounds = { rawLeft: 0.15, rawRight: 0.85 };
+      applyDetectRoiMode("custom");
+      updateRoiEditorHandles();
+    });
+  }
+
+  const onHandleMove = (clientX) => {
+    if (!activeHandle) return;
+    const rect = roiEditorStage.getBoundingClientRect();
+    const rel = Math.max(0, Math.min(1, (clientX - rect.left - roiDrawRect.x) / Math.max(1, roiDrawRect.w)));
+    const cur = getDetectRoiRawBounds();
+    // 画面上の左右（鏡像後）→ 生カメラ座標（鏡像前）へ変換
+    if (activeHandle === "left") {
+      const viewRight = 1 - cur.rawLeft;
+      const nextViewLeft = Math.min(rel, viewRight - MIN_ROI_WIDTH);
+      detectRoiCustomBounds = clampRoiBounds(cur.rawLeft, 1 - nextViewLeft);
+    } else {
+      const viewLeft = 1 - cur.rawRight;
+      const nextViewRight = Math.max(rel, viewLeft + MIN_ROI_WIDTH);
+      detectRoiCustomBounds = clampRoiBounds(1 - nextViewRight, cur.rawRight);
+    }
+    applyDetectRoiMode("custom");
+    updateRoiEditorHandles();
+  };
+
+  const startDrag = (side, el, e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    activeHandle = side;
+    el.classList.add("is-dragging");
+    if (el.setPointerCapture && e.pointerId !== undefined) {
+      try { el.setPointerCapture(e.pointerId); } catch {}
+    }
+  };
+  roiHandleLeft.addEventListener("pointerdown", (e) => startDrag("left", roiHandleLeft, e));
+  roiHandleRight.addEventListener("pointerdown", (e) => startDrag("right", roiHandleRight, e));
+  window.addEventListener("pointermove", (e) => {
+    if (!activeHandle) return;
+    onHandleMove(e.clientX);
+  });
+  const endDrag = () => {
+    if (!activeHandle) return;
+    activeHandle = null;
+    roiHandleLeft.classList.remove("is-dragging");
+    roiHandleRight.classList.remove("is-dragging");
+  };
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", endDrag);
+}
+
+// 先行受付（早押し）モードの切り替え（なし / 64分音符 / 50ms）
+const EARLY_HIT_MODE_STORAGE_KEY = "piarno_early_hit_mode";
+const earlyHitModeBtns = document.querySelectorAll("[data-early-hit-mode]");
+if (earlyHitModeBtns.length) {
+  try {
+    const saved = localStorage.getItem(EARLY_HIT_MODE_STORAGE_KEY);
+    if (saved && EARLY_HIT_MODES.has(saved)) earlyHitMode = saved;
+  } catch { /* 保存できない環境 */ }
+  const applyEarlyHitMode = (mode) => {
+    earlyHitMode = EARLY_HIT_MODES.has(mode) ? mode : "64th";
+    earlyHitModeBtns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.earlyHitMode === earlyHitMode)));
+  };
+  applyEarlyHitMode(earlyHitMode);
+  earlyHitModeBtns.forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const mode = b.dataset.earlyHitMode;
+    applyEarlyHitMode(mode);
+    try { localStorage.setItem(EARLY_HIT_MODE_STORAGE_KEY, mode); } catch { /* 保存できない環境 */ }
   }));
 }
 

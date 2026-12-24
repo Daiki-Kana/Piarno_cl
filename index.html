@@ -12,12 +12,12 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Piarno" />
     <meta name="theme-color" content="#000000" />
-    <link rel="manifest" href="./manifest.webmanifest?v=2" />
-    <link rel="icon" type="image/png" sizes="32x32" href="./images/favicon-32.png?v=2" />
-    <link rel="icon" type="image/png" sizes="192x192" href="./images/icon-192.png?v=2" />
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=2" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./images/apple-touch-icon.png?v=2" />
-    <link rel="apple-touch-icon-precomposed" href="./apple-touch-icon.png?v=2" />
+    <link rel="manifest" href="./manifest.webmanifest?v=3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./images/favicon-32.png?v=3" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./images/icon-192.png?v=3" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=3" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./images/apple-touch-icon.png?v=3" />
+    <link rel="apple-touch-icon-precomposed" href="./apple-touch-icon.png?v=3" />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
@@ -219,6 +219,86 @@
                 </button>
               </div>
             </div>
+            <div
+              class="sp-choice"
+              role="radiogroup"
+              aria-labelledby="early-hit-mode-label"
+            >
+              <span id="early-hit-mode-label" class="sp-choice-label"
+                >先行受付（早押し）</span
+              >
+              <div class="sp-seg sp-seg-3">
+                <button
+                  type="button"
+                  role="radio"
+                  data-early-hit-mode="off"
+                  aria-checked="false"
+                >
+                  なし<small>0ms</small>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  data-early-hit-mode="64th"
+                  aria-checked="true"
+                >
+                  64分音符<small>テンポ連動</small>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  data-early-hit-mode="50ms"
+                  aria-checked="false"
+                >
+                  50ms<small>固定</small>
+                </button>
+              </div>
+            </div>
+            <div
+              class="sp-choice"
+              role="radiogroup"
+              aria-labelledby="detect-roi-mode-label"
+            >
+              <span id="detect-roi-mode-label" class="sp-choice-label"
+                >検知範囲（横の人の手対策）</span
+              >
+              <div class="sp-seg sp-seg-3">
+                <button
+                  type="button"
+                  role="radio"
+                  data-detect-roi-mode="full"
+                  aria-checked="false"
+                >
+                  広め<small>100%</small>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  data-detect-roi-mode="medium"
+                  aria-checked="true"
+                >
+                  標準<small>70%</small>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  data-detect-roi-mode="narrow"
+                  aria-checked="false"
+                >
+                  狭め<small>50%</small>
+                </button>
+              </div>
+              <button
+                id="roi-editor-open-btn"
+                class="sp-row sp-sub-btn"
+                type="button"
+              >
+                <span>カメラを見ながら範囲を調整</span>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
+              </button>
+            </div>
           </div>
           <div class="sp-section">
             <div class="sp-title">表示</div>
@@ -342,6 +422,43 @@
         </div>
       </div>
 
+      <!-- 検知範囲（左右クロップ）調整オーバーレイ（ボーダーレス・アイコンファースト） -->
+      <div id="roi-editor-overlay" class="roi-editor-overlay hidden" role="dialog" aria-label="Detection area">
+        <div class="roi-editor-stage" id="roi-editor-stage">
+          <video id="roi-editor-video" class="roi-editor-video" playsinline autoplay muted></video>
+          <div id="roi-editor-status" class="roi-editor-status hidden"></div>
+          <div id="roi-shade-left" class="roi-shade roi-shade-left"></div>
+          <div id="roi-shade-right" class="roi-shade roi-shade-right"></div>
+          <div
+            id="roi-handle-left"
+            class="roi-handle roi-handle-left"
+            role="slider"
+            aria-label="Left bound"
+            tabindex="0"
+          ><span class="roi-handle-bar"></span></div>
+          <div
+            id="roi-handle-right"
+            class="roi-handle roi-handle-right"
+            role="slider"
+            aria-label="Right bound"
+            tabindex="0"
+          ><span class="roi-handle-bar"></span></div>
+        </div>
+        <div class="roi-editor-actions">
+          <button id="roi-editor-reset-btn" class="roi-icon-btn" type="button" aria-label="Reset">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </button>
+          <button id="roi-editor-done-btn" class="roi-icon-btn is-primary" type="button" aria-label="Done">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
       <!-- カメラエラー・ガイダンス通知オーバーレイ（白黒ミニマル） -->
       <div id="camera-error-overlay" class="camera-error-overlay hidden">
         <div class="camera-error-modal">
@@ -370,6 +487,46 @@
         <div class="start-card">
           <div class="start-header">
             <h1 class="start-title">曲をえらぼう！</h1>
+            <button
+              id="start-preview-mute-btn"
+              class="start-preview-mute-btn"
+              type="button"
+              aria-label="Preview audio mute"
+              aria-pressed="false"
+            >
+              <svg
+                class="icon-sound-on"
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+              <svg
+                class="icon-sound-off"
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                <line x1="22" y1="9" x2="16" y2="15" />
+                <line x1="16" y1="9" x2="22" y2="15" />
+              </svg>
+            </button>
           </div>
           <div id="start-song-stage" class="start-song-stage">
             <div id="start-center-card" class="start-center-card">
@@ -560,8 +717,98 @@
               </button>
               <button
                 class="start-song-item"
-                data-song="twinkle_star"
+                data-song="akatonbo"
                 style="--i: 8"
+              >
+                <span class="start-song-name">赤とんぼ</span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
+              </button>
+              <button
+                class="start-song-item"
+                data-song="aogebatoutoshi"
+                style="--i: 9"
+              >
+                <span class="start-song-name">仰げば尊し</span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
+              </button>
+              <button
+                class="start-song-item"
+                data-song="dongurikorokoro"
+                style="--i: 10"
+              >
+                <span class="start-song-name">どんぐりころころ</span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
+              </button>
+              <button
+                class="start-song-item"
+                data-song="fujinoyama"
+                style="--i: 11"
+              >
+                <span class="start-song-name">ふじの山</span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
+              </button>
+              <button
+                class="start-song-item"
+                data-song="kiyoshikonoyoru"
+                style="--i: 12"
+              >
+                <span class="start-song-name">きよしこの夜</span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
+              </button>
+              <button
+                class="start-song-item"
+                data-song="mushinokoe"
+                style="--i: 13"
+              >
+                <span class="start-song-name">虫のこえ</span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
+              </button>
+              <button
+                class="start-song-item"
+                data-song="nanatsunoko"
+                style="--i: 14"
+              >
+                <span class="start-song-name">七つの子</span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
+              </button>
+              <button
+                class="start-song-item"
+                data-song="shabondama"
+                style="--i: 15"
+              >
+                <span class="start-song-name">しゃぼん玉</span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
+              </button>
+              <button
+                class="start-song-item"
+                data-song="uminoko"
+                style="--i: 16"
+              >
+                <span class="start-song-name">われは海の子</span>
+                <span class="start-song-meta"
+                  ><span class="start-song-count"></span
+                ></span>
+              </button>
+              <button
+                class="start-song-item"
+                data-song="twinkle_star"
+                style="--i: 17"
               >
                 <span class="start-song-name">キラキラ星</span>
                 <span class="start-song-meta"

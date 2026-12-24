@@ -1,0 +1,791 @@
+{
+ "title": "七つの子",
+ "language": "ja",
+ "ticks_per_beat": 480,
+ "granularity": "note",
+ "track": "main_melody:acoustic_grand_piano",
+ "intro": {
+  "note": "main_melody より前の部分。自動演奏のみでノーツは出さない",
+  "start_tick": 3840,
+  "end_tick": 11520,
+  "has_intro": true
+ },
+ "notes": [
+  {
+   "index": 0,
+   "start_tick": 11520,
+   "end_tick": 11962,
+   "syllable": "か"
+  },
+  {
+   "index": 1,
+   "start_tick": 12000,
+   "end_tick": 12221,
+   "syllable": "ら"
+  },
+  {
+   "index": 2,
+   "start_tick": 12240,
+   "end_tick": 12461,
+   "syllable": "す"
+  },
+  {
+   "index": 3,
+   "start_tick": 12480,
+   "end_tick": 13363,
+   "syllable": "ー"
+  },
+  {
+   "index": 4,
+   "start_tick": 13440,
+   "end_tick": 13661,
+   "syllable": "な"
+  },
+  {
+   "index": 5,
+   "start_tick": 13680,
+   "end_tick": 13901,
+   "syllable": "ぜ"
+  },
+  {
+   "index": 6,
+   "start_tick": 13920,
+   "end_tick": 14141,
+   "syllable": "な"
+  },
+  {
+   "index": 7,
+   "start_tick": 14160,
+   "end_tick": 14381,
+   "syllable": "く"
+  },
+  {
+   "index": 8,
+   "start_tick": 14400,
+   "end_tick": 15283,
+   "syllable": "の"
+  },
+  {
+   "index": 9,
+   "start_tick": 15360,
+   "end_tick": 15581,
+   "syllable": "か"
+  },
+  {
+   "index": 10,
+   "start_tick": 15600,
+   "end_tick": 15821,
+   "syllable": "ら"
+  },
+  {
+   "index": 11,
+   "start_tick": 15840,
+   "end_tick": 16061,
+   "syllable": "す"
+  },
+  {
+   "index": 12,
+   "start_tick": 16080,
+   "end_tick": 16301,
+   "syllable": "は"
+  },
+  {
+   "index": 13,
+   "start_tick": 16320,
+   "end_tick": 16762,
+   "syllable": "や"
+  },
+  {
+   "index": 14,
+   "start_tick": 16800,
+   "end_tick": 17242,
+   "syllable": "ま"
+  },
+  {
+   "index": 15,
+   "start_tick": 17280,
+   "end_tick": 18605,
+   "syllable": "に"
+  },
+  {
+   "index": 16,
+   "start_tick": 19200,
+   "end_tick": 19862,
+   "syllable": "か"
+  },
+  {
+   "index": 17,
+   "start_tick": 19920,
+   "end_tick": 20141,
+   "syllable": "わ"
+  },
+  {
+   "index": 18,
+   "start_tick": 20160,
+   "end_tick": 20602,
+   "syllable": "い"
+  },
+  {
+   "index": 19,
+   "start_tick": 20640,
+   "end_tick": 21082,
+   "syllable": "い"
+  },
+  {
+   "index": 20,
+   "start_tick": 21120,
+   "end_tick": 21562,
+   "syllable": "な"
+  },
+  {
+   "index": 21,
+   "start_tick": 21600,
+   "end_tick": 21821,
+   "syllable": "な"
+  },
+  {
+   "index": 22,
+   "start_tick": 21840,
+   "end_tick": 22061,
+   "syllable": "つ"
+  },
+  {
+   "index": 23,
+   "start_tick": 22080,
+   "end_tick": 22522,
+   "syllable": "の"
+  },
+  {
+   "index": 24,
+   "start_tick": 22560,
+   "end_tick": 23002,
+   "syllable": "ー"
+  },
+  {
+   "index": 25,
+   "start_tick": 23040,
+   "end_tick": 23261,
+   "syllable": "こ"
+  },
+  {
+   "index": 26,
+   "start_tick": 23280,
+   "end_tick": 23501,
+   "syllable": "が"
+  },
+  {
+   "index": 27,
+   "start_tick": 23520,
+   "end_tick": 23741,
+   "syllable": "あ"
+  },
+  {
+   "index": 28,
+   "start_tick": 23760,
+   "end_tick": 23981,
+   "syllable": "る"
+  },
+  {
+   "index": 29,
+   "start_tick": 24000,
+   "end_tick": 24442,
+   "syllable": "か"
+  },
+  {
+   "index": 30,
+   "start_tick": 24480,
+   "end_tick": 24922,
+   "syllable": "ら"
+  },
+  {
+   "index": 31,
+   "start_tick": 24960,
+   "end_tick": 26285,
+   "syllable": "よ"
+  },
+  {
+   "index": 32,
+   "start_tick": 26880,
+   "end_tick": 27542,
+   "syllable": "か"
+  },
+  {
+   "index": 33,
+   "start_tick": 27600,
+   "end_tick": 27821,
+   "syllable": "わ"
+  },
+  {
+   "index": 34,
+   "start_tick": 27840,
+   "end_tick": 28723,
+   "syllable": "い"
+  },
+  {
+   "index": 35,
+   "start_tick": 28800,
+   "end_tick": 29462,
+   "syllable": "か"
+  },
+  {
+   "index": 36,
+   "start_tick": 29520,
+   "end_tick": 29741,
+   "syllable": "わ"
+  },
+  {
+   "index": 37,
+   "start_tick": 29760,
+   "end_tick": 30202,
+   "syllable": "い"
+  },
+  {
+   "index": 38,
+   "start_tick": 30240,
+   "end_tick": 30682,
+   "syllable": "と"
+  },
+  {
+   "index": 39,
+   "start_tick": 30720,
+   "end_tick": 31162,
+   "syllable": "か"
+  },
+  {
+   "index": 40,
+   "start_tick": 31200,
+   "end_tick": 31642,
+   "syllable": "ら"
+  },
+  {
+   "index": 41,
+   "start_tick": 31680,
+   "end_tick": 32122,
+   "syllable": "す"
+  },
+  {
+   "index": 42,
+   "start_tick": 32160,
+   "end_tick": 32602,
+   "syllable": "は"
+  },
+  {
+   "index": 43,
+   "start_tick": 32640,
+   "end_tick": 33082,
+   "syllable": "な"
+  },
+  {
+   "index": 44,
+   "start_tick": 33120,
+   "end_tick": 33562,
+   "syllable": "く"
+  },
+  {
+   "index": 45,
+   "start_tick": 33600,
+   "end_tick": 34483,
+   "syllable": "の"
+  },
+  {
+   "index": 46,
+   "start_tick": 34560,
+   "end_tick": 35222,
+   "syllable": "か"
+  },
+  {
+   "index": 47,
+   "start_tick": 35280,
+   "end_tick": 35501,
+   "syllable": "わ"
+  },
+  {
+   "index": 48,
+   "start_tick": 35520,
+   "end_tick": 36403,
+   "syllable": "い"
+  },
+  {
+   "index": 49,
+   "start_tick": 36480,
+   "end_tick": 37142,
+   "syllable": "か"
+  },
+  {
+   "index": 50,
+   "start_tick": 37200,
+   "end_tick": 37421,
+   "syllable": "わ"
+  },
+  {
+   "index": 51,
+   "start_tick": 37440,
+   "end_tick": 37882,
+   "syllable": "い"
+  },
+  {
+   "index": 52,
+   "start_tick": 37920,
+   "end_tick": 38362,
+   "syllable": "と"
+  },
+  {
+   "index": 53,
+   "start_tick": 38400,
+   "end_tick": 38842,
+   "syllable": "な"
+  },
+  {
+   "index": 54,
+   "start_tick": 38880,
+   "end_tick": 39322,
+   "syllable": "く"
+  },
+  {
+   "index": 55,
+   "start_tick": 39360,
+   "end_tick": 39802,
+   "syllable": "ん"
+  },
+  {
+   "index": 56,
+   "start_tick": 39840,
+   "end_tick": 40282,
+   "syllable": "だ"
+  },
+  {
+   "index": 57,
+   "start_tick": 40320,
+   "end_tick": 41645,
+   "syllable": "よ"
+  },
+  {
+   "index": 58,
+   "start_tick": 42240,
+   "end_tick": 42682,
+   "syllable": "や"
+  },
+  {
+   "index": 59,
+   "start_tick": 42720,
+   "end_tick": 42941,
+   "syllable": "ま"
+  },
+  {
+   "index": 60,
+   "start_tick": 42960,
+   "end_tick": 43181,
+   "syllable": "ー"
+  },
+  {
+   "index": 61,
+   "start_tick": 43200,
+   "end_tick": 44083,
+   "syllable": "の"
+  },
+  {
+   "index": 62,
+   "start_tick": 44160,
+   "end_tick": 44381,
+   "syllable": "ふ"
+  },
+  {
+   "index": 63,
+   "start_tick": 44400,
+   "end_tick": 44621,
+   "syllable": "る"
+  },
+  {
+   "index": 64,
+   "start_tick": 44640,
+   "end_tick": 44861,
+   "syllable": "す"
+  },
+  {
+   "index": 65,
+   "start_tick": 44880,
+   "end_tick": 45101,
+   "syllable": "ー"
+  },
+  {
+   "index": 66,
+   "start_tick": 45120,
+   "end_tick": 46003,
+   "syllable": "へ"
+  },
+  {
+   "index": 67,
+   "start_tick": 46080,
+   "end_tick": 46301,
+   "syllable": "いっ"
+  },
+  {
+   "index": 68,
+   "start_tick": 46320,
+   "end_tick": 46541,
+   "syllable": "て"
+  },
+  {
+   "index": 69,
+   "start_tick": 46560,
+   "end_tick": 46781,
+   "syllable": "み"
+  },
+  {
+   "index": 70,
+   "start_tick": 46800,
+   "end_tick": 47021,
+   "syllable": "て"
+  },
+  {
+   "index": 71,
+   "start_tick": 47040,
+   "end_tick": 47482,
+   "syllable": "ご"
+  },
+  {
+   "index": 72,
+   "start_tick": 47520,
+   "end_tick": 47962,
+   "syllable": "ら"
+  },
+  {
+   "index": 73,
+   "start_tick": 48000,
+   "end_tick": 49325,
+   "syllable": "ん"
+  },
+  {
+   "index": 74,
+   "start_tick": 49920,
+   "end_tick": 50582,
+   "syllable": "ま"
+  },
+  {
+   "index": 75,
+   "start_tick": 50640,
+   "end_tick": 50861,
+   "syllable": "る"
+  },
+  {
+   "index": 76,
+   "start_tick": 50880,
+   "end_tick": 51322,
+   "syllable": "い"
+  },
+  {
+   "index": 77,
+   "start_tick": 51360,
+   "end_tick": 51802,
+   "syllable": "ー"
+  },
+  {
+   "index": 78,
+   "start_tick": 51840,
+   "end_tick": 52282,
+   "syllable": "め"
+  },
+  {
+   "index": 79,
+   "start_tick": 52320,
+   "end_tick": 52541,
+   "syllable": "を"
+  },
+  {
+   "index": 80,
+   "start_tick": 52560,
+   "end_tick": 52781,
+   "syllable": "し"
+  },
+  {
+   "index": 81,
+   "start_tick": 52800,
+   "end_tick": 53242,
+   "syllable": "た"
+  },
+  {
+   "index": 82,
+   "start_tick": 53280,
+   "end_tick": 53722,
+   "syllable": "ー"
+  },
+  {
+   "index": 83,
+   "start_tick": 53760,
+   "end_tick": 53981,
+   "syllable": "い"
+  },
+  {
+   "index": 84,
+   "start_tick": 54000,
+   "end_tick": 54221,
+   "syllable": "ー"
+  },
+  {
+   "index": 85,
+   "start_tick": 54240,
+   "end_tick": 54461,
+   "syllable": "い"
+  },
+  {
+   "index": 86,
+   "start_tick": 54480,
+   "end_tick": 54701,
+   "syllable": "ー"
+  },
+  {
+   "index": 87,
+   "start_tick": 54720,
+   "end_tick": 55162,
+   "syllable": "こ"
+  },
+  {
+   "index": 88,
+   "start_tick": 55200,
+   "end_tick": 55642,
+   "syllable": "だ"
+  },
+  {
+   "index": 89,
+   "start_tick": 55680,
+   "end_tick": 57005,
+   "syllable": "よ"
+  }
+ ],
+ "lines": [
+  {
+   "text": "烏 なぜ啼くの",
+   "start_tick": 11520,
+   "end_tick": 15283,
+   "main_melody_notes": [
+    0,
+    8
+   ],
+   "note_count": 9,
+   "syllables": [
+    "か",
+    "ら",
+    "す",
+    "ー",
+    "な",
+    "ぜ",
+    "な",
+    "く",
+    "の"
+   ]
+  },
+  {
+   "text": "烏は山に",
+   "start_tick": 15360,
+   "end_tick": 18605,
+   "main_melody_notes": [
+    9,
+    15
+   ],
+   "note_count": 7,
+   "syllables": [
+    "か",
+    "ら",
+    "す",
+    "は",
+    "や",
+    "ま",
+    "に"
+   ]
+  },
+  {
+   "text": "可愛い七つの",
+   "start_tick": 19200,
+   "end_tick": 23002,
+   "main_melody_notes": [
+    16,
+    24
+   ],
+   "note_count": 9,
+   "syllables": [
+    "か",
+    "わ",
+    "い",
+    "い",
+    "な",
+    "な",
+    "つ",
+    "の",
+    "ー"
+   ]
+  },
+  {
+   "text": "子があるからよ",
+   "start_tick": 23040,
+   "end_tick": 26285,
+   "main_melody_notes": [
+    25,
+    31
+   ],
+   "note_count": 7,
+   "syllables": [
+    "こ",
+    "が",
+    "あ",
+    "る",
+    "か",
+    "ら",
+    "よ"
+   ]
+  },
+  {
+   "text": "可愛 可愛と",
+   "start_tick": 26880,
+   "end_tick": 30682,
+   "main_melody_notes": [
+    32,
+    38
+   ],
+   "note_count": 7,
+   "syllables": [
+    "か",
+    "わ",
+    "い",
+    "か",
+    "わ",
+    "い",
+    "と"
+   ]
+  },
+  {
+   "text": "烏は啼くの",
+   "start_tick": 30720,
+   "end_tick": 34483,
+   "main_melody_notes": [
+    39,
+    45
+   ],
+   "note_count": 7,
+   "syllables": [
+    "か",
+    "ら",
+    "す",
+    "は",
+    "な",
+    "く",
+    "の"
+   ]
+  },
+  {
+   "text": "可愛 可愛と",
+   "start_tick": 34560,
+   "end_tick": 38362,
+   "main_melody_notes": [
+    46,
+    52
+   ],
+   "note_count": 7,
+   "syllables": [
+    "か",
+    "わ",
+    "い",
+    "か",
+    "わ",
+    "い",
+    "と"
+   ]
+  },
+  {
+   "text": "啼くんだよ",
+   "start_tick": 38400,
+   "end_tick": 41645,
+   "main_melody_notes": [
+    53,
+    57
+   ],
+   "note_count": 5,
+   "syllables": [
+    "な",
+    "く",
+    "ん",
+    "だ",
+    "よ"
+   ]
+  },
+  {
+   "text": "山の古巣へ",
+   "start_tick": 42240,
+   "end_tick": 46003,
+   "main_melody_notes": [
+    58,
+    66
+   ],
+   "note_count": 9,
+   "syllables": [
+    "や",
+    "ま",
+    "ー",
+    "の",
+    "ふ",
+    "る",
+    "す",
+    "ー",
+    "へ"
+   ]
+  },
+  {
+   "text": "行って見て御覧",
+   "start_tick": 46080,
+   "end_tick": 49325,
+   "main_melody_notes": [
+    67,
+    73
+   ],
+   "note_count": 7,
+   "syllables": [
+    "いっ",
+    "て",
+    "み",
+    "て",
+    "ご",
+    "ら",
+    "ん"
+   ]
+  },
+  {
+   "text": "丸い眼をした",
+   "start_tick": 49920,
+   "end_tick": 53722,
+   "main_melody_notes": [
+    74,
+    82
+   ],
+   "note_count": 9,
+   "syllables": [
+    "ま",
+    "る",
+    "い",
+    "ー",
+    "め",
+    "を",
+    "し",
+    "た",
+    "ー"
+   ]
+  },
+  {
+   "text": "いい子だよ",
+   "start_tick": 53760,
+   "end_tick": 57005,
+   "main_melody_notes": [
+    83,
+    89
+   ],
+   "note_count": 7,
+   "syllables": [
+    "い",
+    "ー",
+    "い",
+    "ー",
+    "こ",
+    "だ",
+    "よ"
+   ]
+  }
+ ]
+}
