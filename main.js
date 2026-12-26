@@ -342,39 +342,84 @@ export async function releaseWakeLock() {
   }
 }
 
-// iOS マナーモード（サイレントスイッチON）でも Web Audio API の音を鳴らすための無音 WAV 保持要素
-const SILENT_WAV_DATA_URI = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQQAAAAAAAAA";
+// iOS / iPadOS マナーモード（サイレントスイッチON）およびカメラ起動後でも Web Audio API の音を鳴らすための無音 WAV 保持要素
+let silentWavUrl = null;
 let silentPlaybackAudio = null;
-let silentAudioStarted = false;
+let silentAudioPlayInFlight = false;
+let audioSessionListenerAttached = false;
+
+/**
+ * 0.5秒（8000Hz・16bit・モノラル）の無音 WAV Blob URL を生成する
+ * 極端に短い WAV（数バイト）は iPadOS Safari でループ維持に失敗しやすいため十分な長さを確保する
+ */
+function getSilentWavUrl() {
+  if (silentWavUrl) return silentWavUrl;
+  try {
+    const sampleRate = 8000;
+    const numSamples = 4000; // 0.5秒
+    const dataSize = numSamples * 2;
+    const buf = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(buf);
+    const writeStr = (offset, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+    };
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + dataSize, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, "data");
+    view.setUint32(40, dataSize, true);
+    silentWavUrl = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+    return silentWavUrl;
+  } catch {
+    return "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQQAAAAAAAAA";
+  }
+}
 
 function enableSilentModeAudio() {
   try {
     if ("audioSession" in navigator && navigator.audioSession) {
-      navigator.audioSession.type = "playback";
+      if (navigator.audioSession.type !== "playback") {
+        navigator.audioSession.type = "playback";
+      }
+      if (!audioSessionListenerAttached && typeof navigator.audioSession.addEventListener === "function") {
+        audioSessionListenerAttached = true;
+        navigator.audioSession.addEventListener("statechange", () => {
+          ensureAudioContext();
+        });
+      }
     }
   } catch { /* 非対応ブラウザは無視 */ }
 
-  if (silentAudioStarted) return;
   try {
     if (!silentPlaybackAudio) {
-      silentPlaybackAudio = new Audio(SILENT_WAV_DATA_URI);
+      silentPlaybackAudio = new Audio(getSilentWavUrl());
       silentPlaybackAudio.loop = true;
       silentPlaybackAudio.playsInline = true;
       silentPlaybackAudio.setAttribute("playsinline", "");
       silentPlaybackAudio.setAttribute("webkit-playsinline", "");
       silentPlaybackAudio.volume = 0.01;
     }
-    const p = silentPlaybackAudio.play();
-    if (p && typeof p.then === "function") {
-      p.then(() => { silentAudioStarted = true; }).catch(() => {});
-    } else {
-      silentAudioStarted = true;
+    // iPadOS でカメラ起動やバックグラウンド移行後に OS が <audio> を自動停止している場合は再再生する
+    if ((silentPlaybackAudio.paused || silentPlaybackAudio.ended) && !silentAudioPlayInFlight) {
+      const p = silentPlaybackAudio.play();
+      if (p && typeof p.then === "function") {
+        silentAudioPlayInFlight = true;
+        p.catch(() => {}).finally(() => { silentAudioPlayInFlight = false; });
+      }
     }
   } catch { /* 無視 */ }
 }
 
 /**
- * AudioContextの初期化・再開（ブラウザのAutoplay PolicyおよびiOS Safariのサスペンド・interrupted対応）
+ * AudioContextの初期化・再開（ブラウザのAutoplay PolicyおよびiOS/iPadOS Safariのサスペンド・interrupted対応）
  */
 export function ensureAudioContext() {
   enableSilentModeAudio();
@@ -385,10 +430,17 @@ export function ensureAudioContext() {
   }
 
   const rawCtx = Tone.getContext().rawContext;
-  if (rawCtx && (rawCtx.state === "suspended" || rawCtx.state === "interrupted")) {
+  if (rawCtx && rawCtx.state !== "running" && rawCtx.state !== "closed") {
     rawCtx.resume().catch((err) => {
       console.warn("[AUDIO] AudioContext resume failed:", err);
     });
+  }
+  const nativeCtx = rawCtx && rawCtx._nativeAudioContext;
+  if (nativeCtx && nativeCtx.state !== "running" && nativeCtx.state !== "closed") {
+    try {
+      const p = nativeCtx.resume();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch { /* 無視 */ }
   }
 
   // 初回サウンド有効化バナーがあれば非表示にする
@@ -4620,6 +4672,8 @@ async function handleStartPlay() {
     // 2. インカメラの起動（ユーザー操作コンテキスト内での実行）
     updateStatus("インカメラ起動中...");
     await startFrontCamera();
+    // iPadOS Safari では getUserMedia 実行時に AudioSession / AudioContext が中断されることがあるため再復帰する
+    ensureAudioContext();
 
     // 3. 起動モーダルを非表示
     if (startModal) {
@@ -6537,7 +6591,7 @@ if (document.readyState === "loading") {
 }
 
 // ブラウザのAutoplay Policy対応（初回クリックまたはタップでAudioContextを確実にresume）
-["pointerdown", "touchstart", "click", "keydown"].forEach((evt) => {
+["pointerdown", "touchstart", "touchend", "click", "keydown"].forEach((evt) => {
   window.addEventListener(evt, ensureAudioContext, { once: false, passive: true });
 });
 
@@ -6897,6 +6951,8 @@ if (roiEditorOpenBtn && roiEditorOverlay && roiEditorStage && roiEditorVideo && 
     roiEditorVideo.srcObject = null;
     stopRoiPreviewStream();
     saveRoiState();
+    // カメラプレビュー解放後に iPadOS の AudioContext / AudioSession を確実に復帰させる
+    ensureAudioContext();
   };
 
   roiEditorOpenBtn.addEventListener("click", async (e) => {
@@ -7136,14 +7192,19 @@ renderSongGuideUI();
 // AudioContextのサスペンド復帰およびScreen Wake Lockの再要求
 async function handleResumeAudioAndWakeLock() {
   try {
-    if (Tone && Tone.context && (Tone.context.state === "suspended" || Tone.context.state === "interrupted")) {
+    enableSilentModeAudio();
+    if (Tone && Tone.context && Tone.context.state !== "running" && Tone.context.state !== "closed") {
       await Tone.context.resume();
       console.log("[AUDIO] 復帰ハンドラ: Tone.context を再開しました");
     }
     const rawCtx = Tone.getContext().rawContext;
-    if (rawCtx && (rawCtx.state === "suspended" || rawCtx.state === "interrupted")) {
+    if (rawCtx && rawCtx.state !== "running" && rawCtx.state !== "closed") {
       await rawCtx.resume();
       console.log("[AUDIO] 復帰ハンドラ: raw AudioContext を再開しました");
+    }
+    const nativeCtx = rawCtx && rawCtx._nativeAudioContext;
+    if (nativeCtx && nativeCtx.state !== "running" && nativeCtx.state !== "closed") {
+      await nativeCtx.resume();
     }
   } catch (err) {
     console.warn("[AUDIO] 復帰時のAudioContext再開エラー:", err);
@@ -7168,19 +7229,12 @@ async function handleResumeAudioAndWakeLock() {
   }
 }
 
-// バックグラウンド移行時（最小化・タブ切り替え・ページ非表示）：プレビュー音とAudioContextを確実に停止
-async function handleBackgroundPause() {
+// バックグラウンド移行時（最小化・タブ切り替え・ページ非表示）：プレビュー音と発音中の音を確実に停止
+// 注意：iPadOS Safari では明示的に rawCtx.suspend() を呼ぶと、復帰時の非ジェスチャー resume() が拒否されて
+// 無音固定化するため、タイマー停止と releaseAllNotes() のみで消音し AudioContext 本体は停止しない
+function handleBackgroundPause() {
   stopMenuPreview(true);
   clearActiveIntroPlayback();
-  try {
-    const rawCtx = Tone && Tone.getContext ? Tone.getContext().rawContext : null;
-    if (rawCtx && rawCtx.state === "running") {
-      await rawCtx.suspend();
-      console.log("[AUDIO] 非表示ハンドラ: raw AudioContext を一時停止しました");
-    }
-  } catch (err) {
-    console.warn("[AUDIO] 非表示時のAudioContext一時停止エラー:", err);
-  }
 }
 
 // タブ表示切り替えイベント（非表示時に停止、戻ってきた時に再開）
