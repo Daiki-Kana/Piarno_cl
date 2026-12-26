@@ -6805,7 +6805,7 @@ if (handSideBtns.length) {
   }));
 }
 
-// 音量ブースト調整バー（-6〜+12 dB、リミッター保護付き・localStorage 保存）
+// 音量ブースト調整バー（-6〜+24 dB、リミッター・ソフトクリップ保護付き・localStorage 保存）
 const MASTER_GAIN_STORAGE_KEY = "piarno_master_gain_db";
 const masterVolumeSlider = document.getElementById("master-volume-slider");
 const masterVolumeValue = document.getElementById("master-volume-value");

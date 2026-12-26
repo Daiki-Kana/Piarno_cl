@@ -157,7 +157,7 @@ export const INSTRUMENTS = {
 const samplers = {}; // name → { sampler, loaded, promise }
 
 export const MASTER_GAIN_MIN_DB = -6;
-export const MASTER_GAIN_MAX_DB = 12;
+export const MASTER_GAIN_MAX_DB = 24;
 export const MASTER_GAIN_DEFAULT_DB = 4;
 
 let masterGainDb = MASTER_GAIN_DEFAULT_DB;
@@ -165,27 +165,52 @@ let masterInput = null;
 let masterVolumeNode = null;
 
 /**
+ * 0.85以下は原音そのまま、0.85超の突発スパイクのみ0.97以下へ滑らかに丸めるソフトクリップ曲線
+ * @param {number} val -1..1
+ */
+function softClipCurve(val) {
+  const abs = Math.abs(val);
+  const threshold = 0.85;
+  if (abs <= threshold) return val;
+  const headroom = 0.13;
+  const shaped = threshold + headroom * Math.tanh((abs - threshold) / headroom);
+  return val >= 0 ? shaped : -shaped;
+}
+
+/**
  * 全楽器・ピアノ共通のマスター出力バスを返す（遅延初期化）
- * 構成：Compressor（和音や打鍵の突発ピークを穏やかに揃える） → 可変Volume(-6〜+12dB) → Limiter(-1dB) → Destination
+ * 構成：Highpass(80Hz) → Compressor（音圧底上げ） → 可変Volume(-6〜+24dB) → タイトLimiter(-0.5dB/knee2) → SoftClipper → Destination
  */
 export function getMasterOutput() {
   if (masterInput) return masterInput;
+  // 小型スピーカーで鳴りにくく音割れ・ピーク消費の原因になる80Hz以下の超低音を軽く整理
+  const highpass = new Tone.Filter(80, "highpass", -12);
   const compressor = new Tone.Compressor({
-    threshold: -20,
-    ratio: 3,
-    attack: 0.008,
-    release: 0.22,
+    threshold: -24,
+    ratio: 4,
+    knee: 12,
+    attack: 0.005,
+    release: 0.15,
   });
   masterVolumeNode = new Tone.Volume(masterGainDb);
-  const limiter = new Tone.Limiter(-1);
-  compressor.chain(masterVolumeNode, limiter, Tone.getDestination());
-  masterInput = compressor;
+  // Tone.Limiter既定(knee:30)の早すぎる減衰を避け、-0.5dB手前までしっかり音圧を伸ばすタイトリミッター
+  const limiter = new Tone.Compressor({
+    threshold: -0.5,
+    ratio: 20,
+    knee: 2,
+    attack: 0.001,
+    release: 0.04,
+  });
+  const softClipper = new Tone.WaveShaper(softClipCurve, 2048);
+  softClipper.oversample = "2x";
+  highpass.chain(compressor, masterVolumeNode, limiter, softClipper, Tone.getDestination());
+  masterInput = highpass;
   return masterInput;
 }
 
 /**
  * マスター音量のブースト量（dB）をリアルタイム変更する
- * @param {number} db -6〜+12 dB
+ * @param {number} db -6〜+24 dB
  * @returns {number} クランプ後の適用値（dB）
  */
 export function setMasterGainDb(db) {
