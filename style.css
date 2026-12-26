@@ -2419,6 +2419,100 @@ body.settings-open .settings-btn {
   margin-top: 2px;
   background: rgba(255, 255, 255, 0.14);
 }
+.sp-volume-choice {
+  gap: 10px;
+}
+.sp-volume-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sp-volume-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sp-volume-value {
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.sp-volume-test-btn {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.12s ease;
+}
+.sp-volume-test-btn:active {
+  background: #ffffff;
+  color: #000000;
+  transform: scale(0.92);
+}
+.sp-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  margin: 4px 0 2px;
+  border: none;
+  border-radius: 999px;
+  outline: none;
+  background: linear-gradient(
+    to right,
+    #ffffff 0%,
+    #ffffff var(--range-pct, 55.6%),
+    rgba(255, 255, 255, 0.22) var(--range-pct, 55.6%),
+    rgba(255, 255, 255, 0.22) 100%
+  );
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.sp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.sp-range:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+.sp-range::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+.sp-range-marks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.56);
+  padding: 0 2px;
+}
 
 /* 検知範囲（左右クロップ）調整オーバーレイ（白黒ミニマル・ボーダーレス・アイコンファースト） */
 .roi-editor-overlay {

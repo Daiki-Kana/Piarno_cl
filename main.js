@@ -42,7 +42,17 @@ import shinTakarajimaXml from "./songs/shin_takarajima.musicxml?raw";
 import canonXml from "./songs/canon.musicxml?raw";
 import furEliseXml from "./songs/fur_elise.musicxml?raw";
 import ifYoureHappyXml from "./songs/if_youre_happy.musicxml?raw";
-import { loadInstrument, playInstrument, isInstrumentReady } from "./instruments.js";
+import {
+  loadInstrument,
+  playInstrument,
+  isInstrumentReady,
+  getMasterOutput,
+  setMasterGainDb,
+  getMasterGainDb,
+  MASTER_GAIN_MIN_DB,
+  MASTER_GAIN_MAX_DB,
+  MASTER_GAIN_DEFAULT_DB
+} from "./instruments.js";
 import { setupRecordButton, onPlayStart, onHit as onRecordHit, recordFrame, isRecording } from "./recorder.js";
 import { startPositioning, updatePositioning, isPositioning, evaluateDrift, directionGraphic, getTargetBox } from "./positioning.js";
 import { setupLatencyButton, isLatencyMode, onLatencyTap } from "./latency.js";
@@ -275,10 +285,8 @@ function initPianoSampler() {
       }
     });
 
-    // 余韻づくり：ピアノ → ホール残響（Reverb） → 音割れ防止（Compressor/Limiter） → 出力
-    const compressor = new Tone.Compressor({ threshold: -18, ratio: 2.5, attack: 0.01, release: 0.25 });
-    const limiter = new Tone.Limiter(-1);
-    pianoSampler.chain(reverb, compressor, limiter, Tone.getDestination());
+    // 余韻づくり：ピアノ → ホール残響（Reverb） → 共通マスターバス（Compressor/可変Gain/Limiter） → 出力
+    pianoSampler.chain(reverb, getMasterOutput());
   } catch (err) {
     console.warn("[AUDIO] Tone.Sampler 初期化エラー:", err);
     if (resolvePianoSamplerReady) {
@@ -482,7 +490,8 @@ function playSynthFallback(freq = 523.25, duration = 0.8, velocity = 1) {
     gainHarmonic.connect(masterGain);
 
     masterGain.gain.setValueAtTime(0.001, now);
-    masterGain.gain.linearRampToValueAtTime(0.65 * velocity, now + 0.004);
+    const fallbackGainScale = Math.min(1.0, 0.65 * Math.pow(10, getMasterGainDb() / 20));
+    masterGain.gain.linearRampToValueAtTime(fallbackGainScale * velocity, now + 0.004);
     // 自然な減衰
     masterGain.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.35, duration));
 
@@ -6794,6 +6803,68 @@ if (handSideBtns.length) {
     updateHandSideUI();
     try { localStorage.setItem(HAND_SIDE_STORAGE_KEY, next); } catch { /* 保存できない環境 */ }
   }));
+}
+
+// 音量ブースト調整バー（-6〜+12 dB、リミッター保護付き・localStorage 保存）
+const MASTER_GAIN_STORAGE_KEY = "piarno_master_gain_db";
+const masterVolumeSlider = document.getElementById("master-volume-slider");
+const masterVolumeValue = document.getElementById("master-volume-value");
+const masterVolumeTestBtn = document.getElementById("master-volume-test-btn");
+
+const formatMasterGainDb = (db) => (db > 0 ? `+${db} dB` : `${db} dB`);
+
+const applyMasterVolumeUI = (db) => {
+  const applied = setMasterGainDb(db);
+  if (masterVolumeSlider) {
+    masterVolumeSlider.value = String(applied);
+    const pct = ((applied - MASTER_GAIN_MIN_DB) / Math.max(1, MASTER_GAIN_MAX_DB - MASTER_GAIN_MIN_DB)) * 100;
+    masterVolumeSlider.style.setProperty("--range-pct", `${pct.toFixed(1)}%`);
+  }
+  if (masterVolumeValue) {
+    masterVolumeValue.textContent = formatMasterGainDb(applied);
+  }
+  return applied;
+};
+
+const playVolumeTestChord = () => {
+  ensureAudioContext();
+  playTapSound("E5", false, { duration: "2n", isBass: false });
+  playTapSound(["C3", "G3", "C4"], false, { duration: "1m", isBass: true });
+};
+
+{
+  let initialDb = MASTER_GAIN_DEFAULT_DB;
+  try {
+    const saved = localStorage.getItem(MASTER_GAIN_STORAGE_KEY);
+    if (saved !== null && saved !== "" && Number.isFinite(Number(saved))) {
+      initialDb = Number(saved);
+    }
+  } catch { /* 保存できない環境 */ }
+  applyMasterVolumeUI(initialDb);
+}
+
+if (masterVolumeSlider) {
+  masterVolumeSlider.addEventListener("pointerdown", (e) => e.stopPropagation());
+  masterVolumeSlider.addEventListener("click", (e) => e.stopPropagation());
+  masterVolumeSlider.addEventListener("input", (e) => {
+    e.stopPropagation();
+    const applied = applyMasterVolumeUI(Number(masterVolumeSlider.value));
+    try { localStorage.setItem(MASTER_GAIN_STORAGE_KEY, String(applied)); } catch { /* 保存できない環境 */ }
+  });
+  // バーを離したタイミングで和音を鳴らし、音割れしない上限をその場で確認できるようにする
+  masterVolumeSlider.addEventListener("change", (e) => {
+    e.stopPropagation();
+    const applied = applyMasterVolumeUI(Number(masterVolumeSlider.value));
+    try { localStorage.setItem(MASTER_GAIN_STORAGE_KEY, String(applied)); } catch { /* 保存できない環境 */ }
+    playVolumeTestChord();
+  });
+}
+
+if (masterVolumeTestBtn) {
+  masterVolumeTestBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    playVolumeTestChord();
+  });
 }
 
 // 検知範囲（左右クロップ）の切り替え（広め 100% / 標準 70% / 狭め 50% / カスタム調整）

@@ -219,6 +219,56 @@
                 </button>
               </div>
             </div>
+            <div class="sp-choice sp-volume-choice">
+              <div class="sp-volume-head">
+                <label for="master-volume-slider" class="sp-choice-label"
+                  >音量</label
+                >
+                <div class="sp-volume-meta">
+                  <span id="master-volume-value" class="sp-volume-value"
+                    >+4 dB</span
+                  >
+                  <button
+                    id="master-volume-test-btn"
+                    class="sp-volume-test-btn"
+                    type="button"
+                    aria-label="Test volume"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="18"
+                      height="18"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <input
+                id="master-volume-slider"
+                class="sp-range"
+                type="range"
+                min="-6"
+                max="12"
+                step="1"
+                value="4"
+                aria-label="Master volume boost"
+              />
+              <div class="sp-range-marks" aria-hidden="true">
+                <span>-6</span>
+                <span>0</span>
+                <span>+6</span>
+                <span>+12 dB</span>
+              </div>
+            </div>
             <div
               class="sp-choice"
               role="radiogroup"

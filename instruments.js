@@ -156,17 +156,71 @@ export const INSTRUMENTS = {
 
 const samplers = {}; // name → { sampler, loaded, promise }
 
+export const MASTER_GAIN_MIN_DB = -6;
+export const MASTER_GAIN_MAX_DB = 12;
+export const MASTER_GAIN_DEFAULT_DB = 4;
+
+let masterGainDb = MASTER_GAIN_DEFAULT_DB;
+let masterInput = null;
+let masterVolumeNode = null;
+
 /**
- * 楽器の音の出口。def.reverb があれば響き（リバーブ）を通してからスピーカーへ
+ * 全楽器・ピアノ共通のマスター出力バスを返す（遅延初期化）
+ * 構成：Compressor（和音や打鍵の突発ピークを穏やかに揃える） → 可変Volume(-6〜+12dB) → Limiter(-1dB) → Destination
+ */
+export function getMasterOutput() {
+  if (masterInput) return masterInput;
+  const compressor = new Tone.Compressor({
+    threshold: -20,
+    ratio: 3,
+    attack: 0.008,
+    release: 0.22,
+  });
+  masterVolumeNode = new Tone.Volume(masterGainDb);
+  const limiter = new Tone.Limiter(-1);
+  compressor.chain(masterVolumeNode, limiter, Tone.getDestination());
+  masterInput = compressor;
+  return masterInput;
+}
+
+/**
+ * マスター音量のブースト量（dB）をリアルタイム変更する
+ * @param {number} db -6〜+12 dB
+ * @returns {number} クランプ後の適用値（dB）
+ */
+export function setMasterGainDb(db) {
+  const num = Number(db);
+  const clamped = Number.isFinite(num)
+    ? Math.max(MASTER_GAIN_MIN_DB, Math.min(MASTER_GAIN_MAX_DB, Math.round(num)))
+    : MASTER_GAIN_DEFAULT_DB;
+  masterGainDb = clamped;
+  if (masterVolumeNode) {
+    if (Tone.context && Tone.context.state === "running") {
+      masterVolumeNode.volume.rampTo(clamped, 0.04);
+    } else {
+      masterVolumeNode.volume.value = clamped;
+    }
+  }
+  return clamped;
+}
+
+/** 現在のマスター音量ブースト量（dB）を返す */
+export function getMasterGainDb() {
+  return masterGainDb;
+}
+
+/**
+ * 楽器の音の出口。def.reverb があれば響き（リバーブ）を通してから共通マスターバスへ
  * def.reverb：{ decay（響きが消えるまでの秒）, preDelay, wet（響きの割合 0〜1） }
  * 返り値：{ input（楽器をつなぐ先）, ready（響きの準備ができたら解決） }
  */
 function makeOutput(def, input) {
+  const dest = getMasterOutput();
   if (!def.reverb) {
-    input.toDestination();
+    input.connect(dest);
     return Promise.resolve();
   }
-  const reverb = new Tone.Reverb(def.reverb).toDestination();
+  const reverb = new Tone.Reverb(def.reverb).connect(dest);
   input.connect(reverb);
   return reverb.ready;
 }
