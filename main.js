@@ -42,7 +42,7 @@ import shinTakarajimaXml from "./songs/shin_takarajima.musicxml?raw";
 import canonXml from "./songs/canon.musicxml?raw";
 import furEliseXml from "./songs/fur_elise.musicxml?raw";
 import ifYoureHappyXml from "./songs/if_youre_happy.musicxml?raw";
-import { loadInstrument, playInstrument, isInstrumentReady } from "./instruments.js";
+import { loadInstrument, playInstrument, isInstrumentReady, getMasterOutput } from "./instruments.js";
 import { setupRecordButton, onPlayStart, onHit as onRecordHit, recordFrame, isRecording } from "./recorder.js";
 import { startPositioning, updatePositioning, isPositioning, evaluateDrift, directionGraphic, getTargetBox } from "./positioning.js";
 import { setupLatencyButton, isLatencyMode, onLatencyTap } from "./latency.js";
@@ -275,10 +275,8 @@ function initPianoSampler() {
       }
     });
 
-    // 余韻づくり：ピアノ → ホール残響（Reverb） → 音割れ防止（Compressor/Limiter） → 出力
-    const compressor = new Tone.Compressor({ threshold: -18, ratio: 2.5, attack: 0.01, release: 0.25 });
-    const limiter = new Tone.Limiter(-1);
-    pianoSampler.chain(reverb, compressor, limiter, Tone.getDestination());
+    // 余韻づくり：ピアノ → ホール残響（Reverb） → 共通マスターバス（Compressor/+6dB/Limiter） → 出力
+    pianoSampler.chain(reverb, getMasterOutput());
   } catch (err) {
     console.warn("[AUDIO] Tone.Sampler 初期化エラー:", err);
     if (resolvePianoSamplerReady) {
@@ -430,7 +428,7 @@ function playSynthFallback(freq = 523.25, duration = 0.8, velocity = 1) {
     gainHarmonic.connect(masterGain);
 
     masterGain.gain.setValueAtTime(0.001, now);
-    masterGain.gain.linearRampToValueAtTime(0.65 * velocity, now + 0.004);
+    masterGain.gain.linearRampToValueAtTime(0.85 * velocity, now + 0.004);
     // 自然な減衰
     masterGain.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.35, duration));
 
