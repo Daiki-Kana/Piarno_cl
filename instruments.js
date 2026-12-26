@@ -156,40 +156,17 @@ export const INSTRUMENTS = {
 
 const samplers = {}; // name → { sampler, loaded, promise }
 
-const MASTER_MAKEUP_DB = 6; // iPad内蔵スピーカー向けに音割れしない範囲で平均音圧を底上げ（+6dB）
-let masterInput = null;
-
 /**
- * 全楽器・ピアノ共通のマスター出力バスを返す（遅延初期化）
- * 構成：Compressor（和音や打鍵の突発ピークを穏やかに揃える） → Volume(+6dB) → Limiter(-1dB) → Destination
- */
-export function getMasterOutput() {
-  if (masterInput) return masterInput;
-  const compressor = new Tone.Compressor({
-    threshold: -20,
-    ratio: 3,
-    attack: 0.008,
-    release: 0.22,
-  });
-  const makeup = new Tone.Volume(MASTER_MAKEUP_DB);
-  const limiter = new Tone.Limiter(-1);
-  compressor.chain(makeup, limiter, Tone.getDestination());
-  masterInput = compressor;
-  return masterInput;
-}
-
-/**
- * 楽器の音の出口。def.reverb があれば響き（リバーブ）を通してから共通マスターバスへ
+ * 楽器の音の出口。def.reverb があれば響き（リバーブ）を通してからスピーカーへ
  * def.reverb：{ decay（響きが消えるまでの秒）, preDelay, wet（響きの割合 0〜1） }
  * 返り値：{ input（楽器をつなぐ先）, ready（響きの準備ができたら解決） }
  */
 function makeOutput(def, input) {
-  const dest = getMasterOutput();
   if (!def.reverb) {
-    input.connect(dest);
+    input.toDestination();
     return Promise.resolve();
   }
-  const reverb = new Tone.Reverb(def.reverb).connect(dest);
+  const reverb = new Tone.Reverb(def.reverb).toDestination();
   input.connect(reverb);
   return reverb.ready;
 }
